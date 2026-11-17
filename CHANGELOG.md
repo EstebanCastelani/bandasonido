@@ -6,6 +6,10 @@ Formato: [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). La versió
 
 _Versión 1.2.0 (código 3) lista en el código; se publica con el tag `v1.2.0` cuando salga a la tienda._
 
+### Seguridad y publicación (17-nov-2026)
+- Claves de API de Firebase restringidas por aplicación (Android y web), clave de Gemini sin uso eliminada y clave de la cuenta de servicio del Worker rotada.
+- Google Play Console: formularios de contenido, seguridad de los datos y ficha (español e inglés) completos; falta la prueba cerrada y la revisión.
+
 ### Cambiado
 - **La política de privacidad se lee bien en el celular**: la tabla de datos pasaba el ancho de la pantalla; en pantallas de hasta 640 px ahora cada fila es una tarjeta (Dato, Cuándo, Para qué). Publicado en Cloudflare; en pantallas anchas sigue siendo tabla.
 - **Política de privacidad dentro de la app** (requisito de Google Play): nuevo ítem "Política de privacidad" en el menú ☰ (con y sin cuenta, en los 5 idiomas) que abre `.../privacidad` en el navegador (`kUrlPoliticaPrivacidad`, paquete `url_launcher`, y `<queries>` https en el manifiesto para Android 11+). **Versión 1.2.1 (código 4)**: el paquete 1.2.0 (3) ya subido a pruebas internas no tiene este enlace. Probado: análisis y 241 pruebas; no se vio en pantalla (hay que subir la 4 a Play).
