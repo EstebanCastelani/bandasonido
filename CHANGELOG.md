@@ -2,9 +2,9 @@
 
 Formato: [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). La versión se escribe en `frontend/pubspec.yaml` (`version: X.Y.Z+N`) y en `kVersionApp` de `frontend/lib/main.dart` (una prueba verifica que coincidan); cada versión publicada lleva un tag `vX.Y.Z` en Git. Para volver a una versión anterior ver `OPERACION.md`.
 
-## [Sin publicar]
+## [1.3.0] — preparada (19-nov-2026), sin subir a Play
 
-_Versión 1.2.0 (código 3) lista en el código; se publica con el tag `v1.2.0` cuando salga a la tienda._
+_Versión 1.3.0 (código 5) en el código. Trae el **Cronograma de grupos**, la **guía de bienvenida en tarjetas** y el borrado automático de fechas viejas. Se publica con el tag `v1.3.0` cuando salga a la tienda; antes hay que activar `BORRAR_FECHAS` en el Worker (ver la sección del Cronograma)._
 
 ### Cronograma de grupos, etapa 1 (18 al 19-nov-2026, sin publicar; irá en la 1.3)
 - **Nuevo "Cronograma" en el inicio** (con cuenta): reemplaza el PDF mensual del líder. Crear grupos desde una plantilla (banda con consola, iglesia, equipo simple, en blanco), cargar integrantes con su Gmail y armar las fechas del mes. Quien inicia sesión con un Gmail cargado ve el grupo sin hacer nada; ve **"Todo el mes"** o **"Solo lo mío"** (sus días y con quién comparte).
@@ -16,6 +16,10 @@ _Versión 1.2.0 (código 3) lista en el código; se publica con el tag `v1.2.0` 
 - **Guía de bienvenida en tarjetas deslizables**: pasó de un cuadro de texto con tres pasos a cuatro tarjetas con ícono y puntitos (qué es la app, si sos músico, si sos sonidista, repertorio y grupo), con Saltar / Siguiente / Entendido. Se muestra sola la primera vez y se vuelve a abrir desde el menú, en "Cómo funciona". Se quitaron las claves viejas `guiaTitulo` y `guiaPaso1-3`. Probada en un Redmi (primera vez, menú, cierre) y con pruebas de pantalla.
 - **Las fechas del Cronograma se borran solas a los 4 meses** (decisión del dueño, 19-nov): una tarea del Worker de Cloudflare (`worker/src/limpieza_cronogramas.js`, el día 1 de cada mes junto con la de salas) borra las fechas cuyo día pasó hace `MESES_VIDA_FECHA` (4) meses o más, y su documento de columnas privadas; el grupo, los integrantes y las columnas se quedan. **Queda en "solo listar" (`BORRAR_FECHAS = "false"`) hasta que se active**. No se usó la política de vencimiento (TTL) de Firestore porque pide el plan de pago (Blaze): Firebase respondió 403 "billing disabled". La app igual guarda un campo `expira` (fecha + 4 meses) en cada fecha, por si algún día se pasa a Blaze, y muestra en Ajustes "Las fechas se borran solas 4 meses después del día de la reunión". 10 pruebas nuevas del Worker (70 en total), 4 de la app (284) y 1 de reglas (109). **Falta desplegar el Worker, comprobar el registro y activar el borrado, y publicar la política de privacidad actualizada.**
 - **Política de privacidad y Data Safety al día (19-nov)**: la política con los datos del Cronograma está publicada en Cloudflare, y en Play se sumó "Funcionalidad de la aplicación" al correo. Se envió a revisión junto con la prueba cerrada 1.2.1.
+
+## [1.2.1] — en la prueba cerrada (código 4; la 1.2.0, código 3, estuvo en la prueba interna)
+
+_Lo que sigue es de las versiones 1.2.0 y 1.2.1, ya subidas a Play._
 
 ### Seguridad y publicación (17-nov-2026)
 - Claves de API de Firebase restringidas por aplicación (Android y web), clave de Gemini sin uso eliminada y clave de la cuenta de servicio del Worker rotada.
