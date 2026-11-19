@@ -692,7 +692,7 @@
   "cronoAgregarIntegrante": "Aggiungi membro",
   "cronoEditarIntegrante": "Modifica membro",
   "cronoNombre": "Nome",
-  "cronoCorreo": "Email Google (facoltativa)",
+  "cronoCorreo": "Email (facoltativa)",
   "cronoCorreoInvalido": "Questa email non è valida.",
   "cronoCorreoRepetido": "Questa email è già nella lista.",
   "cronoConfirmarQuitar": "Rimuovere {nombre}? Perde l’accesso al gruppo.",

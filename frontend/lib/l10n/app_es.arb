@@ -1095,7 +1095,7 @@
   "cronoAgregarIntegrante": "Agregar integrante",
   "cronoEditarIntegrante": "Editar integrante",
   "cronoNombre": "Nombre",
-  "cronoCorreo": "Correo de Google (opcional)",
+  "cronoCorreo": "Correo (opcional)",
   "cronoCorreoInvalido": "Ese correo no es válido.",
   "cronoCorreoRepetido": "Ese correo ya está en la lista.",
   "cronoConfirmarQuitar": "¿Quitar a {nombre}? Pierde el acceso al grupo.",

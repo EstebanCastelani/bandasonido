@@ -1814,7 +1814,7 @@ class AppLocalizationsEs extends AppLocalizations {
   String get cronoNombre => 'Nombre';
 
   @override
-  String get cronoCorreo => 'Correo de Google (opcional)';
+  String get cronoCorreo => 'Correo (opcional)';
 
   @override
   String get cronoCorreoInvalido => 'Ese correo no es válido.';

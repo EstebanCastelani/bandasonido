@@ -3143,7 +3143,7 @@ abstract class AppLocalizations {
   /// No description provided for @cronoCorreo.
   ///
   /// In es, this message translates to:
-  /// **'Correo de Google (opcional)'**
+  /// **'Correo (opcional)'**
   String get cronoCorreo;
 
   /// No description provided for @cronoCorreoInvalido.

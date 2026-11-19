@@ -692,7 +692,7 @@
   "cronoAgregarIntegrante": "Add member",
   "cronoEditarIntegrante": "Edit member",
   "cronoNombre": "Name",
-  "cronoCorreo": "Google email (optional)",
+  "cronoCorreo": "Email (optional)",
   "cronoCorreoInvalido": "That email is not valid.",
   "cronoCorreoRepetido": "That email is already in the list.",
   "cronoConfirmarQuitar": "Remove {nombre}? They lose access to the group.",

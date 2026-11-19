@@ -138,9 +138,23 @@ void main() async {
     // Setlist, cifrados y pedidos quedan guardados en el dispositivo para
     // seguir viéndose sin red (en Android/iOS ya era así; en web hay que
     // pedirlo). Si el navegador no lo permite, la app sigue igual.
+    // Solo para pruebas en desarrollo: apunta Firestore a un emulador local
+    // (flutter run --dart-define=FIRESTORE_EMULATOR=127.0.0.1:8080). En una
+    // compilación de release (la que se publica) no hace nada.
+    const emulador = String.fromEnvironment('FIRESTORE_EMULATOR');
+    final usaEmulador = !const bool.fromEnvironment('dart.vm.product') &&
+        emulador.contains(':');
     try {
       FirebaseFirestore.instance.settings =
-          const Settings(persistenceEnabled: true);
+          Settings(persistenceEnabled: !usaEmulador);
+      if (usaEmulador) {
+        final partes = emulador.split(':');
+        FirebaseFirestore.instance
+            .useFirestoreEmulator(partes[0], int.parse(partes[1]));
+        // Con credenciales de verdad el emulador no reconoce al usuario: para
+        // probar se usa también el emulador de Auth (puerto 9099).
+        await FirebaseAuth.instance.useAuthEmulator(partes[0], 9099);
+      }
     } catch (e) {
       debugPrint('No se pudo activar el guardado sin conexión: $e');
     }
@@ -7361,7 +7375,7 @@ class IngressMenuScreen extends StatelessWidget {
                       const SizedBox(height: 12),
                       OutlinedButton.icon(
                         icon: const Icon(Icons.calendar_month),
-                        label: Text(context.l10n.cronograma),
+                        label: Text(context.l10n.cronograma.toUpperCase()),
                         onPressed: () => Navigator.push(
                             context,
                             MaterialPageRoute(
@@ -15954,8 +15968,20 @@ Future<String?> _pedirTextoCrono(BuildContext context, String titulo,
       ],
     ),
   );
-  ctrl.dispose();
+  _soltarDespues([ctrl]);
   return r;
+}
+
+/// Suelta los controladores de un diálogo cuando ya terminó de cerrarse. Si se
+/// sueltan apenas vuelve el `await showDialog`, el diálogo todavía está
+/// animando su salida y sus campos de texto los siguen usando (error "used
+/// after being disposed").
+void _soltarDespues(List<TextEditingController> controladores) {
+  Future.delayed(const Duration(milliseconds: 700), () {
+    for (final c in controladores) {
+      c.dispose();
+    }
+  });
 }
 
 void _falloCrono(BuildContext context, Object e) {
@@ -16006,8 +16032,11 @@ class GruposScreen extends StatefulWidget {
 class _GruposScreenState extends State<GruposScreen> {
   late Future<List<GrupoCronograma>> _futuro = GruposService.cargarMisGrupos();
 
-  void _recargar() =>
-      setState(() => _futuro = GruposService.cargarMisGrupos());
+  void _recargar() {
+    setState(() {
+      _futuro = GruposService.cargarMisGrupos();
+    });
+  }
 
   Future<void> _crear() async {
     final creado = await Navigator.push<bool>(context,
@@ -16621,8 +16650,7 @@ class _IntegrantesTab extends StatelessWidget {
     );
     final n = nombre.text;
     final co = correo.text;
-    nombre.dispose();
-    correo.dispose();
+    _soltarDespues([nombre, correo]);
     if (ok != true) return;
     try {
       await GruposService.guardarIntegrante(grupo.id,
@@ -16775,7 +16803,7 @@ class _AjustesTab extends StatelessWidget {
         ),
       ),
     );
-    nuevo.dispose();
+    _soltarDespues([nuevo]);
     if (ok != true || !context.mounted) return;
     await _guardar(context, {
       'tiposReunion': [for (final t in tipos) t.aMapa()]
@@ -16979,8 +17007,7 @@ class _ColumnasEditorScreenState extends State<ColumnasEditorScreen> {
       for (final o in opciones.text.split(','))
         if (o.trim().isNotEmpty) o.trim()
     ];
-    nombre.dispose();
-    opciones.dispose();
+    _soltarDespues([nombre, opciones]);
     if (ok != true) return;
     setState(() {
       final nueva = existente == null
