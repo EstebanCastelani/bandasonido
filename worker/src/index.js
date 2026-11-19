@@ -17,7 +17,7 @@
 // usan y se borra recién cuando ya no la usa nadie. Descargar no cuesta ancho
 // de banda en R2 y, como el nombre es la huella, se puede cachear para siempre.
 
-import { limpiarInvitados, limpiarSalas } from './limpieza.js';
+import { limpiarCronogramas, limpiarInvitados, limpiarSalas } from './limpieza.js';
 
 const MB = 1024 * 1024;
 
@@ -554,6 +554,11 @@ export default {
         limpiarSalas(env)
           .then((r) => console.log('limpieza de salas', JSON.stringify(r)))
           .catch((e) => console.error('limpieza de salas falló', e.message)),
+      );
+      ctx.waitUntil(
+        limpiarCronogramas(env)
+          .then((r) => console.log('limpieza de cronogramas', JSON.stringify(r)))
+          .catch((e) => console.error('limpieza de cronogramas falló', e.message)),
       );
     }
   },
