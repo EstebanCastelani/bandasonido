@@ -5,6 +5,7 @@
 // forma y el tamaño de los pedidos, todavía sin publicar). Las pruebas que
 // solo valen para una de las dos están en su propio bloque.
 import { after, before, describe, it } from 'node:test';
+import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
@@ -19,9 +20,11 @@ import {
   doc,
   getDoc,
   getDocs,
+  query,
   setDoc,
   serverTimestamp,
   updateDoc,
+  where,
 } from 'firebase/firestore';
 
 const raiz = join(dirname(fileURLToPath(import.meta.url)), '..');
@@ -333,6 +336,184 @@ for (const juego of juegos) {
         await preparar();
         await assertSucceeds(getDoc(doc(gratis(), setlist)));
         await assertSucceeds(deleteDoc(doc(gratis(), setlist)));
+      });
+    });
+
+    describe('cronograma de grupos', () => {
+      const GRUPO = 'g1';
+      const google = (uid, email, verificado = true) =>
+        entorno
+          .authenticatedContext(uid, {
+            firebase: { sign_in_provider: 'google.com' },
+            email,
+            email_verified: verificado,
+          })
+          .firestore();
+      let dueno, editor, miembro, extrano, sinVerificar, anonimo;
+
+      const grupo = (cambios = {}) => ({
+        nombre: 'Alabanza',
+        duenoUid: 'dueno',
+        editores: [],
+        columnas: [{ id: 'c1', nombre: 'Integrante', tipo: 'persona', visible: true }],
+        tiposReunion: [],
+        aviso: '',
+        ...cambios,
+      });
+      const reunion = (cambios = {}) => ({ fecha: '2026-11-21', tipoId: '', nota: '', filas: [], ...cambios });
+
+      /** Un grupo con dueño, un editor y una miembro (Ana) ya cargados. */
+      const preparar = async () => {
+        await limpiar();
+        dueno = google('dueno', 'dueno@gmail.com');
+        editor = google('editor', 'editor@gmail.com');
+        miembro = google('miembro', 'Ana@Gmail.com');
+        extrano = google('extrano', 'extrano@gmail.com');
+        sinVerificar = google('miembro2', 'ana@gmail.com', false);
+        anonimo = p.anonimo;
+        await sembrar(entorno, `grupos/${GRUPO}`, grupo({ editores: ['editor'] }));
+        await sembrar(entorno, `grupos/${GRUPO}/integrantes/i1`, { nombre: 'Ana' });
+        await sembrar(entorno, `grupos/${GRUPO}/correos/i1`, { email: 'ana@gmail.com' });
+        await sembrar(entorno, `grupos/${GRUPO}/reuniones/r1`, reunion());
+        await sembrar(entorno, `grupos/${GRUPO}/reuniones/r1/privado/datos`, { notas: { f1: 'privado' } });
+        await sembrar(entorno, `acceso_grupos/ana@gmail.com/grupos/${GRUPO}`, { integranteId: 'i1', nombreGrupo: 'Alabanza' });
+      };
+
+      it('crear un grupo: solo una cuenta real y a su nombre', async () => {
+        await limpiar();
+        const d = google('dueno', 'dueno@gmail.com');
+        await assertSucceeds(setDoc(doc(d, 'grupos/nuevo'), grupo()));
+        await assertFails(setDoc(doc(p.anonimo, 'grupos/otro'), grupo({ duenoUid: 'anon1' })));
+        await assertFails(setDoc(doc(p.sinSesion, 'grupos/otro'), grupo()));
+        await assertFails(setDoc(doc(d, 'grupos/ajeno'), grupo({ duenoUid: 'otro' })));
+        await assertFails(setDoc(doc(d, 'grupos/conEditores'), grupo({ editores: ['x'] })));
+      });
+
+      it('crear un grupo: nombre y tamaño validados', async () => {
+        await limpiar();
+        const d = google('dueno', 'dueno@gmail.com');
+        await assertFails(setDoc(doc(d, 'grupos/a'), grupo({ nombre: '' })));
+        await assertFails(setDoc(doc(d, 'grupos/b'), grupo({ nombre: 'x'.repeat(81) })));
+        await assertFails(setDoc(doc(d, 'grupos/c'), grupo({ columnas: new Array(31).fill({ id: 'c' }) })));
+        await assertFails(setDoc(doc(d, 'grupos/d'), { ...grupo(), campoRaro: 1 }));
+      });
+
+      it('lee el grupo el dueño, un editor y una miembro con el correo verificado', async () => {
+        await preparar();
+        await assertSucceeds(getDoc(doc(dueno, `grupos/${GRUPO}`)));
+        await assertSucceeds(getDoc(doc(editor, `grupos/${GRUPO}`)));
+        await assertSucceeds(getDoc(doc(miembro, `grupos/${GRUPO}`)));
+      });
+
+      it('no lo lee un extraño, un correo sin verificar, un anónimo ni nadie sin sesión', async () => {
+        await preparar();
+        await assertFails(getDoc(doc(extrano, `grupos/${GRUPO}`)));
+        await assertFails(getDoc(doc(sinVerificar, `grupos/${GRUPO}`)));
+        await assertFails(getDoc(doc(anonimo, `grupos/${GRUPO}`)));
+        await assertFails(getDoc(doc(p.sinSesion, `grupos/${GRUPO}`)));
+      });
+
+      it('el dueño y los editores listan sus grupos, y nadie lista todos', async () => {
+        await preparar();
+        const colec = collection(dueno, 'grupos');
+        const propios = await assertSucceeds(getDocs(query(colec, where('duenoUid', '==', 'dueno'))));
+        assert.equal(propios.size, 1);
+        const comoEditor = await assertSucceeds(
+          getDocs(query(collection(editor, 'grupos'), where('editores', 'array-contains', 'editor'))));
+        assert.equal(comoEditor.size, 1);
+        await assertFails(getDocs(collection(dueno, 'grupos')));
+        await assertFails(getDocs(query(collection(extrano, 'grupos'), where('duenoUid', '==', 'dueno'))));
+      });
+
+      it('un editor cambia el contenido pero no el dueño ni los editores; el dueño sí', async () => {
+        await preparar();
+        const ref = (c) => doc(c, `grupos/${GRUPO}`);
+        await assertSucceeds(updateDoc(ref(editor), { aviso: 'Llegar 30 minutos antes' }));
+        await assertFails(updateDoc(ref(editor), { editores: ['editor', 'extrano'] }));
+        await assertFails(updateDoc(ref(editor), { duenoUid: 'editor' }));
+        await assertFails(updateDoc(ref(miembro), { aviso: 'x' }));
+        await assertFails(updateDoc(ref(extrano), { aviso: 'x' }));
+        await assertSucceeds(updateDoc(ref(dueno), { editores: ['editor', 'extrano'] }));
+        // Ahora "extrano" es editor y puede editar el contenido.
+        await assertSucceeds(updateDoc(ref(extrano), { aviso: 'ya es editor' }));
+      });
+
+      it('solo el dueño borra el grupo', async () => {
+        await preparar();
+        await assertFails(deleteDoc(doc(editor, `grupos/${GRUPO}`)));
+        await assertFails(deleteDoc(doc(miembro, `grupos/${GRUPO}`)));
+        await assertSucceeds(deleteDoc(doc(dueno, `grupos/${GRUPO}`)));
+      });
+
+      it('integrantes: los ven los miembros, los escriben los editores', async () => {
+        await preparar();
+        await assertSucceeds(getDoc(doc(miembro, `grupos/${GRUPO}/integrantes/i1`)));
+        await assertFails(getDoc(doc(extrano, `grupos/${GRUPO}/integrantes/i1`)));
+        await assertFails(setDoc(doc(miembro, `grupos/${GRUPO}/integrantes/i2`), { nombre: 'Beto' }));
+        await assertSucceeds(setDoc(doc(editor, `grupos/${GRUPO}/integrantes/i2`), { nombre: 'Beto' }));
+        await assertFails(setDoc(doc(dueno, `grupos/${GRUPO}/integrantes/i3`), { nombre: '' }));
+        await assertSucceeds(deleteDoc(doc(dueno, `grupos/${GRUPO}/integrantes/i2`)));
+      });
+
+      it('los correos de los integrantes los ven solo los editores', async () => {
+        await preparar();
+        await assertSucceeds(getDoc(doc(dueno, `grupos/${GRUPO}/correos/i1`)));
+        await assertSucceeds(getDoc(doc(editor, `grupos/${GRUPO}/correos/i1`)));
+        await assertFails(getDoc(doc(miembro, `grupos/${GRUPO}/correos/i1`)));
+        await assertFails(getDocs(collection(miembro, `grupos/${GRUPO}/correos`)));
+        await assertFails(setDoc(doc(miembro, `grupos/${GRUPO}/correos/i9`), { email: 'x@gmail.com' }));
+        await assertFails(setDoc(doc(editor, `grupos/${GRUPO}/correos/i9`), { email: 'MAYUSCULAS@gmail.com' }));
+        await assertSucceeds(setDoc(doc(editor, `grupos/${GRUPO}/correos/i9`), { email: 'beto@gmail.com' }));
+      });
+
+      it('reuniones: las leen los miembros, las escriben los editores', async () => {
+        await preparar();
+        await assertSucceeds(getDoc(doc(miembro, `grupos/${GRUPO}/reuniones/r1`)));
+        await assertSucceeds(getDocs(collection(miembro, `grupos/${GRUPO}/reuniones`)));
+        await assertFails(getDoc(doc(extrano, `grupos/${GRUPO}/reuniones/r1`)));
+        await assertFails(setDoc(doc(miembro, `grupos/${GRUPO}/reuniones/r2`), reunion()));
+        await assertSucceeds(setDoc(doc(editor, `grupos/${GRUPO}/reuniones/r2`), reunion({ fecha: '2026-11-22' })));
+        await assertFails(setDoc(doc(editor, `grupos/${GRUPO}/reuniones/r3`), reunion({ fecha: '22/11' })));
+        await assertFails(setDoc(doc(editor, `grupos/${GRUPO}/reuniones/r4`), reunion({ filas: new Array(81).fill({}) })));
+        await assertSucceeds(deleteDoc(doc(dueno, `grupos/${GRUPO}/reuniones/r2`)));
+        await assertFails(deleteDoc(doc(miembro, `grupos/${GRUPO}/reuniones/r1`)));
+      });
+
+      it('las columnas "solo líder" no las ve ningún miembro', async () => {
+        await preparar();
+        await assertSucceeds(getDoc(doc(editor, `grupos/${GRUPO}/reuniones/r1/privado/datos`)));
+        await assertFails(getDoc(doc(miembro, `grupos/${GRUPO}/reuniones/r1/privado/datos`)));
+        await assertFails(setDoc(doc(miembro, `grupos/${GRUPO}/reuniones/r1/privado/datos`), { notas: {} }));
+        await assertSucceeds(setDoc(doc(dueno, `grupos/${GRUPO}/reuniones/r1/privado/datos`), { notas: {} }));
+      });
+
+      it('acceso: un editor da acceso a un correo; solo su titular lo lee', async () => {
+        await preparar();
+        const ruta = (correo) => `acceso_grupos/${correo}/grupos/${GRUPO}`;
+        await assertSucceeds(setDoc(doc(editor, ruta('beto@gmail.com')), { integranteId: 'i2', nombreGrupo: 'Alabanza' }));
+        await assertFails(setDoc(doc(editor, ruta('Beto@Gmail.com')), { integranteId: 'i2' }));
+        await assertFails(setDoc(doc(miembro, ruta('yo@gmail.com')), { integranteId: 'i2' }));
+        await assertFails(setDoc(doc(extrano, ruta('extrano@gmail.com')), { integranteId: 'i2' }));
+        await assertSucceeds(getDoc(doc(miembro, ruta('ana@gmail.com'))));
+        await assertFails(getDoc(doc(miembro, ruta('beto@gmail.com'))));
+        await assertFails(getDoc(doc(sinVerificar, ruta('ana@gmail.com'))));
+        await assertFails(getDoc(doc(dueno, ruta('ana@gmail.com'))));
+      });
+
+      it('una miembro puede salirse del grupo, pero no sacar a otra', async () => {
+        await preparar();
+        await assertSucceeds(getDocs(collection(miembro, 'acceso_grupos/ana@gmail.com/grupos')));
+        await assertFails(deleteDoc(doc(extrano, `acceso_grupos/ana@gmail.com/grupos/${GRUPO}`)));
+        await assertSucceeds(deleteDoc(doc(miembro, `acceso_grupos/ana@gmail.com/grupos/${GRUPO}`)));
+        await assertFails(getDoc(doc(miembro, `grupos/${GRUPO}`)));
+      });
+
+      it('al sacarla de la lista el editor le quita el acceso al instante', async () => {
+        await preparar();
+        await assertSucceeds(getDoc(doc(miembro, `grupos/${GRUPO}`)));
+        await assertSucceeds(deleteDoc(doc(editor, `acceso_grupos/ana@gmail.com/grupos/${GRUPO}`)));
+        await assertFails(getDoc(doc(miembro, `grupos/${GRUPO}`)));
+        await assertFails(getDoc(doc(miembro, `grupos/${GRUPO}/reuniones/r1`)));
       });
     });
 
