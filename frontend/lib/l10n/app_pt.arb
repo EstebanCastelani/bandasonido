@@ -769,5 +769,15 @@
   "guiaT4Titulo": "Seu repertório e seu grupo",
   "guiaT4Texto": "Com uma conta você guarda seus PDFs de letra e cifra, suas sequências e o cronograma do seu grupo. Você pode rever este guia no menu, em “Como funciona”.",
   "guiaSaltar": "Pular",
-  "guiaSiguiente": "Próximo"
+  "guiaSiguiente": "Próximo",
+  "cronoVerDetalle": "Ver com detalhes",
+  "cronoVerCompacto": "Ver compacto",
+  "cronoVencimientoNota": "As datas são apagadas sozinhas {meses} meses depois do dia da reunião.",
+  "@cronoVencimientoNota": {
+    "placeholders": {
+      "meses": {
+        "type": "int"
+      }
+    }
+  }
 }

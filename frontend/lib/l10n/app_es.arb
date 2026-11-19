@@ -1172,5 +1172,15 @@
   "guiaT4Titulo": "Tu repertorio y tu grupo",
   "guiaT4Texto": "Con una cuenta guardás tus PDF de letras y acordes, tus secuencias y el cronograma de tu grupo. Podés volver a ver esta guía desde el menú, en “Cómo funciona”.",
   "guiaSaltar": "Saltar",
-  "guiaSiguiente": "Siguiente"
+  "guiaSiguiente": "Siguiente",
+  "cronoVerDetalle": "Ver con detalle",
+  "cronoVerCompacto": "Ver compacto",
+  "cronoVencimientoNota": "Las fechas se borran solas {meses} meses después del día de la reunión.",
+  "@cronoVencimientoNota": {
+    "placeholders": {
+      "meses": {
+        "type": "int"
+      }
+    }
+  }
 }

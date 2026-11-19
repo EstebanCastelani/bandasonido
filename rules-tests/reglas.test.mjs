@@ -23,6 +23,7 @@ import {
   query,
   setDoc,
   serverTimestamp,
+  Timestamp,
   updateDoc,
   where,
 } from 'firebase/firestore';
@@ -485,6 +486,14 @@ for (const juego of juegos) {
         await assertFails(setDoc(doc(editor, `grupos/${GRUPO}/reuniones/r4`), reunion({ filas: new Array(81).fill({}) })));
         await assertSucceeds(deleteDoc(doc(dueno, `grupos/${GRUPO}/reuniones/r2`)));
         await assertFails(deleteDoc(doc(miembro, `grupos/${GRUPO}/reuniones/r1`)));
+      });
+
+      it('reuniones: aceptan el campo "expira" (se borran solas con la política de vencimiento)', async () => {
+        await preparar();
+        const expira = Timestamp.fromDate(new Date('2027-03-21T00:00:00Z'));
+        await assertSucceeds(setDoc(doc(editor, `grupos/${GRUPO}/reuniones/r5`), reunion({ fecha: '2026-11-21', expira })));
+        await assertSucceeds(setDoc(doc(editor, `grupos/${GRUPO}/reuniones/r5/privado/datos`), { valores: {}, expira }));
+        await assertFails(setDoc(doc(miembro, `grupos/${GRUPO}/reuniones/r6`), reunion({ expira })));
       });
 
       it('las columnas "solo líder" no las ve ningún miembro', async () => {

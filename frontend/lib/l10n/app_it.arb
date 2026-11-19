@@ -769,5 +769,15 @@
   "guiaT4Titulo": "Il tuo repertorio e il tuo gruppo",
   "guiaT4Texto": "Con un account conservi i tuoi PDF con testi e accordi, le tue sequenze e il programma del tuo gruppo. Puoi rivedere questa guida dal menu, in « Come funziona ».",
   "guiaSaltar": "Salta",
-  "guiaSiguiente": "Avanti"
+  "guiaSiguiente": "Avanti",
+  "cronoVerDetalle": "Mostra i dettagli",
+  "cronoVerCompacto": "Vista compatta",
+  "cronoVencimientoNota": "Le date vengono eliminate in automatico {meses} mesi dopo il giorno della riunione.",
+  "@cronoVencimientoNota": {
+    "placeholders": {
+      "meses": {
+        "type": "int"
+      }
+    }
+  }
 }

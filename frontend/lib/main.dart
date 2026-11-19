@@ -33,6 +33,7 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import 'l10n/app_localizations.dart';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart' show ScrollDirection;
 
 import 'package:flutter/services.dart';
 
@@ -15473,6 +15474,88 @@ List<FilaCronograma> copiarFilas(List<FilaCronograma> filas) => [
       for (final f in filas) FilaCronograma(valores: {...f.valores})
     ];
 
+/// Texto en minúsculas y sin tildes, para comparar nombres.
+String _simplificar(String s) {
+  const de = 'áàäâãéèëêíìïîóòöôõúùüûñç';
+  const a = 'aaaaaeeeeiiiiooooouuuunc';
+  final b = StringBuffer();
+  for (final r in s.toLowerCase().runes) {
+    final ch = String.fromCharCode(r);
+    final i = de.indexOf(ch);
+    b.write(i >= 0 ? a[i] : ch);
+  }
+  return b.toString().trim();
+}
+
+/// El tipo de reunión que corresponde a un día de la semana ("sábado"), si el
+/// grupo tiene uno con ese nombre ("Sábado", "Sáb" o "Sábado noche"); si no, ''.
+String tipoParaDia(String nombreDia, List<TipoReunionGrupo> tipos) {
+  final d = _simplificar(nombreDia);
+  if (d.length < 3) return '';
+  for (final t in tipos) {
+    final n = _simplificar(t.nombre);
+    if (n.length < 3) continue;
+    if (d.startsWith(n) || n.contains(d)) return t.id;
+  }
+  return '';
+}
+
+const List<Color> _coloresTipo = [
+  Color(0xFF26C6DA),
+  Color(0xFFFFB74D),
+  Color(0xFFBA68C8),
+  Color(0xFFF06292),
+  Color(0xFFAED581),
+  Color(0xFF64B5F6),
+];
+
+/// El color de la etiqueta de un tipo de reunión, según su lugar en la lista.
+Color colorDeTipo(int indice) => _coloresTipo[indice.abs() % _coloresTipo.length];
+
+/// Una persona de una fecha en una sola línea: "Rocío ★ · 1" (estrella si es
+/// un sí/no verdadero; después, canales y demás columnas).
+String resumenFila(List<ColumnaCronograma> columnas,
+    Map<String, String> nombres, FilaCronograma f) {
+  final colPersona = columnaDePersona(columnas);
+  var s = colPersona == null ? '' : (nombres[f.valores[colPersona]] ?? '—');
+  final otros = <String>[];
+  for (final c in columnas) {
+    if (c.tipo == TipoColumna.persona) continue;
+    final t = valorComoTexto(c, f.valores[c.id]);
+    if (t.isEmpty) continue;
+    if (c.tipo == TipoColumna.siNo) {
+      s += ' ★';
+    } else if (c.tipo == TipoColumna.canal || c.tipo == TipoColumna.lista) {
+      otros.add(t);
+    } else {
+      otros.add('${c.nombre}: $t');
+    }
+  }
+  if (otros.isNotEmpty) s += ' · ${otros.join(' · ')}';
+  return s.trim();
+}
+
+/// Cuántos meses después del día de la reunión se borra sola la fecha.
+const int kMesesDeVidaDeUnaFecha = 4;
+
+/// La fecha [d] más [meses] meses; si el día no existe en ese mes (31 de
+/// octubre + 4 meses = "31 de febrero") queda en el último día del mes.
+DateTime fechaMasMeses(DateTime d, int meses) {
+  final total = d.year * 12 + (d.month - 1) + meses;
+  final anio = total ~/ 12;
+  final mes = total % 12 + 1;
+  final ultimo = DateTime(anio, mes + 1, 0).day;
+  return DateTime(anio, mes, d.day > ultimo ? ultimo : d.day);
+}
+
+/// Cuándo vence la reunión del día [fechaIso] ('AAAA-MM-DD'), o null si la
+/// fecha no es válida. Firestore la borra sola desde ese momento.
+DateTime? vencimientoDeFecha(String fechaIso,
+    {int meses = kMesesDeVidaDeUnaFecha}) {
+  final f = fechaDesdeIso(fechaIso);
+  return f == null ? null : fechaMasMeses(f, meses);
+}
+
 /// El correo en minúsculas y sin espacios, o null si no parece un correo.
 String? normalizarCorreo(String s) {
   final c = s.trim().toLowerCase();
@@ -15938,18 +16021,27 @@ class GruposService {
       }
       publicas.add({'id': f.id, 'v': v});
     }
+    // Las fechas se borran solas pasados kMesesDeVidaDeUnaFecha meses (política
+    // de vencimiento de Firestore sobre el campo "expira"). El documento de las
+    // columnas privadas lleva el mismo campo: la política no borra subcolecciones.
+    final venc = vencimientoDeFecha(fecha);
+    final expira = venc == null ? null : Timestamp.fromDate(venc);
     final lote = _fs.batch();
     lote.set(base.doc(rid), {
       'fecha': fecha,
       'tipoId': tipoId,
       'nota': nota.trim(),
       'filas': publicas,
+      if (expira != null) 'expira': expira,
     });
     final ref = base.doc(rid).collection('privado').doc('datos');
     if (privados.isEmpty) {
       lote.delete(ref);
     } else {
-      lote.set(ref, {'valores': privados});
+      lote.set(ref, {
+        'valores': privados,
+        if (expira != null) 'expira': expira,
+      });
     }
     await lote.commit();
     return rid;
@@ -16459,6 +16551,9 @@ class _GrupoScreenState extends State<GrupoScreen> {
   }
 }
 
+/// Dónde se recuerda si el mes se ve compacto o con detalle.
+const String kClaveCronoCompacto = 'crono_vista_compacta';
+
 class _MesCronograma extends StatefulWidget {
   final GrupoCronograma grupo;
   final List<IntegranteGrupo> integrantes;
@@ -16479,6 +16574,30 @@ class _MesCronogramaState extends State<_MesCronograma> {
   late DateTime _mes = DateTime(DateTime.now().year, DateTime.now().month, 1);
   late Stream<List<ReunionCronograma>> _stream = _abrirStream();
   bool _soloMio = false;
+  bool _compacto = true;
+  bool _fabExtendido = true;
+
+  @override
+  void initState() {
+    super.initState();
+    _cargarVista();
+  }
+
+  Future<void> _cargarVista() async {
+    try {
+      final p = await SharedPreferences.getInstance();
+      final v = p.getBool(kClaveCronoCompacto);
+      if (v != null && mounted) setState(() => _compacto = v);
+    } catch (_) {}
+  }
+
+  Future<void> _alternarVista() async {
+    setState(() => _compacto = !_compacto);
+    try {
+      final p = await SharedPreferences.getInstance();
+      await p.setBool(kClaveCronoCompacto, _compacto);
+    } catch (_) {}
+  }
 
   Stream<List<ReunionCronograma>> _abrirStream() =>
       GruposService.streamReunionesDelMes(
@@ -16504,6 +16623,24 @@ class _MesCronogramaState extends State<_MesCronograma> {
               : DateTime(_mes.year, _mes.month, DateTime.now().day.clamp(1, 28)),
         ),
       ),
+    );
+  }
+
+  Widget _pastillaPersona(BuildContext context, String texto, bool esMia) {
+    final color = esMia
+        ? context.acento
+        : Theme.of(context).colorScheme.onSurface;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: 0.10),
+        border: Border.all(color: color.withValues(alpha: esMia ? 0.9 : 0.25)),
+        borderRadius: BorderRadius.circular(14),
+      ),
+      child: Text(texto,
+          style: TextStyle(
+              fontWeight: esMia ? FontWeight.w700 : FontWeight.w500,
+              color: esMia ? color : null)),
     );
   }
 
@@ -16565,12 +16702,17 @@ class _MesCronogramaState extends State<_MesCronograma> {
     final ml = MaterialLocalizations.of(context);
     final g = widget.grupo;
     return Scaffold(
-      floatingActionButton: widget.puedeEditar
-          ? FloatingActionButton.extended(
-              onPressed: () => _editar(null),
-              icon: const Icon(Icons.add),
-              label: Text(l.cronoAgregarFecha))
-          : null,
+      floatingActionButton: !widget.puedeEditar
+          ? null
+          : _fabExtendido
+              ? FloatingActionButton.extended(
+                  onPressed: () => _editar(null),
+                  icon: const Icon(Icons.add),
+                  label: Text(l.cronoAgregarFecha))
+              : FloatingActionButton(
+                  tooltip: l.cronoAgregarFecha,
+                  onPressed: () => _editar(null),
+                  child: const Icon(Icons.add)),
       body: Column(
         children: [
           Row(
@@ -16613,6 +16755,13 @@ class _MesCronogramaState extends State<_MesCronograma> {
                   label: Text(l.cronoSoloLoMio),
                   selected: _soloMio,
                   onSelected: (_) => setState(() => _soloMio = true)),
+              const Spacer(),
+              IconButton(
+                  tooltip: _compacto ? l.cronoVerDetalle : l.cronoVerCompacto,
+                  icon: Icon(_compacto
+                      ? Icons.view_agenda_outlined
+                      : Icons.view_headline),
+                  onPressed: _alternarVista),
             ]),
           ),
           Expanded(
@@ -16642,17 +16791,36 @@ class _MesCronogramaState extends State<_MesCronograma> {
                           ? l.cronoSinFechasTuyas
                           : l.cronoSinReuniones));
                 }
-                final tipos = {for (final t in g.tipos) t.id: t.nombre};
-                return ListView.builder(
+                final indiceTipo = {
+                  for (var k = 0; k < g.tipos.length; k++) g.tipos[k].id: k
+                };
+                final nombresTipo = {for (final t in g.tipos) t.id: t.nombre};
+                final nombresPersona = {
+                  for (final p in widget.integrantes) p.id: p.nombre
+                };
+                final verCols = [
+                  for (final c in g.columnas)
+                    if (c.visible || widget.puedeEditar) c
+                ];
+                final colPersona = columnaDePersona(g.columnas);
+                return NotificationListener<UserScrollNotification>(
+                  onNotification: (n) {
+                    // Al terminar el gesto llega "idle": no cambia el botón.
+                    if (n.direction == ScrollDirection.idle) return false;
+                    final ext = n.direction != ScrollDirection.reverse;
+                    if (ext != _fabExtendido) {
+                      setState(() => _fabExtendido = ext);
+                    }
+                    return false;
+                  },
+                  child: ListView.builder(
                   padding: const EdgeInsets.fromLTRB(12, 8, 12, 96),
                   itemCount: lista.length,
                   itemBuilder: (context, i) {
                     final r = lista[i];
                     final f = fechaDesdeIso(r.fecha);
-                    final titulo = [
-                      if (f != null) ml.formatMediumDate(f) else r.fecha,
-                      tipos[r.tipoId] ?? '',
-                    ].where((s) => s.isNotEmpty).join(' · ');
+                    final nombreTipo = nombresTipo[r.tipoId] ?? '';
+                    final colorTipo = colorDeTipo(indiceTipo[r.tipoId] ?? 0);
                     return Card(
                       child: InkWell(
                         onTap: widget.puedeEditar ? () => _editar(r) : null,
@@ -16663,10 +16831,36 @@ class _MesCronogramaState extends State<_MesCronograma> {
                             children: [
                               Row(children: [
                                 Expanded(
-                                    child: Text(titulo,
+                                    child: Wrap(
+                                  crossAxisAlignment: WrapCrossAlignment.center,
+                                  spacing: 8,
+                                  runSpacing: 4,
+                                  children: [
+                                    Text(
+                                        f != null
+                                            ? ml.formatMediumDate(f)
+                                            : r.fecha,
                                         style: Theme.of(context)
                                             .textTheme
-                                            .titleSmall)),
+                                            .titleSmall),
+                                    if (nombreTipo.isNotEmpty)
+                                      Container(
+                                        padding: const EdgeInsets.symmetric(
+                                            horizontal: 8, vertical: 2),
+                                        decoration: BoxDecoration(
+                                          color:
+                                              colorTipo.withValues(alpha: 0.2),
+                                          border: Border.all(color: colorTipo),
+                                          borderRadius:
+                                              BorderRadius.circular(10),
+                                        ),
+                                        child: Text(nombreTipo,
+                                            style: Theme.of(context)
+                                                .textTheme
+                                                .labelSmall),
+                                      ),
+                                  ],
+                                )),
                                 if (widget.puedeEditar)
                                   const Icon(Icons.edit, size: 18),
                               ]),
@@ -16679,13 +16873,28 @@ class _MesCronogramaState extends State<_MesCronograma> {
                                           .bodySmall),
                                 ),
                               const SizedBox(height: 6),
-                              ..._filas(context, r),
+                              if (_compacto)
+                                Wrap(spacing: 6, runSpacing: 6, children: [
+                                  for (final fila in r.filas)
+                                    _pastillaPersona(
+                                      context,
+                                      resumenFila(
+                                          verCols, nombresPersona, fila),
+                                      widget.miIntegrante != null &&
+                                          colPersona != null &&
+                                          fila.valores[colPersona] ==
+                                              widget.miIntegrante,
+                                    ),
+                                ])
+                              else
+                                ..._filas(context, r),
                             ],
                           ),
                         ),
                       ),
                     );
                   },
+                  ),
                 );
               },
             ),
@@ -16871,7 +17080,8 @@ class _AjustesTab extends StatelessWidget {
           title: Text(l.cronoTiposReunion),
           content: SizedBox(
             width: 360,
-            child: Column(mainAxisSize: MainAxisSize.min, children: [
+            child: SingleChildScrollView(
+                child: Column(mainAxisSize: MainAxisSize.min, children: [
               Text(l.cronoTiposAyuda,
                   style: Theme.of(c).textTheme.bodySmall),
               const SizedBox(height: 8),
@@ -16900,7 +17110,7 @@ class _AjustesTab extends StatelessWidget {
                       });
                     }),
               ]),
-            ]),
+            ])),
           ),
           actions: [
             TextButton(
@@ -17023,6 +17233,10 @@ class _AjustesTab extends StatelessWidget {
                 : '${grupo.editores.length}'),
             onTap: () => _editores(context),
           ),
+        ListTile(
+          leading: const Icon(Icons.auto_delete_outlined),
+          title: Text(l.cronoVencimientoNota(kMesesDeVidaDeUnaFecha)),
+        ),
         if (esDueno) ...[
           const Divider(),
           ListTile(
@@ -17227,6 +17441,28 @@ class _ReunionEditorScreenState extends State<ReunionEditorScreen> {
   bool _guardando = false;
   bool _repetir = false;
   int _semanasMas = 3;
+  bool _tipoManual = false;
+  bool _tipoInicializado = false;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_tipoInicializado) return;
+    _tipoInicializado = true;
+    if (widget.reunion == null && _tipoId.isEmpty) {
+      _tipoId = _tipoDelDia(_fecha);
+    }
+  }
+
+  /// El tipo de reunión que lleva el nombre del día de la semana de [d] ('' si
+  /// el grupo no tiene uno).
+  String _tipoDelDia(DateTime d) {
+    final dia = MaterialLocalizations.of(context)
+        .formatFullDate(d)
+        .split(RegExp(r'[ ,]'))
+        .first;
+    return tipoParaDia(dia, widget.grupo.tipos);
+  }
 
   @override
   void initState() {
@@ -17297,6 +17533,7 @@ class _ReunionEditorScreenState extends State<ReunionEditorScreen> {
                 id: f.id, valores: {...f.valores, ...?privados[f.id]})
         ]));
       _tipoId = origen.tipoId;
+      _tipoManual = true;
       _nota.text = origen.nota;
     });
   }
@@ -17308,7 +17545,11 @@ class _ReunionEditorScreenState extends State<ReunionEditorScreen> {
       firstDate: DateTime(2020),
       lastDate: DateTime(2100),
     );
-    if (f != null) setState(() => _fecha = f);
+    if (f == null) return;
+    setState(() {
+      _fecha = f;
+      if (widget.reunion == null && !_tipoManual) _tipoId = _tipoDelDia(f);
+    });
   }
 
   Future<void> _guardar() async {
@@ -17456,6 +17697,7 @@ class _ReunionEditorScreenState extends State<ReunionEditorScreen> {
             ),
             if (g.tipos.isNotEmpty)
               DropdownButtonFormField<String>(
+                key: ValueKey('tipo$_tipoId'),
                 initialValue:
                     g.tipos.any((t) => t.id == _tipoId) ? _tipoId : null,
                 decoration: InputDecoration(labelText: l.cronoTipoReunion),
@@ -17463,7 +17705,10 @@ class _ReunionEditorScreenState extends State<ReunionEditorScreen> {
                   for (final t in g.tipos)
                     DropdownMenuItem(value: t.id, child: Text(t.nombre)),
                 ],
-                onChanged: (x) => setState(() => _tipoId = x ?? ''),
+                onChanged: (x) => setState(() {
+                  _tipoId = x ?? '';
+                  _tipoManual = true;
+                }),
               ),
             TextField(
               controller: _nota,

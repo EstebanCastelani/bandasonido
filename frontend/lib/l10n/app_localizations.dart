@@ -3481,6 +3481,24 @@ abstract class AppLocalizations {
   /// In es, this message translates to:
   /// **'Siguiente'**
   String get guiaSiguiente;
+
+  /// No description provided for @cronoVerDetalle.
+  ///
+  /// In es, this message translates to:
+  /// **'Ver con detalle'**
+  String get cronoVerDetalle;
+
+  /// No description provided for @cronoVerCompacto.
+  ///
+  /// In es, this message translates to:
+  /// **'Ver compacto'**
+  String get cronoVerCompacto;
+
+  /// No description provided for @cronoVencimientoNota.
+  ///
+  /// In es, this message translates to:
+  /// **'Las fechas se borran solas {meses} meses después del día de la reunión.'**
+  String cronoVencimientoNota(int meses);
 }
 
 class _AppLocalizationsDelegate

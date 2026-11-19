@@ -769,5 +769,15 @@
   "guiaT4Titulo": "Votre répertoire et votre groupe",
   "guiaT4Texto": "Avec un compte, vous gardez vos PDF de paroles et d’accords, vos séquences et le planning de votre groupe. Vous pouvez revoir ce guide depuis le menu, dans « Comment ça marche ».",
   "guiaSaltar": "Passer",
-  "guiaSiguiente": "Suivant"
+  "guiaSiguiente": "Suivant",
+  "cronoVerDetalle": "Afficher le détail",
+  "cronoVerCompacto": "Vue compacte",
+  "cronoVencimientoNota": "Les dates sont supprimées automatiquement {meses} mois après le jour de la réunion.",
+  "@cronoVencimientoNota": {
+    "placeholders": {
+      "meses": {
+        "type": "int"
+      }
+    }
+  }
 }

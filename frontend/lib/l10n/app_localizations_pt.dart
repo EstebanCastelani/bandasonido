@@ -1999,4 +1999,15 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get guiaSiguiente => 'Próximo';
+
+  @override
+  String get cronoVerDetalle => 'Ver com detalhes';
+
+  @override
+  String get cronoVerCompacto => 'Ver compacto';
+
+  @override
+  String cronoVencimientoNota(int meses) {
+    return 'As datas são apagadas sozinhas $meses meses depois do dia da reunião.';
+  }
 }

@@ -2008,4 +2008,15 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get guiaSiguiente => 'Suivant';
+
+  @override
+  String get cronoVerDetalle => 'Afficher le détail';
+
+  @override
+  String get cronoVerCompacto => 'Vue compacte';
+
+  @override
+  String cronoVencimientoNota(int meses) {
+    return 'Les dates sont supprimées automatiquement $meses mois après le jour de la réunion.';
+  }
 }

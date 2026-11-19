@@ -285,6 +285,87 @@ void main() {
       expect(valorComoTexto(txt, null), '');
     });
   });
+  group('vista del mes y tipos de reunión', () {
+    final tipos = [
+      const TipoReunionGrupo(id: 'a', nombre: 'Miércoles'),
+      const TipoReunionGrupo(id: 'b', nombre: 'Sáb'),
+      const TipoReunionGrupo(id: 'c', nombre: 'Domingo noche'),
+      const TipoReunionGrupo(id: 'd', nombre: 'Ensayo especial'),
+    ];
+
+    test('tipoParaDia elige el tipo que lleva el nombre del día', () {
+      expect(tipoParaDia('miércoles', tipos), 'a');
+      expect(tipoParaDia('Miercoles', tipos), 'a');
+      expect(tipoParaDia('sábado', tipos), 'b'); // "Sáb" es el comienzo de "sábado"
+      expect(tipoParaDia('domingo', tipos), 'c'); // "Domingo noche" contiene "domingo"
+    });
+
+    test('tipoParaDia no inventa: sin coincidencia devuelve vacío', () {
+      expect(tipoParaDia('jueves', tipos), '');
+      expect(tipoParaDia('', tipos), '');
+      expect(tipoParaDia('lunes', const []), '');
+    });
+
+    test('colorDeTipo da un color por tipo y vuelve a empezar', () {
+      expect(colorDeTipo(0), isNot(colorDeTipo(1)));
+      expect(colorDeTipo(6), colorDeTipo(0));
+    });
+
+    test('resumenFila: persona, estrella de "dirige" y canales en una línea', () {
+      final persona = ColumnaCronograma(id: 'p', nombre: 'Integrante', tipo: TipoColumna.persona);
+      final dirige = ColumnaCronograma(id: 'd', nombre: 'Dirige', tipo: TipoColumna.siNo);
+      final canal = ColumnaCronograma(id: 'c', nombre: 'Canal', tipo: TipoColumna.canal);
+      final cols = [persona, dirige, canal];
+      final nombres = {'r': 'Rocío', 's': 'Saúl', 'm': 'Marce'};
+      expect(
+          resumenFila(cols, nombres, FilaCronograma(valores: {
+            'p': 'r',
+            'd': true,
+            'c': [
+              {'n': 1, 'e': ''}
+            ],
+          })),
+          'Rocío ★ · 1');
+      expect(
+          resumenFila(cols, nombres, FilaCronograma(valores: {
+            'p': 's',
+            'c': [
+              {'n': 5, 'e': ''},
+              {'n': 6, 'e': ''}
+            ],
+          })),
+          'Saúl · 5, 6');
+      expect(resumenFila(cols, nombres, FilaCronograma(valores: {'p': 'm'})), 'Marce');
+      expect(resumenFila(cols, nombres, FilaCronograma(valores: {'p': 'x'})), '—');
+    });
+  });
+
+  group('vencimiento de las fechas', () {
+    test('fechaMasMeses suma meses y cruza el año', () {
+      expect(fechaMasMeses(DateTime(2026, 11, 21), 4), DateTime(2027, 3, 21));
+      expect(fechaMasMeses(DateTime(2026, 9, 5), 4), DateTime(2027, 1, 5));
+      expect(fechaMasMeses(DateTime(2026, 8, 15), 4), DateTime(2026, 12, 15));
+    });
+
+    test('fechaMasMeses no se pasa al mes siguiente cuando el día no existe', () {
+      expect(fechaMasMeses(DateTime(2026, 10, 31), 4), DateTime(2027, 2, 28));
+      expect(fechaMasMeses(DateTime(2027, 10, 31), 4), DateTime(2028, 2, 29)); // bisiesto
+      expect(fechaMasMeses(DateTime(2026, 1, 31), 1), DateTime(2026, 2, 28));
+    });
+
+    test('vencimientoDeFecha usa 4 meses y rechaza fechas inválidas', () {
+      expect(kMesesDeVidaDeUnaFecha, 4);
+      expect(vencimientoDeFecha('2026-11-21'), DateTime(2027, 3, 21));
+      expect(vencimientoDeFecha('2026-02-30'), isNull);
+      expect(vencimientoDeFecha(''), isNull);
+    });
+
+    test('el aviso de Ajustes menciona los meses', () {
+      expect(l.cronoVencimientoNota(4),
+          'Las fechas se borran solas 4 meses después del día de la reunión.');
+    });
+  });
+
   group('repetir y copiar', () {
     test('fechasSemanales: la inicial y N semanas más, cada 7 días', () {
       final f = fechasSemanales(DateTime(2026, 11, 19), 3);

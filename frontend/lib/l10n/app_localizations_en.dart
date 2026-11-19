@@ -1992,4 +1992,15 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get guiaSiguiente => 'Next';
+
+  @override
+  String get cronoVerDetalle => 'Show details';
+
+  @override
+  String get cronoVerCompacto => 'Compact view';
+
+  @override
+  String cronoVencimientoNota(int meses) {
+    return 'Dates are deleted automatically $meses months after the meeting day.';
+  }
 }
