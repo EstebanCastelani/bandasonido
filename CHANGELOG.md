@@ -6,6 +6,14 @@ Formato: [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). La versió
 
 _Versión 1.2.0 (código 3) lista en el código; se publica con el tag `v1.2.0` cuando salga a la tienda._
 
+### Cronograma de grupos, etapa 1 (18 al 19-nov-2026, sin publicar; irá en la 1.3)
+- **Nuevo "Cronograma" en el inicio** (con cuenta): reemplaza el PDF mensual del líder. Crear grupos desde una plantilla (banda con consola, iglesia, equipo simple, en blanco), cargar integrantes con su Gmail y armar las fechas del mes. Quien inicia sesión con un Gmail cargado ve el grupo sin hacer nada; ve **"Todo el mes"** o **"Solo lo mío"** (sus días y con quién comparte).
+- **Columnas 100 % personalizables** (persona, canal, sí/no, texto, número, hora, lista), cada una visible para todos o solo para editores; tipos de reunión y aviso fijo arriba del mes. Avisos (no bloquean) por persona o canal repetido y fila sin persona.
+- **Un líder y editores a elección**: el líder puede dar permiso de edición a integrantes con correo; se identifican por correo verificado. Las columnas "solo editores" se guardan en un documento aparte que solo ellos pueden leer.
+- **Reglas de Firestore nuevas, ya publicadas (19-nov)**; 107 pruebas de reglas (14 de grupos) y 28 de lógica pura. Al eliminar la cuenta se borran los grupos propios y se sale de los demás. Textos en los 5 idiomas.
+- **Probado en un Redmi con Firebase real**, incluso con dos cuentas (líder e integrante/editora). Arreglos encontrados al probar: el listado quedaba vacío tras crear un grupo, los diálogos mostraban un error rojo al cerrarse (controladores soltados antes de tiempo), la etiqueta del correo se cortaba y la nota privada llegaba **vacía** al editor (y guardar la borraba). Sin probar: copiar de otra fecha, repetir cada semana, importar PDF, notificaciones.
+- **Falta antes de publicar:** política de privacidad y Data Safety de Play (la app guarda correos de integrantes que carga el líder).
+
 ### Seguridad y publicación (17-nov-2026)
 - Claves de API de Firebase restringidas por aplicación (Android y web), clave de Gemini sin uso eliminada y clave de la cuenta de servicio del Worker rotada.
 - Google Play Console: formularios de contenido, seguridad de los datos y ficha (español e inglés) completos; falta la prueba cerrada y la revisión.
