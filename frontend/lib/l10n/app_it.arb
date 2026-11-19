@@ -458,10 +458,6 @@
       }
     }
   },
-  "guiaTitulo": "Come funziona Sound Check Pro",
-  "guiaPaso1": "Crea una sala o entra con il codice di 8 caratteri (o inquadrando il QR). Musicisti e fonico restano collegati dal vivo.",
-  "guiaPaso2": "Invia richieste con un tocco al fonico (« più chitarra », « volume monitor ») e vedi quando le vede e le gestisce.",
-  "guiaPaso3": "Carica i tuoi PDF con testo e accordi nel repertorio, prepara la scaletta della sala e, con Pro, trasponi la tonalità per tutta la band.",
   "comoFunciona": "Come funziona",
   "vacioRepertorioTitulo": "Il tuo repertorio è vuoto",
   "vacioRepertorioAyuda": "Carica i tuoi PDF con testo e accordi, oppure importa brani da un file di testo dal menu in alto.",
@@ -742,5 +738,36 @@
   "cronoInstBajo": "Basso",
   "cronoInstTeclado": "Tastiera",
   "cronoInstGuitarra": "Chitarra",
-  "cronoInstVoz": "Voce"
+  "cronoInstVoz": "Voce",
+  "cronoCopiarDeOtra": "Copia da un’altra data",
+  "cronoCopiarTitulo": "Copia da un’altra data",
+  "cronoCopiarVacio": "Nessuna data in quel mese.",
+  "cronoRepetirSemanal": "Ripeti ogni settimana",
+  "cronoRepetirSemanasMas": "Settimane in più",
+  "cronoCopiarPersonas": "{n, plural, =1{1 persona} other{{n} persone}}",
+  "@cronoCopiarPersonas": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "cronoRepetirResumen": "Verranno create {n} date, una a settimana.",
+  "@cronoRepetirResumen": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "guiaT1Titulo": "Per band dal vivo",
+  "guiaT1Texto": "I musicisti chiedono cose al fonico dal telefono, senza gridare né fare cenni. Tutti condividono la scaletta, i testi e le basi.",
+  "guiaT2Titulo": "Se sei un musicista",
+  "guiaT2Texto": "Entra con il codice di 8 caratteri o inquadrando il QR. Tocca un pulsante (ad esempio « Più chitarra ») e la richiesta arriva al fonico. Vedrai quando l’ha vista e gestita.",
+  "guiaT3Titulo": "Se sei il fonico",
+  "guiaT3Texto": "Crea la sala e condividi il codice o il QR. Le richieste arrivano dal vivo sulla tua console e puoi segnare ognuna come gestita.",
+  "guiaT4Titulo": "Il tuo repertorio e il tuo gruppo",
+  "guiaT4Texto": "Con un account conservi i tuoi PDF con testi e accordi, le tue sequenze e il programma del tuo gruppo. Puoi rivedere questa guida dal menu, in « Come funziona ».",
+  "guiaSaltar": "Salta",
+  "guiaSiguiente": "Avanti"
 }

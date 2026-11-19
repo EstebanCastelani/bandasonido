@@ -1323,21 +1323,6 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get guiaTitulo => 'How Sound Check Pro works';
-
-  @override
-  String get guiaPaso1 =>
-      'Create a room or join with the 8-character code (or by scanning the QR). Musicians and the sound engineer stay connected live.';
-
-  @override
-  String get guiaPaso2 =>
-      'Send one-tap requests to the sound engineer (\"more guitar\", \"monitor volume\") and see when they are seen and handled.';
-
-  @override
-  String get guiaPaso3 =>
-      'Upload your lyric and chord PDFs to your repertoire, build the room setlist and, with Pro, transpose the key for the whole band.';
-
-  @override
   String get comoFunciona => 'How it works';
 
   @override
@@ -1942,4 +1927,69 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get cronoInstVoz => 'Vocals';
+
+  @override
+  String get cronoCopiarDeOtra => 'Copy from another date';
+
+  @override
+  String get cronoCopiarTitulo => 'Copy from another date';
+
+  @override
+  String get cronoCopiarVacio => 'No dates that month.';
+
+  @override
+  String get cronoRepetirSemanal => 'Repeat every week';
+
+  @override
+  String get cronoRepetirSemanasMas => 'More weeks';
+
+  @override
+  String cronoCopiarPersonas(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$n people',
+      one: '1 person',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String cronoRepetirResumen(int n) {
+    return '$n dates will be created, one per week.';
+  }
+
+  @override
+  String get guiaT1Titulo => 'Made for live bands';
+
+  @override
+  String get guiaT1Texto =>
+      'Musicians ask the sound engineer for things from their phone, with no shouting or hand signals. Everyone shares the setlist, lyrics and tracks.';
+
+  @override
+  String get guiaT2Titulo => 'If you are a musician';
+
+  @override
+  String get guiaT2Texto =>
+      'Join with the 8-character code or by scanning the QR. Tap a button (for example “More guitar”) and the request reaches the sound engineer. You will see when they saw it and handled it.';
+
+  @override
+  String get guiaT3Titulo => 'If you are the sound engineer';
+
+  @override
+  String get guiaT3Texto =>
+      'Create the room and share the code or the QR. Requests arrive live on your console and you can mark each one as handled.';
+
+  @override
+  String get guiaT4Titulo => 'Your repertoire and your group';
+
+  @override
+  String get guiaT4Texto =>
+      'With an account you keep your lyric and chord PDFs, your sequences and your group schedule. You can see this guide again from the menu, under “How it works”.';
+
+  @override
+  String get guiaSaltar => 'Skip';
+
+  @override
+  String get guiaSiguiente => 'Next';
 }

@@ -1333,21 +1333,6 @@ class AppLocalizationsFr extends AppLocalizations {
   }
 
   @override
-  String get guiaTitulo => 'Comment fonctionne Sound Check Pro';
-
-  @override
-  String get guiaPaso1 =>
-      'Créez une salle ou rejoignez-en une avec le code à 8 caractères (ou en scannant le QR). Musiciens et ingénieur du son restent connectés en direct.';
-
-  @override
-  String get guiaPaso2 =>
-      'Envoyez des demandes en un geste à l’ingénieur du son (« plus de guitare », « volume retour ») et voyez quand elles sont vues et traitées.';
-
-  @override
-  String get guiaPaso3 =>
-      'Importez vos PDF de paroles et d’accords dans votre répertoire, composez le setlist de la salle et, avec Pro, transposez la tonalité pour tout le groupe.';
-
-  @override
   String get comoFunciona => 'Comment ça marche';
 
   @override
@@ -1958,4 +1943,69 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get cronoInstVoz => 'Voix';
+
+  @override
+  String get cronoCopiarDeOtra => 'Copier depuis une autre date';
+
+  @override
+  String get cronoCopiarTitulo => 'Copier depuis une autre date';
+
+  @override
+  String get cronoCopiarVacio => 'Aucune date ce mois-là.';
+
+  @override
+  String get cronoRepetirSemanal => 'Répéter chaque semaine';
+
+  @override
+  String get cronoRepetirSemanasMas => 'Semaines en plus';
+
+  @override
+  String cronoCopiarPersonas(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$n personnes',
+      one: '1 personne',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String cronoRepetirResumen(int n) {
+    return '$n dates seront créées, une par semaine.';
+  }
+
+  @override
+  String get guiaT1Titulo => 'Pour les groupes en live';
+
+  @override
+  String get guiaT1Texto =>
+      'Les musiciens demandent des choses à l’ingénieur du son depuis leur téléphone, sans crier ni faire de signes. Tout le monde partage le setlist, les paroles et les pistes.';
+
+  @override
+  String get guiaT2Titulo => 'Si vous êtes musicien';
+
+  @override
+  String get guiaT2Texto =>
+      'Rejoignez avec le code à 8 caractères ou en scannant le QR. Touchez un bouton (par exemple « Plus de guitare ») et la demande arrive à l’ingénieur du son. Vous verrez quand il l’a vue et traitée.';
+
+  @override
+  String get guiaT3Titulo => 'Si vous êtes ingénieur du son';
+
+  @override
+  String get guiaT3Texto =>
+      'Créez la salle et partagez le code ou le QR. Les demandes arrivent en direct sur votre console et vous pouvez marquer chacune comme traitée.';
+
+  @override
+  String get guiaT4Titulo => 'Votre répertoire et votre groupe';
+
+  @override
+  String get guiaT4Texto =>
+      'Avec un compte, vous gardez vos PDF de paroles et d’accords, vos séquences et le planning de votre groupe. Vous pouvez revoir ce guide depuis le menu, dans « Comment ça marche ».';
+
+  @override
+  String get guiaSaltar => 'Passer';
+
+  @override
+  String get guiaSiguiente => 'Suivant';
 }

@@ -47,7 +47,7 @@ void main() {
     expect(find.text('Compartir sala'), findsNothing);
   });
 
-  testWidgets('la guía de bienvenida explica los tres pasos y se cierra',
+  testWidgets('la guía de bienvenida recorre las cuatro tarjetas y se cierra',
       (tester) async {
     await tester.pumpWidget(conApp((context) => TextButton(
         onPressed: () => mostrarGuiaDeBienvenida(context),
@@ -55,13 +55,30 @@ void main() {
     await tester.tap(find.text('abrir'));
     await tester.pumpAndSettle();
 
-    expect(find.text('Así funciona Sound Check Pro'), findsOneWidget);
-    expect(find.textContaining('Creá una sala'), findsOneWidget);
-    expect(find.textContaining('Mandá pedidos'), findsOneWidget);
-    expect(find.textContaining('Subí tus PDF'), findsOneWidget);
+    expect(find.text('Para bandas en vivo'), findsOneWidget);
+    expect(find.text('Saltar'), findsOneWidget);
+    for (final titulo in ['Si sos músico', 'Si sos sonidista', 'Tu repertorio y tu grupo']) {
+      await tester.tap(find.text('Siguiente'));
+      await tester.pumpAndSettle();
+      expect(find.text(titulo), findsOneWidget);
+    }
+    // En la última tarjeta ya no hay "Saltar" visible y el botón cierra.
+    expect(find.text('Siguiente'), findsNothing);
     await tester.tap(find.text('Entendido'));
     await tester.pumpAndSettle();
-    expect(find.text('Así funciona Sound Check Pro'), findsNothing);
+    expect(find.text('Tu repertorio y tu grupo'), findsNothing);
+  });
+
+  testWidgets('la guía de bienvenida se puede saltar desde la primera tarjeta',
+      (tester) async {
+    await tester.pumpWidget(conApp((context) => TextButton(
+        onPressed: () => mostrarGuiaDeBienvenida(context),
+        child: const Text('abrir'))));
+    await tester.tap(find.text('abrir'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Saltar'));
+    await tester.pumpAndSettle();
+    expect(find.text('Para bandas en vivo'), findsNothing);
   });
 
   testWidgets('un estado vacío con botón avisa al tocarlo', (tester) async {

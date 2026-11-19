@@ -1328,21 +1328,6 @@ class AppLocalizationsIt extends AppLocalizations {
   }
 
   @override
-  String get guiaTitulo => 'Come funziona Sound Check Pro';
-
-  @override
-  String get guiaPaso1 =>
-      'Crea una sala o entra con il codice di 8 caratteri (o inquadrando il QR). Musicisti e fonico restano collegati dal vivo.';
-
-  @override
-  String get guiaPaso2 =>
-      'Invia richieste con un tocco al fonico (« più chitarra », « volume monitor ») e vedi quando le vede e le gestisce.';
-
-  @override
-  String get guiaPaso3 =>
-      'Carica i tuoi PDF con testo e accordi nel repertorio, prepara la scaletta della sala e, con Pro, trasponi la tonalità per tutta la band.';
-
-  @override
   String get comoFunciona => 'Come funziona';
 
   @override
@@ -1949,4 +1934,69 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get cronoInstVoz => 'Voce';
+
+  @override
+  String get cronoCopiarDeOtra => 'Copia da un’altra data';
+
+  @override
+  String get cronoCopiarTitulo => 'Copia da un’altra data';
+
+  @override
+  String get cronoCopiarVacio => 'Nessuna data in quel mese.';
+
+  @override
+  String get cronoRepetirSemanal => 'Ripeti ogni settimana';
+
+  @override
+  String get cronoRepetirSemanasMas => 'Settimane in più';
+
+  @override
+  String cronoCopiarPersonas(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$n persone',
+      one: '1 persona',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String cronoRepetirResumen(int n) {
+    return 'Verranno create $n date, una a settimana.';
+  }
+
+  @override
+  String get guiaT1Titulo => 'Per band dal vivo';
+
+  @override
+  String get guiaT1Texto =>
+      'I musicisti chiedono cose al fonico dal telefono, senza gridare né fare cenni. Tutti condividono la scaletta, i testi e le basi.';
+
+  @override
+  String get guiaT2Titulo => 'Se sei un musicista';
+
+  @override
+  String get guiaT2Texto =>
+      'Entra con il codice di 8 caratteri o inquadrando il QR. Tocca un pulsante (ad esempio « Più chitarra ») e la richiesta arriva al fonico. Vedrai quando l’ha vista e gestita.';
+
+  @override
+  String get guiaT3Titulo => 'Se sei il fonico';
+
+  @override
+  String get guiaT3Texto =>
+      'Crea la sala e condividi il codice o il QR. Le richieste arrivano dal vivo sulla tua console e puoi segnare ognuna come gestita.';
+
+  @override
+  String get guiaT4Titulo => 'Il tuo repertorio e il tuo gruppo';
+
+  @override
+  String get guiaT4Texto =>
+      'Con un account conservi i tuoi PDF con testi e accordi, le tue sequenze e il programma del tuo gruppo. Puoi rivedere questa guida dal menu, in « Come funziona ».';
+
+  @override
+  String get guiaSaltar => 'Salta';
+
+  @override
+  String get guiaSiguiente => 'Avanti';
 }

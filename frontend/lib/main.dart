@@ -7769,41 +7769,123 @@ class _EscuchaCompartidosState extends State<EscuchaCompartidos> {
 /// Clave donde se recuerda que la persona ya vio la guía de bienvenida.
 const String kClaveGuiaVista = 'guia_primera_vez_vista';
 
-/// Guía corta de cómo funciona la app: tres pasos. Se muestra sola la primera
-/// vez que se llega al menú principal y se puede volver a abrir desde el menú.
-Future<void> mostrarGuiaDeBienvenida(BuildContext context) {
-  Widget paso(BuildContext context, IconData icono, String texto) => Padding(
-        padding: const EdgeInsets.symmetric(vertical: 8),
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Icon(icono, color: context.acento),
-            const SizedBox(width: 12),
-            Expanded(child: Text(texto)),
-          ],
-        ),
-      );
-  return showDialog<void>(
-    context: context,
-    builder: (context) => AlertDialog(
-      title: Text(context.l10n.guiaTitulo),
-      content: SingleChildScrollView(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            paso(context, Icons.groups, context.l10n.guiaPaso1),
-            paso(context, Icons.bolt, context.l10n.guiaPaso2),
-            paso(context, Icons.library_music, context.l10n.guiaPaso3),
-          ],
+/// Guía de bienvenida: cuatro tarjetas que se deslizan (qué es la app, cómo la
+/// usa un músico, cómo la usa el sonidista y qué se guarda con una cuenta). Se
+/// muestra sola la primera vez que se llega al menú principal y se puede volver
+/// a abrir desde el menú ("Cómo funciona").
+Future<void> mostrarGuiaDeBienvenida(BuildContext context) =>
+    showDialog<void>(
+      context: context,
+      builder: (_) => const _GuiaTarjetasDialog(),
+    );
+
+class _GuiaTarjetasDialog extends StatefulWidget {
+  const _GuiaTarjetasDialog();
+
+  @override
+  State<_GuiaTarjetasDialog> createState() => _GuiaTarjetasDialogState();
+}
+
+class _GuiaTarjetasDialogState extends State<_GuiaTarjetasDialog> {
+  final PageController _pagina = PageController();
+  int _actual = 0;
+
+  @override
+  void dispose() {
+    _pagina.dispose();
+    super.dispose();
+  }
+
+  void _siguiente() => _pagina.nextPage(
+      duration: const Duration(milliseconds: 250), curve: Curves.easeOut);
+
+  @override
+  Widget build(BuildContext context) {
+    final l = context.l10n;
+    final tarjetas = <({IconData icono, String titulo, String texto})>[
+      (icono: Icons.graphic_eq, titulo: l.guiaT1Titulo, texto: l.guiaT1Texto),
+      (icono: Icons.music_note, titulo: l.guiaT2Titulo, texto: l.guiaT2Texto),
+      (icono: Icons.tune, titulo: l.guiaT3Titulo, texto: l.guiaT3Texto),
+      (icono: Icons.library_music, titulo: l.guiaT4Titulo, texto: l.guiaT4Texto),
+    ];
+    final ultima = _actual == tarjetas.length - 1;
+    return Dialog(
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 420),
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(20, 24, 20, 12),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              SizedBox(
+                height: 250,
+                child: PageView(
+                  controller: _pagina,
+                  onPageChanged: (i) => setState(() => _actual = i),
+                  children: [
+                    for (final t in tarjetas)
+                      SingleChildScrollView(
+                        child: Column(
+                          children: [
+                            Icon(t.icono, size: 56, color: context.acento),
+                            const SizedBox(height: 16),
+                            Text(t.titulo,
+                                textAlign: TextAlign.center,
+                                style:
+                                    Theme.of(context).textTheme.titleLarge),
+                            const SizedBox(height: 12),
+                            Text(t.texto, textAlign: TextAlign.center),
+                          ],
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 8),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  for (var i = 0; i < tarjetas.length; i++)
+                    AnimatedContainer(
+                      duration: const Duration(milliseconds: 200),
+                      margin: const EdgeInsets.symmetric(horizontal: 4),
+                      width: i == _actual ? 20 : 8,
+                      height: 8,
+                      decoration: BoxDecoration(
+                        color: i == _actual
+                            ? context.acento
+                            : Theme.of(context)
+                                .colorScheme
+                                .onSurface
+                                .withValues(alpha: 0.25),
+                        borderRadius: BorderRadius.circular(4),
+                      ),
+                    ),
+                ],
+              ),
+              const SizedBox(height: 8),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Opacity(
+                    opacity: ultima ? 0 : 1,
+                    child: TextButton(
+                        onPressed:
+                            ultima ? null : () => Navigator.pop(context),
+                        child: Text(l.guiaSaltar)),
+                  ),
+                  FilledButton(
+                      onPressed:
+                          ultima ? () => Navigator.pop(context) : _siguiente,
+                      child: Text(ultima ? l.entendido : l.guiaSiguiente)),
+                ],
+              ),
+            ],
+          ),
         ),
       ),
-      actions: [
-        FilledButton(
-            onPressed: () => Navigator.pop(context),
-            child: Text(context.l10n.entendido)),
-      ],
-    ),
-  );
+    );
+  }
 }
 
 /// Cómo instalar la web como app en el celular (en iPhone no hay un botón
@@ -15378,6 +15460,19 @@ DateTime? fechaDesdeIso(String s) {
   return f;
 }
 
+/// Las fechas de una repetición semanal: la inicial y `semanasMas` más, cada 7
+/// días (calendario, no horas: no se corre con el cambio de hora).
+List<DateTime> fechasSemanales(DateTime inicio, int semanasMas) => [
+      for (var i = 0; i <= semanasMas.clamp(0, 52); i++)
+        DateTime(inicio.year, inicio.month, inicio.day + 7 * i)
+    ];
+
+/// Copia las filas con identificadores nuevos (para que cada fecha tenga las
+/// suyas) y los mismos valores.
+List<FilaCronograma> copiarFilas(List<FilaCronograma> filas) => [
+      for (final f in filas) FilaCronograma(valores: {...f.valores})
+    ];
+
 /// El correo en minúsculas y sin espacios, o null si no parece un correo.
 String? normalizarCorreo(String s) {
   final c = s.trim().toLowerCase();
@@ -15774,6 +15869,21 @@ class GruposService {
         .snapshots()
         .map((s) => ordenarReuniones(
             [for (final d in s.docs) ReunionCronograma.deDatos(d.id, d.data())]));
+  }
+
+  /// Las reuniones de un mes, una sola vez (para copiar de otra fecha).
+  static Future<List<ReunionCronograma>> cargarReunionesDelMes(
+      String grupoId, int anio, int mes) async {
+    final l = limitesDelMes(anio, mes);
+    final s = await _grupos
+        .doc(grupoId)
+        .collection('reuniones')
+        .where('fecha', isGreaterThanOrEqualTo: l.desde)
+        .where('fecha', isLessThan: l.hasta)
+        .orderBy('fecha')
+        .get();
+    return ordenarReuniones(
+        [for (final d in s.docs) ReunionCronograma.deDatos(d.id, d.data())]);
   }
 
   /// Los valores de las columnas "solo líder" de una reunión (solo los puede
@@ -17115,6 +17225,8 @@ class _ReunionEditorScreenState extends State<ReunionEditorScreen> {
   final List<FilaCronograma> _filas = [];
   final Map<String, TextEditingController> _ctrl = {};
   bool _guardando = false;
+  bool _repetir = false;
+  int _semanasMas = 3;
 
   @override
   void initState() {
@@ -17161,6 +17273,34 @@ class _ReunionEditorScreenState extends State<ReunionEditorScreen> {
   TextEditingController _controlador(String filaId, String colId, String ini) =>
       _ctrl.putIfAbsent('$filaId|$colId', () => TextEditingController(text: ini));
 
+  Future<void> _copiarDeOtra() async {
+    final origen = await showDialog<ReunionCronograma>(
+      context: context,
+      builder: (_) => _ElegirReunionDialog(
+          grupoId: widget.grupo.id,
+          mesInicial: DateTime(_fecha.year, _fecha.month - 1, 1)),
+    );
+    if (origen == null || !mounted) return;
+    final privados =
+        await GruposService.cargarPrivados(widget.grupo.id, origen.id);
+    if (!mounted) return;
+    setState(() {
+      // Los campos de texto se vuelven a crear con los valores copiados.
+      final viejos = _ctrl.values.toList();
+      _ctrl.clear();
+      _soltarDespues(viejos);
+      _filas
+        ..clear()
+        ..addAll(copiarFilas([
+          for (final f in origen.filas)
+            FilaCronograma(
+                id: f.id, valores: {...f.valores, ...?privados[f.id]})
+        ]));
+      _tipoId = origen.tipoId;
+      _nota.text = origen.nota;
+    });
+  }
+
   Future<void> _elegirFecha() async {
     final f = await showDatePicker(
       context: context,
@@ -17174,15 +17314,20 @@ class _ReunionEditorScreenState extends State<ReunionEditorScreen> {
   Future<void> _guardar() async {
     setState(() => _guardando = true);
     try {
-      await GruposService.guardarReunion(
-        widget.grupo.id,
-        id: widget.reunion?.id,
-        fecha: fechaIso(_fecha),
-        tipoId: _tipoId,
-        nota: _nota.text,
-        filas: _filas,
-        columnas: widget.grupo.columnas,
-      );
+      final fechas = widget.reunion == null && _repetir
+          ? fechasSemanales(_fecha, _semanasMas)
+          : [_fecha];
+      for (var i = 0; i < fechas.length; i++) {
+        await GruposService.guardarReunion(
+          widget.grupo.id,
+          id: i == 0 ? widget.reunion?.id : null,
+          fecha: fechaIso(fechas[i]),
+          tipoId: _tipoId,
+          nota: _nota.text,
+          filas: i == 0 ? _filas : copiarFilas(_filas),
+          columnas: widget.grupo.columnas,
+        );
+      }
       if (mounted) Navigator.pop(context, true);
     } catch (e) {
       if (mounted) _falloCrono(context, e);
@@ -17343,6 +17488,34 @@ class _ReunionEditorScreenState extends State<ReunionEditorScreen> {
                   ),
                 ),
               ),
+            if (widget.reunion == null) ...[
+              OutlinedButton.icon(
+                icon: const Icon(Icons.copy_all),
+                label: Text(l.cronoCopiarDeOtra),
+                onPressed: _copiarDeOtra,
+              ),
+              SwitchListTile(
+                contentPadding: EdgeInsets.zero,
+                title: Text(l.cronoRepetirSemanal),
+                value: _repetir,
+                onChanged: (x) => setState(() => _repetir = x),
+              ),
+              if (_repetir)
+                Row(children: [
+                  Expanded(child: Text(l.cronoRepetirSemanasMas)),
+                  DropdownButton<int>(
+                    value: _semanasMas,
+                    items: [
+                      for (var n = 1; n <= 12; n++)
+                        DropdownMenuItem(value: n, child: Text('$n')),
+                    ],
+                    onChanged: (x) => setState(() => _semanasMas = x ?? 3),
+                  ),
+                ]),
+              if (_repetir)
+                Text(l.cronoRepetirResumen(_semanasMas + 1),
+                    style: Theme.of(context).textTheme.bodySmall),
+            ],
             const SizedBox(height: 8),
             for (final f in _filas)
               Card(
@@ -17374,6 +17547,91 @@ class _ReunionEditorScreenState extends State<ReunionEditorScreen> {
           ],
         ),
       ),
+    );
+  }
+}
+
+/// Lista las fechas de un mes (con flechas para cambiar de mes) y devuelve la
+/// elegida, para copiar sus filas a una fecha nueva.
+class _ElegirReunionDialog extends StatefulWidget {
+  final String grupoId;
+  final DateTime mesInicial;
+  const _ElegirReunionDialog({required this.grupoId, required this.mesInicial});
+
+  @override
+  State<_ElegirReunionDialog> createState() => _ElegirReunionDialogState();
+}
+
+class _ElegirReunionDialogState extends State<_ElegirReunionDialog> {
+  late DateTime _mes =
+      DateTime(widget.mesInicial.year, widget.mesInicial.month, 1);
+  late Future<List<ReunionCronograma>> _futuro = _cargar();
+
+  Future<List<ReunionCronograma>> _cargar() => GruposService
+      .cargarReunionesDelMes(widget.grupoId, _mes.year, _mes.month);
+
+  void _cambiar(int delta) {
+    setState(() {
+      _mes = DateTime(_mes.year, _mes.month + delta, 1);
+      _futuro = _cargar();
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l = context.l10n;
+    final ml = MaterialLocalizations.of(context);
+    return AlertDialog(
+      title: Text(l.cronoCopiarTitulo),
+      content: SizedBox(
+        width: double.maxFinite,
+        child: Column(mainAxisSize: MainAxisSize.min, children: [
+          Row(children: [
+            IconButton(
+                icon: const Icon(Icons.chevron_left),
+                onPressed: () => _cambiar(-1)),
+            Expanded(
+                child: Text(ml.formatMonthYear(_mes),
+                    textAlign: TextAlign.center)),
+            IconButton(
+                icon: const Icon(Icons.chevron_right),
+                onPressed: () => _cambiar(1)),
+          ]),
+          Flexible(
+            child: FutureBuilder<List<ReunionCronograma>>(
+              future: _futuro,
+              builder: (context, snap) {
+                if (snap.connectionState != ConnectionState.done) {
+                  return const Padding(
+                      padding: EdgeInsets.all(24),
+                      child: Center(child: CircularProgressIndicator()));
+                }
+                final rs = snap.data ?? const <ReunionCronograma>[];
+                if (rs.isEmpty) {
+                  return Padding(
+                      padding: const EdgeInsets.all(24),
+                      child: Text(l.cronoCopiarVacio,
+                          textAlign: TextAlign.center));
+                }
+                return ListView(shrinkWrap: true, children: [
+                  for (final r in rs)
+                    ListTile(
+                      title: Text(fechaDesdeIso(r.fecha) == null
+                          ? r.fecha
+                          : ml.formatMediumDate(fechaDesdeIso(r.fecha)!)),
+                      subtitle: Text(l.cronoCopiarPersonas(r.filas.length)),
+                      onTap: () => Navigator.pop(context, r),
+                    ),
+                ]);
+              },
+            ),
+          ),
+        ]),
+      ),
+      actions: [
+        TextButton(
+            onPressed: () => Navigator.pop(context), child: Text(l.cancelar)),
+      ],
     );
   }
 }

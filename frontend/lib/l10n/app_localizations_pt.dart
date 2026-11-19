@@ -1327,21 +1327,6 @@ class AppLocalizationsPt extends AppLocalizations {
   }
 
   @override
-  String get guiaTitulo => 'Como o Sound Check Pro funciona';
-
-  @override
-  String get guiaPaso1 =>
-      'Crie uma sala ou entre com o código de 8 caracteres (ou escaneando o QR). Músicos e técnico de som ficam conectados ao vivo.';
-
-  @override
-  String get guiaPaso2 =>
-      'Envie pedidos de um toque ao técnico de som (\"mais guitarra\", \"volume do retorno\") e veja quando ele os vê e atende.';
-
-  @override
-  String get guiaPaso3 =>
-      'Envie seus PDFs de letra e cifra para o repertório, monte o setlist da sala e, com Pro, transponha o tom para toda a banda.';
-
-  @override
   String get comoFunciona => 'Como funciona';
 
   @override
@@ -1949,4 +1934,69 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get cronoInstVoz => 'Voz';
+
+  @override
+  String get cronoCopiarDeOtra => 'Copiar de outra data';
+
+  @override
+  String get cronoCopiarTitulo => 'Copiar de outra data';
+
+  @override
+  String get cronoCopiarVacio => 'Não há datas nesse mês.';
+
+  @override
+  String get cronoRepetirSemanal => 'Repetir toda semana';
+
+  @override
+  String get cronoRepetirSemanasMas => 'Mais semanas';
+
+  @override
+  String cronoCopiarPersonas(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$n pessoas',
+      one: '1 pessoa',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String cronoRepetirResumen(int n) {
+    return 'Serão criadas $n datas, uma por semana.';
+  }
+
+  @override
+  String get guiaT1Titulo => 'Para bandas ao vivo';
+
+  @override
+  String get guiaT1Texto =>
+      'Os músicos pedem coisas ao técnico de som pelo celular, sem gritar nem fazer sinais. Todos compartilham o setlist, as letras e as faixas.';
+
+  @override
+  String get guiaT2Titulo => 'Se você é músico';
+
+  @override
+  String get guiaT2Texto =>
+      'Entre com o código de 8 caracteres ou escaneando o QR. Toque em um botão (por exemplo “Mais guitarra”) e o pedido chega ao técnico de som. Você vai ver quando ele viu e atendeu.';
+
+  @override
+  String get guiaT3Titulo => 'Se você é técnico de som';
+
+  @override
+  String get guiaT3Texto =>
+      'Crie a sala e compartilhe o código ou o QR. Os pedidos chegam ao vivo ao seu console e você pode marcar cada um como atendido.';
+
+  @override
+  String get guiaT4Titulo => 'Seu repertório e seu grupo';
+
+  @override
+  String get guiaT4Texto =>
+      'Com uma conta você guarda seus PDFs de letra e cifra, suas sequências e o cronograma do seu grupo. Você pode rever este guia no menu, em “Como funciona”.';
+
+  @override
+  String get guiaSaltar => 'Pular';
+
+  @override
+  String get guiaSiguiente => 'Próximo';
 }

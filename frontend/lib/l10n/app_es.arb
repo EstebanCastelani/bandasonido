@@ -840,10 +840,6 @@
       }
     }
   },
-  "guiaTitulo": "Así funciona Sound Check Pro",
-  "guiaPaso1": "Creá una sala o unite con el código de 8 caracteres (o escaneando el QR). Los músicos y el sonidista quedan conectados en vivo.",
-  "guiaPaso2": "Mandá pedidos de un toque al sonidista (\"más guitarra\", \"volumen retorno\") y mirá cuándo los ve y los atiende.",
-  "guiaPaso3": "Subí tus PDF de letra y acordes a tu repertorio, armá el setlist de la sala y, con Pro, transponé el tono para toda la banda.",
   "comoFunciona": "Cómo funciona",
   "vacioRepertorioTitulo": "Tu repertorio está vacío",
   "vacioRepertorioAyuda": "Subí tus PDF de letra y acordes, o importá canciones de un archivo de texto desde el menú de arriba.",
@@ -1145,5 +1141,36 @@
   "cronoInstBajo": "Bajo",
   "cronoInstTeclado": "Teclado",
   "cronoInstGuitarra": "Guitarra",
-  "cronoInstVoz": "Voz"
+  "cronoInstVoz": "Voz",
+  "cronoCopiarDeOtra": "Copiar de otra fecha",
+  "cronoCopiarTitulo": "Copiar de otra fecha",
+  "cronoCopiarVacio": "No hay fechas ese mes.",
+  "cronoRepetirSemanal": "Repetir cada semana",
+  "cronoRepetirSemanasMas": "Semanas más",
+  "cronoCopiarPersonas": "{n, plural, =1{1 persona} other{{n} personas}}",
+  "@cronoCopiarPersonas": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "cronoRepetirResumen": "Se van a crear {n} fechas, una por semana.",
+  "@cronoRepetirResumen": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "guiaT1Titulo": "Para bandas en vivo",
+  "guiaT1Texto": "Los músicos le piden cosas al sonidista desde el celular, sin gritar ni hacer señas. Todos comparten el setlist, las letras y las pistas.",
+  "guiaT2Titulo": "Si sos músico",
+  "guiaT2Texto": "Unite con el código de 8 caracteres o escaneando el QR. Tocá un botón (por ejemplo “Más guitarra”) y el pedido le llega al sonidista. Vas a ver cuándo lo vio y lo atendió.",
+  "guiaT3Titulo": "Si sos sonidista",
+  "guiaT3Texto": "Creá la sala y compartí el código o el QR. Los pedidos llegan en vivo a tu consola y podés marcar cada uno como atendido.",
+  "guiaT4Titulo": "Tu repertorio y tu grupo",
+  "guiaT4Texto": "Con una cuenta guardás tus PDF de letras y acordes, tus secuencias y el cronograma de tu grupo. Podés volver a ver esta guía desde el menú, en “Cómo funciona”.",
+  "guiaSaltar": "Saltar",
+  "guiaSiguiente": "Siguiente"
 }

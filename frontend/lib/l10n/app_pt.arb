@@ -458,10 +458,6 @@
       }
     }
   },
-  "guiaTitulo": "Como o Sound Check Pro funciona",
-  "guiaPaso1": "Crie uma sala ou entre com o código de 8 caracteres (ou escaneando o QR). Músicos e técnico de som ficam conectados ao vivo.",
-  "guiaPaso2": "Envie pedidos de um toque ao técnico de som (\"mais guitarra\", \"volume do retorno\") e veja quando ele os vê e atende.",
-  "guiaPaso3": "Envie seus PDFs de letra e cifra para o repertório, monte o setlist da sala e, com Pro, transponha o tom para toda a banda.",
   "comoFunciona": "Como funciona",
   "vacioRepertorioTitulo": "Seu repertório está vazio",
   "vacioRepertorioAyuda": "Envie seus PDFs de letra e cifra, ou importe músicas de um arquivo de texto pelo menu acima.",
@@ -742,5 +738,36 @@
   "cronoInstBajo": "Baixo",
   "cronoInstTeclado": "Teclado",
   "cronoInstGuitarra": "Violão",
-  "cronoInstVoz": "Voz"
+  "cronoInstVoz": "Voz",
+  "cronoCopiarDeOtra": "Copiar de outra data",
+  "cronoCopiarTitulo": "Copiar de outra data",
+  "cronoCopiarVacio": "Não há datas nesse mês.",
+  "cronoRepetirSemanal": "Repetir toda semana",
+  "cronoRepetirSemanasMas": "Mais semanas",
+  "cronoCopiarPersonas": "{n, plural, =1{1 pessoa} other{{n} pessoas}}",
+  "@cronoCopiarPersonas": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "cronoRepetirResumen": "Serão criadas {n} datas, uma por semana.",
+  "@cronoRepetirResumen": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "guiaT1Titulo": "Para bandas ao vivo",
+  "guiaT1Texto": "Os músicos pedem coisas ao técnico de som pelo celular, sem gritar nem fazer sinais. Todos compartilham o setlist, as letras e as faixas.",
+  "guiaT2Titulo": "Se você é músico",
+  "guiaT2Texto": "Entre com o código de 8 caracteres ou escaneando o QR. Toque em um botão (por exemplo “Mais guitarra”) e o pedido chega ao técnico de som. Você vai ver quando ele viu e atendeu.",
+  "guiaT3Titulo": "Se você é técnico de som",
+  "guiaT3Texto": "Crie a sala e compartilhe o código ou o QR. Os pedidos chegam ao vivo ao seu console e você pode marcar cada um como atendido.",
+  "guiaT4Titulo": "Seu repertório e seu grupo",
+  "guiaT4Texto": "Com uma conta você guarda seus PDFs de letra e cifra, suas sequências e o cronograma do seu grupo. Você pode rever este guia no menu, em “Como funciona”.",
+  "guiaSaltar": "Pular",
+  "guiaSiguiente": "Próximo"
 }

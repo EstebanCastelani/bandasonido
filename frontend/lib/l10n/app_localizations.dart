@@ -2300,30 +2300,6 @@ abstract class AppLocalizations {
   /// **'No se pudo leer {archivo}'**
   String importarArchivoMal(String archivo);
 
-  /// No description provided for @guiaTitulo.
-  ///
-  /// In es, this message translates to:
-  /// **'Así funciona Sound Check Pro'**
-  String get guiaTitulo;
-
-  /// No description provided for @guiaPaso1.
-  ///
-  /// In es, this message translates to:
-  /// **'Creá una sala o unite con el código de 8 caracteres (o escaneando el QR). Los músicos y el sonidista quedan conectados en vivo.'**
-  String get guiaPaso1;
-
-  /// No description provided for @guiaPaso2.
-  ///
-  /// In es, this message translates to:
-  /// **'Mandá pedidos de un toque al sonidista (\"más guitarra\", \"volumen retorno\") y mirá cuándo los ve y los atiende.'**
-  String get guiaPaso2;
-
-  /// No description provided for @guiaPaso3.
-  ///
-  /// In es, this message translates to:
-  /// **'Subí tus PDF de letra y acordes a tu repertorio, armá el setlist de la sala y, con Pro, transponé el tono para toda la banda.'**
-  String get guiaPaso3;
-
   /// No description provided for @comoFunciona.
   ///
   /// In es, this message translates to:
@@ -3403,6 +3379,108 @@ abstract class AppLocalizations {
   /// In es, this message translates to:
   /// **'Voz'**
   String get cronoInstVoz;
+
+  /// No description provided for @cronoCopiarDeOtra.
+  ///
+  /// In es, this message translates to:
+  /// **'Copiar de otra fecha'**
+  String get cronoCopiarDeOtra;
+
+  /// No description provided for @cronoCopiarTitulo.
+  ///
+  /// In es, this message translates to:
+  /// **'Copiar de otra fecha'**
+  String get cronoCopiarTitulo;
+
+  /// No description provided for @cronoCopiarVacio.
+  ///
+  /// In es, this message translates to:
+  /// **'No hay fechas ese mes.'**
+  String get cronoCopiarVacio;
+
+  /// No description provided for @cronoRepetirSemanal.
+  ///
+  /// In es, this message translates to:
+  /// **'Repetir cada semana'**
+  String get cronoRepetirSemanal;
+
+  /// No description provided for @cronoRepetirSemanasMas.
+  ///
+  /// In es, this message translates to:
+  /// **'Semanas más'**
+  String get cronoRepetirSemanasMas;
+
+  /// No description provided for @cronoCopiarPersonas.
+  ///
+  /// In es, this message translates to:
+  /// **'{n, plural, =1{1 persona} other{{n} personas}}'**
+  String cronoCopiarPersonas(int n);
+
+  /// No description provided for @cronoRepetirResumen.
+  ///
+  /// In es, this message translates to:
+  /// **'Se van a crear {n} fechas, una por semana.'**
+  String cronoRepetirResumen(int n);
+
+  /// No description provided for @guiaT1Titulo.
+  ///
+  /// In es, this message translates to:
+  /// **'Para bandas en vivo'**
+  String get guiaT1Titulo;
+
+  /// No description provided for @guiaT1Texto.
+  ///
+  /// In es, this message translates to:
+  /// **'Los músicos le piden cosas al sonidista desde el celular, sin gritar ni hacer señas. Todos comparten el setlist, las letras y las pistas.'**
+  String get guiaT1Texto;
+
+  /// No description provided for @guiaT2Titulo.
+  ///
+  /// In es, this message translates to:
+  /// **'Si sos músico'**
+  String get guiaT2Titulo;
+
+  /// No description provided for @guiaT2Texto.
+  ///
+  /// In es, this message translates to:
+  /// **'Unite con el código de 8 caracteres o escaneando el QR. Tocá un botón (por ejemplo “Más guitarra”) y el pedido le llega al sonidista. Vas a ver cuándo lo vio y lo atendió.'**
+  String get guiaT2Texto;
+
+  /// No description provided for @guiaT3Titulo.
+  ///
+  /// In es, this message translates to:
+  /// **'Si sos sonidista'**
+  String get guiaT3Titulo;
+
+  /// No description provided for @guiaT3Texto.
+  ///
+  /// In es, this message translates to:
+  /// **'Creá la sala y compartí el código o el QR. Los pedidos llegan en vivo a tu consola y podés marcar cada uno como atendido.'**
+  String get guiaT3Texto;
+
+  /// No description provided for @guiaT4Titulo.
+  ///
+  /// In es, this message translates to:
+  /// **'Tu repertorio y tu grupo'**
+  String get guiaT4Titulo;
+
+  /// No description provided for @guiaT4Texto.
+  ///
+  /// In es, this message translates to:
+  /// **'Con una cuenta guardás tus PDF de letras y acordes, tus secuencias y el cronograma de tu grupo. Podés volver a ver esta guía desde el menú, en “Cómo funciona”.'**
+  String get guiaT4Texto;
+
+  /// No description provided for @guiaSaltar.
+  ///
+  /// In es, this message translates to:
+  /// **'Saltar'**
+  String get guiaSaltar;
+
+  /// No description provided for @guiaSiguiente.
+  ///
+  /// In es, this message translates to:
+  /// **'Siguiente'**
+  String get guiaSiguiente;
 }
 
 class _AppLocalizationsDelegate

@@ -1330,21 +1330,6 @@ class AppLocalizationsEs extends AppLocalizations {
   }
 
   @override
-  String get guiaTitulo => 'Así funciona Sound Check Pro';
-
-  @override
-  String get guiaPaso1 =>
-      'Creá una sala o unite con el código de 8 caracteres (o escaneando el QR). Los músicos y el sonidista quedan conectados en vivo.';
-
-  @override
-  String get guiaPaso2 =>
-      'Mandá pedidos de un toque al sonidista (\"más guitarra\", \"volumen retorno\") y mirá cuándo los ve y los atiende.';
-
-  @override
-  String get guiaPaso3 =>
-      'Subí tus PDF de letra y acordes a tu repertorio, armá el setlist de la sala y, con Pro, transponé el tono para toda la banda.';
-
-  @override
   String get comoFunciona => 'Cómo funciona';
 
   @override
@@ -1953,4 +1938,69 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get cronoInstVoz => 'Voz';
+
+  @override
+  String get cronoCopiarDeOtra => 'Copiar de otra fecha';
+
+  @override
+  String get cronoCopiarTitulo => 'Copiar de otra fecha';
+
+  @override
+  String get cronoCopiarVacio => 'No hay fechas ese mes.';
+
+  @override
+  String get cronoRepetirSemanal => 'Repetir cada semana';
+
+  @override
+  String get cronoRepetirSemanasMas => 'Semanas más';
+
+  @override
+  String cronoCopiarPersonas(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$n personas',
+      one: '1 persona',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String cronoRepetirResumen(int n) {
+    return 'Se van a crear $n fechas, una por semana.';
+  }
+
+  @override
+  String get guiaT1Titulo => 'Para bandas en vivo';
+
+  @override
+  String get guiaT1Texto =>
+      'Los músicos le piden cosas al sonidista desde el celular, sin gritar ni hacer señas. Todos comparten el setlist, las letras y las pistas.';
+
+  @override
+  String get guiaT2Titulo => 'Si sos músico';
+
+  @override
+  String get guiaT2Texto =>
+      'Unite con el código de 8 caracteres o escaneando el QR. Tocá un botón (por ejemplo “Más guitarra”) y el pedido le llega al sonidista. Vas a ver cuándo lo vio y lo atendió.';
+
+  @override
+  String get guiaT3Titulo => 'Si sos sonidista';
+
+  @override
+  String get guiaT3Texto =>
+      'Creá la sala y compartí el código o el QR. Los pedidos llegan en vivo a tu consola y podés marcar cada uno como atendido.';
+
+  @override
+  String get guiaT4Titulo => 'Tu repertorio y tu grupo';
+
+  @override
+  String get guiaT4Texto =>
+      'Con una cuenta guardás tus PDF de letras y acordes, tus secuencias y el cronograma de tu grupo. Podés volver a ver esta guía desde el menú, en “Cómo funciona”.';
+
+  @override
+  String get guiaSaltar => 'Saltar';
+
+  @override
+  String get guiaSiguiente => 'Siguiente';
 }

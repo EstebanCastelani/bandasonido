@@ -458,10 +458,6 @@
       }
     }
   },
-  "guiaTitulo": "Comment fonctionne Sound Check Pro",
-  "guiaPaso1": "Créez une salle ou rejoignez-en une avec le code à 8 caractères (ou en scannant le QR). Musiciens et ingénieur du son restent connectés en direct.",
-  "guiaPaso2": "Envoyez des demandes en un geste à l’ingénieur du son (« plus de guitare », « volume retour ») et voyez quand elles sont vues et traitées.",
-  "guiaPaso3": "Importez vos PDF de paroles et d’accords dans votre répertoire, composez le setlist de la salle et, avec Pro, transposez la tonalité pour tout le groupe.",
   "comoFunciona": "Comment ça marche",
   "vacioRepertorioTitulo": "Votre répertoire est vide",
   "vacioRepertorioAyuda": "Importez vos PDF de paroles et d’accords, ou des chansons depuis un fichier texte avec le menu ci-dessus.",
@@ -742,5 +738,36 @@
   "cronoInstBajo": "Basse",
   "cronoInstTeclado": "Clavier",
   "cronoInstGuitarra": "Guitare",
-  "cronoInstVoz": "Voix"
+  "cronoInstVoz": "Voix",
+  "cronoCopiarDeOtra": "Copier depuis une autre date",
+  "cronoCopiarTitulo": "Copier depuis une autre date",
+  "cronoCopiarVacio": "Aucune date ce mois-là.",
+  "cronoRepetirSemanal": "Répéter chaque semaine",
+  "cronoRepetirSemanasMas": "Semaines en plus",
+  "cronoCopiarPersonas": "{n, plural, =1{1 personne} other{{n} personnes}}",
+  "@cronoCopiarPersonas": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "cronoRepetirResumen": "{n} dates seront créées, une par semaine.",
+  "@cronoRepetirResumen": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "guiaT1Titulo": "Pour les groupes en live",
+  "guiaT1Texto": "Les musiciens demandent des choses à l’ingénieur du son depuis leur téléphone, sans crier ni faire de signes. Tout le monde partage le setlist, les paroles et les pistes.",
+  "guiaT2Titulo": "Si vous êtes musicien",
+  "guiaT2Texto": "Rejoignez avec le code à 8 caractères ou en scannant le QR. Touchez un bouton (par exemple « Plus de guitare ») et la demande arrive à l’ingénieur du son. Vous verrez quand il l’a vue et traitée.",
+  "guiaT3Titulo": "Si vous êtes ingénieur du son",
+  "guiaT3Texto": "Créez la salle et partagez le code ou le QR. Les demandes arrivent en direct sur votre console et vous pouvez marquer chacune comme traitée.",
+  "guiaT4Titulo": "Votre répertoire et votre groupe",
+  "guiaT4Texto": "Avec un compte, vous gardez vos PDF de paroles et d’accords, vos séquences et le planning de votre groupe. Vous pouvez revoir ce guide depuis le menu, dans « Comment ça marche ».",
+  "guiaSaltar": "Passer",
+  "guiaSiguiente": "Suivant"
 }

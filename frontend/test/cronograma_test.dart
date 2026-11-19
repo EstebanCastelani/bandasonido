@@ -285,4 +285,34 @@ void main() {
       expect(valorComoTexto(txt, null), '');
     });
   });
+  group('repetir y copiar', () {
+    test('fechasSemanales: la inicial y N semanas más, cada 7 días', () {
+      final f = fechasSemanales(DateTime(2026, 11, 19), 3);
+      expect(f.map(fechaIso).toList(),
+          ['2026-11-19', '2026-11-26', '2026-12-03', '2026-12-10']);
+    });
+    test('fechasSemanales cruza el fin de mes y de año', () {
+      final f = fechasSemanales(DateTime(2026, 12, 25), 2);
+      expect(f.map(fechaIso).toList(), ['2026-12-25', '2027-01-01', '2027-01-08']);
+    });
+    test('fechasSemanales con 0 semanas más es solo la inicial', () {
+      expect(fechasSemanales(DateTime(2026, 11, 19), 0).length, 1);
+    });
+    test('fechasSemanales limita a 52 semanas y no acepta negativos', () {
+      expect(fechasSemanales(DateTime(2026, 1, 1), 500).length, 53);
+      expect(fechasSemanales(DateTime(2026, 1, 1), -4).length, 1);
+    });
+    test('el texto de personas respeta el singular', () {
+      expect(l.cronoCopiarPersonas(1), '1 persona');
+      expect(l.cronoCopiarPersonas(3), '3 personas');
+    });
+    test('copiarFilas da identificadores nuevos y valores iguales pero independientes', () {
+      final a = FilaCronograma(id: 'x1', valores: {'c': 'Ana', 'd': true});
+      final copia = copiarFilas([a]);
+      expect(copia.single.id, isNot('x1'));
+      expect(copia.single.valores, {'c': 'Ana', 'd': true});
+      copia.single.valores['c'] = 'Beto';
+      expect(a.valores['c'], 'Ana');
+    });
+  });
 }
