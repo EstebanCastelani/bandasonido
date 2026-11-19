@@ -180,8 +180,9 @@ service cloud.firestore {
     //                                   lo escribe un editor, lo lee el titular del
     //                                   correo (verificado) y es lo que le da acceso.
     //
-    // Los roles son: dueño (grupos/{id}.duenoUid), editores (lista de uid que el
-    // dueño elige) y miembros (quien tiene un documento de acceso con su correo).
+    // Los roles son: dueño (grupos/{id}.duenoUid), editores (lista de CORREOS que
+    // el dueño elige entre los integrantes; deben estar verificados) y miembros
+    // (quien tiene un documento de acceso con su correo).
     // ------------------------------------------------------------------
     function cuentaReal() {
       return request.auth != null
@@ -202,7 +203,8 @@ service cloud.firestore {
       return cuentaReal()
           && exists(/databases/$(database)/documents/grupos/$(grupoId))
           && (get(/databases/$(database)/documents/grupos/$(grupoId)).data.duenoUid == request.auth.uid
-              || request.auth.uid in get(/databases/$(database)/documents/grupos/$(grupoId)).data.get('editores', []));
+              || (correoVerificado()
+                  && correoPropio() in get(/databases/$(database)/documents/grupos/$(grupoId)).data.get('editores', [])));
     }
 
     function esMiembroDeGrupo(grupoId) {
@@ -226,12 +228,12 @@ service cloud.firestore {
     match /grupos/{grupoId} {
       allow get: if cuentaReal()
                  && (resource.data.duenoUid == request.auth.uid
-                     || request.auth.uid in resource.data.get('editores', [])
+                     || (correoVerificado() && correoPropio() in resource.data.get('editores', []))
                      || esMiembroDeGrupo(grupoId));
-      // Listar: el dueño o un editor, filtrando su consulta por su propio uid.
+      // Listar: el dueño (filtrando por su uid) o un editor (filtrando por su correo).
       allow list: if cuentaReal()
                   && (resource.data.duenoUid == request.auth.uid
-                      || request.auth.uid in resource.data.get('editores', []));
+                      || (correoVerificado() && correoPropio() in resource.data.get('editores', [])));
 
       // Cualquier cuenta real puede crear un grupo, y queda como dueña.
       allow create: if cuentaReal()
@@ -245,7 +247,7 @@ service cloud.firestore {
                     && grupoValido(request.resource.data)
                     && request.resource.data.duenoUid == resource.data.duenoUid
                     && (resource.data.duenoUid == request.auth.uid
-                        || (request.auth.uid in resource.data.get('editores', [])
+                        || (correoVerificado() && correoPropio() in resource.data.get('editores', [])
                             && request.resource.data.get('editores', []) == resource.data.get('editores', [])));
 
       allow delete: if cuentaReal() && resource.data.duenoUid == request.auth.uid;
