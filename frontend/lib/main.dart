@@ -17134,7 +17134,17 @@ class _ReunionEditorScreenState extends State<ReunionEditorScreen> {
     setState(() {
       for (final f in _filas) {
         final p = privados[f.id];
-        if (p != null) f.valores.addAll(p);
+        if (p == null) continue;
+        f.valores.addAll(p);
+        // Los campos de texto ya pueden estar creados (vacíos) antes de que
+        // lleguen los datos privados: se les pone el valor para que se vea y
+        // para que guardar no lo borre.
+        for (final e in p.entries) {
+          final c = _ctrl['${f.id}|${e.key}'];
+          if (c != null && (e.value is String || e.value is num)) {
+            c.text = '${e.value}';
+          }
+        }
       }
     });
   }
