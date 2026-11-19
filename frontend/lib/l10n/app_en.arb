@@ -641,5 +641,106 @@
   },
   "planProLanzamiento": "Free during the launch: everything is open to everyone, without the limits below. Later, those limits will apply to the free version.",
   "politicaDePrivacidad": "Privacy policy",
-  "noSePudoAbrirElEnlace": "The link could not be opened"
+  "noSePudoAbrirElEnlace": "The link could not be opened",
+  "cronograma": "Schedule",
+  "cronoCrearGrupo": "Create group",
+  "cronoNombreGrupo": "Group name",
+  "cronoPlantilla": "Start from a template",
+  "cronoPlantillaAyuda": "The template only sets the starting columns: you can change them all later.",
+  "cronoPlantillaBanda": "Band with mixing desk",
+  "cronoPlantillaIglesia": "Church",
+  "cronoPlantillaEquipo": "Simple team",
+  "cronoPlantillaBlanco": "Blank",
+  "cronoVacio": "You are not in any group yet. Create one or ask the leader to add you with your email.",
+  "cronoSoloCuentaReal": "To use the schedule, sign in with your account.",
+  "cronoRolDueno": "Leader",
+  "cronoRolEditor": "Editor",
+  "cronoRolMiembro": "Member",
+  "cronoTabMes": "Month",
+  "cronoTabIntegrantes": "Members",
+  "cronoTabAjustes": "Settings",
+  "cronoTodoElMes": "Whole month",
+  "cronoSoloLoMio": "Only mine",
+  "cronoSinReuniones": "There are no dates this month.",
+  "cronoSinFechasTuyas": "You have no dates this month.",
+  "cronoNoSosIntegrante": "Your email is not in this group’s member list, so there are no dates for you. Ask the leader to add it.",
+  "cronoAgregarFecha": "Add date",
+  "cronoEditarFecha": "Edit date",
+  "cronoConfirmarEliminarFecha": "Delete this date?",
+  "cronoFecha": "Date",
+  "cronoTipoReunion": "Meeting type",
+  "cronoNota": "Note",
+  "cronoAgregarFila": "Add person",
+  "cronoCanalesAyuda": "E.g.: 5 guitar, 6 talkback",
+  "cronoAvisoPersonaRepetida": "{nombre} appears more than once on this date.",
+  "@cronoAvisoPersonaRepetida": {
+    "placeholders": {
+      "nombre": {
+        "type": "String"
+      }
+    }
+  },
+  "cronoAvisoCanalRepetido": "Channel {numero} is assigned twice.",
+  "@cronoAvisoCanalRepetido": {
+    "placeholders": {
+      "numero": {
+        "type": "String"
+      }
+    }
+  },
+  "cronoAvisoFilaSinPersona": "There is a row with data but no person.",
+  "cronoAgregarIntegrante": "Add member",
+  "cronoEditarIntegrante": "Edit member",
+  "cronoNombre": "Name",
+  "cronoCorreo": "Google email (optional)",
+  "cronoCorreoInvalido": "That email is not valid.",
+  "cronoCorreoRepetido": "That email is already in the list.",
+  "cronoConfirmarQuitar": "Remove {nombre}? They lose access to the group.",
+  "@cronoConfirmarQuitar": {
+    "placeholders": {
+      "nombre": {
+        "type": "String"
+      }
+    }
+  },
+  "cronoIntegrantesAyuda": "Anyone whose email is here sees the schedule when they sign in to the app with that Google email.",
+  "cronoSinCorreo": "No email",
+  "cronoColumnas": "Columns",
+  "cronoTiposReunion": "Meeting types",
+  "cronoTiposAyuda": "For example: Wednesday, Saturday, Service, Rehearsal.",
+  "cronoSinTipos": "No types",
+  "cronoAviso": "Pinned notice",
+  "cronoAvisoAyuda": "It is shown above the month to all members.",
+  "cronoEditores": "Who can edit",
+  "cronoEditoresAyuda": "You can only choose members who have an email.",
+  "cronoSoloLider": "Leader only",
+  "cronoEliminarGrupo": "Delete the group",
+  "cronoConfirmarEliminarGrupo": "Delete the group and its whole schedule? This cannot be undone.",
+  "cronoSalirGrupo": "Leave the group",
+  "cronoConfirmarSalir": "Leave this group? You stop seeing the schedule until the leader adds you again.",
+  "cronoAgregarColumna": "Add column",
+  "cronoEditarColumna": "Edit column",
+  "cronoTipoColumna": "Data type",
+  "cronoTipoPersona": "Person",
+  "cronoTipoCanal": "Channel",
+  "cronoTipoSiNo": "Yes or no",
+  "cronoTipoTexto": "Text",
+  "cronoTipoNumero": "Number",
+  "cronoTipoHora": "Time",
+  "cronoTipoLista": "List of options",
+  "cronoOpciones": "Options (comma separated)",
+  "cronoVisibleTodos": "Visible to all members",
+  "cronoColumnaPersonaFalta": "There must be at least one Person column.",
+  "cronoColIntegrante": "Member",
+  "cronoColDirige": "Leads",
+  "cronoColCanal": "Channel",
+  "cronoColInstrumento": "Instrument",
+  "cronoColNotaPrivada": "Private note",
+  "cronoColRol": "Role",
+  "cronoColTarea": "Task",
+  "cronoInstBateria": "Drums",
+  "cronoInstBajo": "Bass",
+  "cronoInstTeclado": "Keyboard",
+  "cronoInstGuitarra": "Guitar",
+  "cronoInstVoz": "Vocals"
 }

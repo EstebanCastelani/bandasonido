@@ -1044,5 +1044,106 @@
   },
   "planProLanzamiento": "Gratis durante el lanzamiento: todo está abierto para todos, sin los límites de abajo. Más adelante, esos límites se aplicarán a la versión gratis.",
   "politicaDePrivacidad": "Política de privacidad",
-  "noSePudoAbrirElEnlace": "No se pudo abrir el enlace"
+  "noSePudoAbrirElEnlace": "No se pudo abrir el enlace",
+  "cronograma": "Cronograma",
+  "cronoCrearGrupo": "Crear grupo",
+  "cronoNombreGrupo": "Nombre del grupo",
+  "cronoPlantilla": "Empezar desde una plantilla",
+  "cronoPlantillaAyuda": "La plantilla solo define las columnas de arranque: después las podés cambiar todas.",
+  "cronoPlantillaBanda": "Banda con consola",
+  "cronoPlantillaIglesia": "Iglesia",
+  "cronoPlantillaEquipo": "Equipo simple",
+  "cronoPlantillaBlanco": "En blanco",
+  "cronoVacio": "Todavía no estás en ningún grupo. Creá uno o pedile al líder que te agregue con tu correo.",
+  "cronoSoloCuentaReal": "Para usar el cronograma, iniciá sesión con tu cuenta.",
+  "cronoRolDueno": "Líder",
+  "cronoRolEditor": "Editor",
+  "cronoRolMiembro": "Integrante",
+  "cronoTabMes": "Mes",
+  "cronoTabIntegrantes": "Integrantes",
+  "cronoTabAjustes": "Ajustes",
+  "cronoTodoElMes": "Todo el mes",
+  "cronoSoloLoMio": "Solo lo mío",
+  "cronoSinReuniones": "No hay fechas cargadas este mes.",
+  "cronoSinFechasTuyas": "No tenés fechas este mes.",
+  "cronoNoSosIntegrante": "Tu correo no está en la lista de integrantes de este grupo, así que no hay fechas tuyas. Pedile al líder que lo agregue.",
+  "cronoAgregarFecha": "Agregar fecha",
+  "cronoEditarFecha": "Editar fecha",
+  "cronoConfirmarEliminarFecha": "¿Eliminar esta fecha?",
+  "cronoFecha": "Fecha",
+  "cronoTipoReunion": "Tipo de reunión",
+  "cronoNota": "Nota",
+  "cronoAgregarFila": "Agregar persona",
+  "cronoCanalesAyuda": "Ej.: 5 guitarra, 6 talkback",
+  "cronoAvisoPersonaRepetida": "{nombre} aparece más de una vez en esta fecha.",
+  "@cronoAvisoPersonaRepetida": {
+    "placeholders": {
+      "nombre": {
+        "type": "String"
+      }
+    }
+  },
+  "cronoAvisoCanalRepetido": "El canal {numero} está asignado dos veces.",
+  "@cronoAvisoCanalRepetido": {
+    "placeholders": {
+      "numero": {
+        "type": "String"
+      }
+    }
+  },
+  "cronoAvisoFilaSinPersona": "Hay una fila con datos pero sin persona.",
+  "cronoAgregarIntegrante": "Agregar integrante",
+  "cronoEditarIntegrante": "Editar integrante",
+  "cronoNombre": "Nombre",
+  "cronoCorreo": "Correo de Google (opcional)",
+  "cronoCorreoInvalido": "Ese correo no es válido.",
+  "cronoCorreoRepetido": "Ese correo ya está en la lista.",
+  "cronoConfirmarQuitar": "¿Quitar a {nombre}? Pierde el acceso al grupo.",
+  "@cronoConfirmarQuitar": {
+    "placeholders": {
+      "nombre": {
+        "type": "String"
+      }
+    }
+  },
+  "cronoIntegrantesAyuda": "Quien tenga su correo acá ve el cronograma al iniciar sesión en la app con ese correo de Google.",
+  "cronoSinCorreo": "Sin correo",
+  "cronoColumnas": "Columnas",
+  "cronoTiposReunion": "Tipos de reunión",
+  "cronoTiposAyuda": "Por ejemplo: Miércoles, Sábado, Culto, Ensayo.",
+  "cronoSinTipos": "Sin tipos",
+  "cronoAviso": "Aviso fijo",
+  "cronoAvisoAyuda": "Se muestra arriba del mes a todos los integrantes.",
+  "cronoEditores": "Quiénes pueden editar",
+  "cronoEditoresAyuda": "Solo se pueden elegir integrantes que tengan correo.",
+  "cronoSoloLider": "Solo el líder",
+  "cronoEliminarGrupo": "Eliminar el grupo",
+  "cronoConfirmarEliminarGrupo": "¿Eliminar el grupo y todo su cronograma? No se puede deshacer.",
+  "cronoSalirGrupo": "Salir del grupo",
+  "cronoConfirmarSalir": "¿Salir de este grupo? Dejás de ver el cronograma hasta que el líder te vuelva a agregar.",
+  "cronoAgregarColumna": "Agregar columna",
+  "cronoEditarColumna": "Editar columna",
+  "cronoTipoColumna": "Tipo de dato",
+  "cronoTipoPersona": "Persona",
+  "cronoTipoCanal": "Canal",
+  "cronoTipoSiNo": "Sí o no",
+  "cronoTipoTexto": "Texto",
+  "cronoTipoNumero": "Número",
+  "cronoTipoHora": "Hora",
+  "cronoTipoLista": "Lista de opciones",
+  "cronoOpciones": "Opciones (separadas por coma)",
+  "cronoVisibleTodos": "La ven todos los integrantes",
+  "cronoColumnaPersonaFalta": "Tiene que haber al menos una columna de tipo Persona.",
+  "cronoColIntegrante": "Integrante",
+  "cronoColDirige": "Dirige",
+  "cronoColCanal": "Canal",
+  "cronoColInstrumento": "Instrumento",
+  "cronoColNotaPrivada": "Nota privada",
+  "cronoColRol": "Rol",
+  "cronoColTarea": "Tarea",
+  "cronoInstBateria": "Batería",
+  "cronoInstBajo": "Bajo",
+  "cronoInstTeclado": "Teclado",
+  "cronoInstGuitarra": "Guitarra",
+  "cronoInstVoz": "Voz"
 }

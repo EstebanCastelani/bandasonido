@@ -2923,6 +2923,486 @@ abstract class AppLocalizations {
   /// In es, this message translates to:
   /// **'No se pudo abrir el enlace'**
   String get noSePudoAbrirElEnlace;
+
+  /// No description provided for @cronograma.
+  ///
+  /// In es, this message translates to:
+  /// **'Cronograma'**
+  String get cronograma;
+
+  /// No description provided for @cronoCrearGrupo.
+  ///
+  /// In es, this message translates to:
+  /// **'Crear grupo'**
+  String get cronoCrearGrupo;
+
+  /// No description provided for @cronoNombreGrupo.
+  ///
+  /// In es, this message translates to:
+  /// **'Nombre del grupo'**
+  String get cronoNombreGrupo;
+
+  /// No description provided for @cronoPlantilla.
+  ///
+  /// In es, this message translates to:
+  /// **'Empezar desde una plantilla'**
+  String get cronoPlantilla;
+
+  /// No description provided for @cronoPlantillaAyuda.
+  ///
+  /// In es, this message translates to:
+  /// **'La plantilla solo define las columnas de arranque: después las podés cambiar todas.'**
+  String get cronoPlantillaAyuda;
+
+  /// No description provided for @cronoPlantillaBanda.
+  ///
+  /// In es, this message translates to:
+  /// **'Banda con consola'**
+  String get cronoPlantillaBanda;
+
+  /// No description provided for @cronoPlantillaIglesia.
+  ///
+  /// In es, this message translates to:
+  /// **'Iglesia'**
+  String get cronoPlantillaIglesia;
+
+  /// No description provided for @cronoPlantillaEquipo.
+  ///
+  /// In es, this message translates to:
+  /// **'Equipo simple'**
+  String get cronoPlantillaEquipo;
+
+  /// No description provided for @cronoPlantillaBlanco.
+  ///
+  /// In es, this message translates to:
+  /// **'En blanco'**
+  String get cronoPlantillaBlanco;
+
+  /// No description provided for @cronoVacio.
+  ///
+  /// In es, this message translates to:
+  /// **'Todavía no estás en ningún grupo. Creá uno o pedile al líder que te agregue con tu correo.'**
+  String get cronoVacio;
+
+  /// No description provided for @cronoSoloCuentaReal.
+  ///
+  /// In es, this message translates to:
+  /// **'Para usar el cronograma, iniciá sesión con tu cuenta.'**
+  String get cronoSoloCuentaReal;
+
+  /// No description provided for @cronoRolDueno.
+  ///
+  /// In es, this message translates to:
+  /// **'Líder'**
+  String get cronoRolDueno;
+
+  /// No description provided for @cronoRolEditor.
+  ///
+  /// In es, this message translates to:
+  /// **'Editor'**
+  String get cronoRolEditor;
+
+  /// No description provided for @cronoRolMiembro.
+  ///
+  /// In es, this message translates to:
+  /// **'Integrante'**
+  String get cronoRolMiembro;
+
+  /// No description provided for @cronoTabMes.
+  ///
+  /// In es, this message translates to:
+  /// **'Mes'**
+  String get cronoTabMes;
+
+  /// No description provided for @cronoTabIntegrantes.
+  ///
+  /// In es, this message translates to:
+  /// **'Integrantes'**
+  String get cronoTabIntegrantes;
+
+  /// No description provided for @cronoTabAjustes.
+  ///
+  /// In es, this message translates to:
+  /// **'Ajustes'**
+  String get cronoTabAjustes;
+
+  /// No description provided for @cronoTodoElMes.
+  ///
+  /// In es, this message translates to:
+  /// **'Todo el mes'**
+  String get cronoTodoElMes;
+
+  /// No description provided for @cronoSoloLoMio.
+  ///
+  /// In es, this message translates to:
+  /// **'Solo lo mío'**
+  String get cronoSoloLoMio;
+
+  /// No description provided for @cronoSinReuniones.
+  ///
+  /// In es, this message translates to:
+  /// **'No hay fechas cargadas este mes.'**
+  String get cronoSinReuniones;
+
+  /// No description provided for @cronoSinFechasTuyas.
+  ///
+  /// In es, this message translates to:
+  /// **'No tenés fechas este mes.'**
+  String get cronoSinFechasTuyas;
+
+  /// No description provided for @cronoNoSosIntegrante.
+  ///
+  /// In es, this message translates to:
+  /// **'Tu correo no está en la lista de integrantes de este grupo, así que no hay fechas tuyas. Pedile al líder que lo agregue.'**
+  String get cronoNoSosIntegrante;
+
+  /// No description provided for @cronoAgregarFecha.
+  ///
+  /// In es, this message translates to:
+  /// **'Agregar fecha'**
+  String get cronoAgregarFecha;
+
+  /// No description provided for @cronoEditarFecha.
+  ///
+  /// In es, this message translates to:
+  /// **'Editar fecha'**
+  String get cronoEditarFecha;
+
+  /// No description provided for @cronoConfirmarEliminarFecha.
+  ///
+  /// In es, this message translates to:
+  /// **'¿Eliminar esta fecha?'**
+  String get cronoConfirmarEliminarFecha;
+
+  /// No description provided for @cronoFecha.
+  ///
+  /// In es, this message translates to:
+  /// **'Fecha'**
+  String get cronoFecha;
+
+  /// No description provided for @cronoTipoReunion.
+  ///
+  /// In es, this message translates to:
+  /// **'Tipo de reunión'**
+  String get cronoTipoReunion;
+
+  /// No description provided for @cronoNota.
+  ///
+  /// In es, this message translates to:
+  /// **'Nota'**
+  String get cronoNota;
+
+  /// No description provided for @cronoAgregarFila.
+  ///
+  /// In es, this message translates to:
+  /// **'Agregar persona'**
+  String get cronoAgregarFila;
+
+  /// No description provided for @cronoCanalesAyuda.
+  ///
+  /// In es, this message translates to:
+  /// **'Ej.: 5 guitarra, 6 talkback'**
+  String get cronoCanalesAyuda;
+
+  /// No description provided for @cronoAvisoPersonaRepetida.
+  ///
+  /// In es, this message translates to:
+  /// **'{nombre} aparece más de una vez en esta fecha.'**
+  String cronoAvisoPersonaRepetida(String nombre);
+
+  /// No description provided for @cronoAvisoCanalRepetido.
+  ///
+  /// In es, this message translates to:
+  /// **'El canal {numero} está asignado dos veces.'**
+  String cronoAvisoCanalRepetido(String numero);
+
+  /// No description provided for @cronoAvisoFilaSinPersona.
+  ///
+  /// In es, this message translates to:
+  /// **'Hay una fila con datos pero sin persona.'**
+  String get cronoAvisoFilaSinPersona;
+
+  /// No description provided for @cronoAgregarIntegrante.
+  ///
+  /// In es, this message translates to:
+  /// **'Agregar integrante'**
+  String get cronoAgregarIntegrante;
+
+  /// No description provided for @cronoEditarIntegrante.
+  ///
+  /// In es, this message translates to:
+  /// **'Editar integrante'**
+  String get cronoEditarIntegrante;
+
+  /// No description provided for @cronoNombre.
+  ///
+  /// In es, this message translates to:
+  /// **'Nombre'**
+  String get cronoNombre;
+
+  /// No description provided for @cronoCorreo.
+  ///
+  /// In es, this message translates to:
+  /// **'Correo de Google (opcional)'**
+  String get cronoCorreo;
+
+  /// No description provided for @cronoCorreoInvalido.
+  ///
+  /// In es, this message translates to:
+  /// **'Ese correo no es válido.'**
+  String get cronoCorreoInvalido;
+
+  /// No description provided for @cronoCorreoRepetido.
+  ///
+  /// In es, this message translates to:
+  /// **'Ese correo ya está en la lista.'**
+  String get cronoCorreoRepetido;
+
+  /// No description provided for @cronoConfirmarQuitar.
+  ///
+  /// In es, this message translates to:
+  /// **'¿Quitar a {nombre}? Pierde el acceso al grupo.'**
+  String cronoConfirmarQuitar(String nombre);
+
+  /// No description provided for @cronoIntegrantesAyuda.
+  ///
+  /// In es, this message translates to:
+  /// **'Quien tenga su correo acá ve el cronograma al iniciar sesión en la app con ese correo de Google.'**
+  String get cronoIntegrantesAyuda;
+
+  /// No description provided for @cronoSinCorreo.
+  ///
+  /// In es, this message translates to:
+  /// **'Sin correo'**
+  String get cronoSinCorreo;
+
+  /// No description provided for @cronoColumnas.
+  ///
+  /// In es, this message translates to:
+  /// **'Columnas'**
+  String get cronoColumnas;
+
+  /// No description provided for @cronoTiposReunion.
+  ///
+  /// In es, this message translates to:
+  /// **'Tipos de reunión'**
+  String get cronoTiposReunion;
+
+  /// No description provided for @cronoTiposAyuda.
+  ///
+  /// In es, this message translates to:
+  /// **'Por ejemplo: Miércoles, Sábado, Culto, Ensayo.'**
+  String get cronoTiposAyuda;
+
+  /// No description provided for @cronoSinTipos.
+  ///
+  /// In es, this message translates to:
+  /// **'Sin tipos'**
+  String get cronoSinTipos;
+
+  /// No description provided for @cronoAviso.
+  ///
+  /// In es, this message translates to:
+  /// **'Aviso fijo'**
+  String get cronoAviso;
+
+  /// No description provided for @cronoAvisoAyuda.
+  ///
+  /// In es, this message translates to:
+  /// **'Se muestra arriba del mes a todos los integrantes.'**
+  String get cronoAvisoAyuda;
+
+  /// No description provided for @cronoEditores.
+  ///
+  /// In es, this message translates to:
+  /// **'Quiénes pueden editar'**
+  String get cronoEditores;
+
+  /// No description provided for @cronoEditoresAyuda.
+  ///
+  /// In es, this message translates to:
+  /// **'Solo se pueden elegir integrantes que tengan correo.'**
+  String get cronoEditoresAyuda;
+
+  /// No description provided for @cronoSoloLider.
+  ///
+  /// In es, this message translates to:
+  /// **'Solo el líder'**
+  String get cronoSoloLider;
+
+  /// No description provided for @cronoEliminarGrupo.
+  ///
+  /// In es, this message translates to:
+  /// **'Eliminar el grupo'**
+  String get cronoEliminarGrupo;
+
+  /// No description provided for @cronoConfirmarEliminarGrupo.
+  ///
+  /// In es, this message translates to:
+  /// **'¿Eliminar el grupo y todo su cronograma? No se puede deshacer.'**
+  String get cronoConfirmarEliminarGrupo;
+
+  /// No description provided for @cronoSalirGrupo.
+  ///
+  /// In es, this message translates to:
+  /// **'Salir del grupo'**
+  String get cronoSalirGrupo;
+
+  /// No description provided for @cronoConfirmarSalir.
+  ///
+  /// In es, this message translates to:
+  /// **'¿Salir de este grupo? Dejás de ver el cronograma hasta que el líder te vuelva a agregar.'**
+  String get cronoConfirmarSalir;
+
+  /// No description provided for @cronoAgregarColumna.
+  ///
+  /// In es, this message translates to:
+  /// **'Agregar columna'**
+  String get cronoAgregarColumna;
+
+  /// No description provided for @cronoEditarColumna.
+  ///
+  /// In es, this message translates to:
+  /// **'Editar columna'**
+  String get cronoEditarColumna;
+
+  /// No description provided for @cronoTipoColumna.
+  ///
+  /// In es, this message translates to:
+  /// **'Tipo de dato'**
+  String get cronoTipoColumna;
+
+  /// No description provided for @cronoTipoPersona.
+  ///
+  /// In es, this message translates to:
+  /// **'Persona'**
+  String get cronoTipoPersona;
+
+  /// No description provided for @cronoTipoCanal.
+  ///
+  /// In es, this message translates to:
+  /// **'Canal'**
+  String get cronoTipoCanal;
+
+  /// No description provided for @cronoTipoSiNo.
+  ///
+  /// In es, this message translates to:
+  /// **'Sí o no'**
+  String get cronoTipoSiNo;
+
+  /// No description provided for @cronoTipoTexto.
+  ///
+  /// In es, this message translates to:
+  /// **'Texto'**
+  String get cronoTipoTexto;
+
+  /// No description provided for @cronoTipoNumero.
+  ///
+  /// In es, this message translates to:
+  /// **'Número'**
+  String get cronoTipoNumero;
+
+  /// No description provided for @cronoTipoHora.
+  ///
+  /// In es, this message translates to:
+  /// **'Hora'**
+  String get cronoTipoHora;
+
+  /// No description provided for @cronoTipoLista.
+  ///
+  /// In es, this message translates to:
+  /// **'Lista de opciones'**
+  String get cronoTipoLista;
+
+  /// No description provided for @cronoOpciones.
+  ///
+  /// In es, this message translates to:
+  /// **'Opciones (separadas por coma)'**
+  String get cronoOpciones;
+
+  /// No description provided for @cronoVisibleTodos.
+  ///
+  /// In es, this message translates to:
+  /// **'La ven todos los integrantes'**
+  String get cronoVisibleTodos;
+
+  /// No description provided for @cronoColumnaPersonaFalta.
+  ///
+  /// In es, this message translates to:
+  /// **'Tiene que haber al menos una columna de tipo Persona.'**
+  String get cronoColumnaPersonaFalta;
+
+  /// No description provided for @cronoColIntegrante.
+  ///
+  /// In es, this message translates to:
+  /// **'Integrante'**
+  String get cronoColIntegrante;
+
+  /// No description provided for @cronoColDirige.
+  ///
+  /// In es, this message translates to:
+  /// **'Dirige'**
+  String get cronoColDirige;
+
+  /// No description provided for @cronoColCanal.
+  ///
+  /// In es, this message translates to:
+  /// **'Canal'**
+  String get cronoColCanal;
+
+  /// No description provided for @cronoColInstrumento.
+  ///
+  /// In es, this message translates to:
+  /// **'Instrumento'**
+  String get cronoColInstrumento;
+
+  /// No description provided for @cronoColNotaPrivada.
+  ///
+  /// In es, this message translates to:
+  /// **'Nota privada'**
+  String get cronoColNotaPrivada;
+
+  /// No description provided for @cronoColRol.
+  ///
+  /// In es, this message translates to:
+  /// **'Rol'**
+  String get cronoColRol;
+
+  /// No description provided for @cronoColTarea.
+  ///
+  /// In es, this message translates to:
+  /// **'Tarea'**
+  String get cronoColTarea;
+
+  /// No description provided for @cronoInstBateria.
+  ///
+  /// In es, this message translates to:
+  /// **'Batería'**
+  String get cronoInstBateria;
+
+  /// No description provided for @cronoInstBajo.
+  ///
+  /// In es, this message translates to:
+  /// **'Bajo'**
+  String get cronoInstBajo;
+
+  /// No description provided for @cronoInstTeclado.
+  ///
+  /// In es, this message translates to:
+  /// **'Teclado'**
+  String get cronoInstTeclado;
+
+  /// No description provided for @cronoInstGuitarra.
+  ///
+  /// In es, this message translates to:
+  /// **'Guitarra'**
+  String get cronoInstGuitarra;
+
+  /// No description provided for @cronoInstVoz.
+  ///
+  /// In es, this message translates to:
+  /// **'Voz'**
+  String get cronoInstVoz;
 }
 
 class _AppLocalizationsDelegate

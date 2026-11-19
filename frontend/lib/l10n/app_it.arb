@@ -641,5 +641,106 @@
   },
   "planProLanzamiento": "Gratis durante il lancio: tutto è aperto a tutti, senza i limiti qui sotto. Più avanti, questi limiti varranno per la versione gratuita.",
   "politicaDePrivacidad": "Informativa sulla privacy",
-  "noSePudoAbrirElEnlace": "Impossibile aprire il link"
+  "noSePudoAbrirElEnlace": "Impossibile aprire il link",
+  "cronograma": "Programma",
+  "cronoCrearGrupo": "Crea gruppo",
+  "cronoNombreGrupo": "Nome del gruppo",
+  "cronoPlantilla": "Parti da un modello",
+  "cronoPlantillaAyuda": "Il modello definisce solo le colonne iniziali: poi puoi modificarle tutte.",
+  "cronoPlantillaBanda": "Band con mixer",
+  "cronoPlantillaIglesia": "Chiesa",
+  "cronoPlantillaEquipo": "Squadra semplice",
+  "cronoPlantillaBlanco": "Vuoto",
+  "cronoVacio": "Non fai ancora parte di nessun gruppo. Creane uno o chiedi al responsabile di aggiungerti con la tua email.",
+  "cronoSoloCuentaReal": "Per usare il programma, accedi con il tuo account.",
+  "cronoRolDueno": "Responsabile",
+  "cronoRolEditor": "Editor",
+  "cronoRolMiembro": "Membro",
+  "cronoTabMes": "Mese",
+  "cronoTabIntegrantes": "Membri",
+  "cronoTabAjustes": "Impostazioni",
+  "cronoTodoElMes": "Tutto il mese",
+  "cronoSoloLoMio": "Solo il mio",
+  "cronoSinReuniones": "Nessuna data questo mese.",
+  "cronoSinFechasTuyas": "Non hai date questo mese.",
+  "cronoNoSosIntegrante": "La tua email non è nella lista dei membri di questo gruppo, quindi non ci sono date per te. Chiedi al responsabile di aggiungerla.",
+  "cronoAgregarFecha": "Aggiungi data",
+  "cronoEditarFecha": "Modifica data",
+  "cronoConfirmarEliminarFecha": "Eliminare questa data?",
+  "cronoFecha": "Data",
+  "cronoTipoReunion": "Tipo di riunione",
+  "cronoNota": "Nota",
+  "cronoAgregarFila": "Aggiungi persona",
+  "cronoCanalesAyuda": "Es.: 5 chitarra, 6 talkback",
+  "cronoAvisoPersonaRepetida": "{nombre} compare più di una volta in questa data.",
+  "@cronoAvisoPersonaRepetida": {
+    "placeholders": {
+      "nombre": {
+        "type": "String"
+      }
+    }
+  },
+  "cronoAvisoCanalRepetido": "Il canale {numero} è assegnato due volte.",
+  "@cronoAvisoCanalRepetido": {
+    "placeholders": {
+      "numero": {
+        "type": "String"
+      }
+    }
+  },
+  "cronoAvisoFilaSinPersona": "C’è una riga con dati ma senza persona.",
+  "cronoAgregarIntegrante": "Aggiungi membro",
+  "cronoEditarIntegrante": "Modifica membro",
+  "cronoNombre": "Nome",
+  "cronoCorreo": "Email Google (facoltativa)",
+  "cronoCorreoInvalido": "Questa email non è valida.",
+  "cronoCorreoRepetido": "Questa email è già nella lista.",
+  "cronoConfirmarQuitar": "Rimuovere {nombre}? Perde l’accesso al gruppo.",
+  "@cronoConfirmarQuitar": {
+    "placeholders": {
+      "nombre": {
+        "type": "String"
+      }
+    }
+  },
+  "cronoIntegrantesAyuda": "Chi ha la propria email qui vede il programma accedendo all’app con quella email Google.",
+  "cronoSinCorreo": "Senza email",
+  "cronoColumnas": "Colonne",
+  "cronoTiposReunion": "Tipi di riunione",
+  "cronoTiposAyuda": "Per esempio: Mercoledì, Sabato, Culto, Prova.",
+  "cronoSinTipos": "Nessun tipo",
+  "cronoAviso": "Avviso fisso",
+  "cronoAvisoAyuda": "Viene mostrato sopra il mese a tutti i membri.",
+  "cronoEditores": "Chi può modificare",
+  "cronoEditoresAyuda": "Puoi scegliere solo membri che hanno un’email.",
+  "cronoSoloLider": "Solo il responsabile",
+  "cronoEliminarGrupo": "Elimina il gruppo",
+  "cronoConfirmarEliminarGrupo": "Eliminare il gruppo e tutto il suo programma? Non si può annullare.",
+  "cronoSalirGrupo": "Esci dal gruppo",
+  "cronoConfirmarSalir": "Uscire da questo gruppo? Non vedrai più il programma finché il responsabile non ti aggiunge di nuovo.",
+  "cronoAgregarColumna": "Aggiungi colonna",
+  "cronoEditarColumna": "Modifica colonna",
+  "cronoTipoColumna": "Tipo di dato",
+  "cronoTipoPersona": "Persona",
+  "cronoTipoCanal": "Canale",
+  "cronoTipoSiNo": "Sì o no",
+  "cronoTipoTexto": "Testo",
+  "cronoTipoNumero": "Numero",
+  "cronoTipoHora": "Ora",
+  "cronoTipoLista": "Elenco di opzioni",
+  "cronoOpciones": "Opzioni (separate da virgola)",
+  "cronoVisibleTodos": "Visibile a tutti i membri",
+  "cronoColumnaPersonaFalta": "Deve esserci almeno una colonna di tipo Persona.",
+  "cronoColIntegrante": "Membro",
+  "cronoColDirige": "Dirige",
+  "cronoColCanal": "Canale",
+  "cronoColInstrumento": "Strumento",
+  "cronoColNotaPrivada": "Nota privata",
+  "cronoColRol": "Ruolo",
+  "cronoColTarea": "Compito",
+  "cronoInstBateria": "Batteria",
+  "cronoInstBajo": "Basso",
+  "cronoInstTeclado": "Tastiera",
+  "cronoInstGuitarra": "Chitarra",
+  "cronoInstVoz": "Voce"
 }

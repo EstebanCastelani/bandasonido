@@ -1695,4 +1695,262 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get noSePudoAbrirElEnlace => 'No se pudo abrir el enlace';
+
+  @override
+  String get cronograma => 'Cronograma';
+
+  @override
+  String get cronoCrearGrupo => 'Crear grupo';
+
+  @override
+  String get cronoNombreGrupo => 'Nombre del grupo';
+
+  @override
+  String get cronoPlantilla => 'Empezar desde una plantilla';
+
+  @override
+  String get cronoPlantillaAyuda =>
+      'La plantilla solo define las columnas de arranque: después las podés cambiar todas.';
+
+  @override
+  String get cronoPlantillaBanda => 'Banda con consola';
+
+  @override
+  String get cronoPlantillaIglesia => 'Iglesia';
+
+  @override
+  String get cronoPlantillaEquipo => 'Equipo simple';
+
+  @override
+  String get cronoPlantillaBlanco => 'En blanco';
+
+  @override
+  String get cronoVacio =>
+      'Todavía no estás en ningún grupo. Creá uno o pedile al líder que te agregue con tu correo.';
+
+  @override
+  String get cronoSoloCuentaReal =>
+      'Para usar el cronograma, iniciá sesión con tu cuenta.';
+
+  @override
+  String get cronoRolDueno => 'Líder';
+
+  @override
+  String get cronoRolEditor => 'Editor';
+
+  @override
+  String get cronoRolMiembro => 'Integrante';
+
+  @override
+  String get cronoTabMes => 'Mes';
+
+  @override
+  String get cronoTabIntegrantes => 'Integrantes';
+
+  @override
+  String get cronoTabAjustes => 'Ajustes';
+
+  @override
+  String get cronoTodoElMes => 'Todo el mes';
+
+  @override
+  String get cronoSoloLoMio => 'Solo lo mío';
+
+  @override
+  String get cronoSinReuniones => 'No hay fechas cargadas este mes.';
+
+  @override
+  String get cronoSinFechasTuyas => 'No tenés fechas este mes.';
+
+  @override
+  String get cronoNoSosIntegrante =>
+      'Tu correo no está en la lista de integrantes de este grupo, así que no hay fechas tuyas. Pedile al líder que lo agregue.';
+
+  @override
+  String get cronoAgregarFecha => 'Agregar fecha';
+
+  @override
+  String get cronoEditarFecha => 'Editar fecha';
+
+  @override
+  String get cronoConfirmarEliminarFecha => '¿Eliminar esta fecha?';
+
+  @override
+  String get cronoFecha => 'Fecha';
+
+  @override
+  String get cronoTipoReunion => 'Tipo de reunión';
+
+  @override
+  String get cronoNota => 'Nota';
+
+  @override
+  String get cronoAgregarFila => 'Agregar persona';
+
+  @override
+  String get cronoCanalesAyuda => 'Ej.: 5 guitarra, 6 talkback';
+
+  @override
+  String cronoAvisoPersonaRepetida(String nombre) {
+    return '$nombre aparece más de una vez en esta fecha.';
+  }
+
+  @override
+  String cronoAvisoCanalRepetido(String numero) {
+    return 'El canal $numero está asignado dos veces.';
+  }
+
+  @override
+  String get cronoAvisoFilaSinPersona =>
+      'Hay una fila con datos pero sin persona.';
+
+  @override
+  String get cronoAgregarIntegrante => 'Agregar integrante';
+
+  @override
+  String get cronoEditarIntegrante => 'Editar integrante';
+
+  @override
+  String get cronoNombre => 'Nombre';
+
+  @override
+  String get cronoCorreo => 'Correo de Google (opcional)';
+
+  @override
+  String get cronoCorreoInvalido => 'Ese correo no es válido.';
+
+  @override
+  String get cronoCorreoRepetido => 'Ese correo ya está en la lista.';
+
+  @override
+  String cronoConfirmarQuitar(String nombre) {
+    return '¿Quitar a $nombre? Pierde el acceso al grupo.';
+  }
+
+  @override
+  String get cronoIntegrantesAyuda =>
+      'Quien tenga su correo acá ve el cronograma al iniciar sesión en la app con ese correo de Google.';
+
+  @override
+  String get cronoSinCorreo => 'Sin correo';
+
+  @override
+  String get cronoColumnas => 'Columnas';
+
+  @override
+  String get cronoTiposReunion => 'Tipos de reunión';
+
+  @override
+  String get cronoTiposAyuda =>
+      'Por ejemplo: Miércoles, Sábado, Culto, Ensayo.';
+
+  @override
+  String get cronoSinTipos => 'Sin tipos';
+
+  @override
+  String get cronoAviso => 'Aviso fijo';
+
+  @override
+  String get cronoAvisoAyuda =>
+      'Se muestra arriba del mes a todos los integrantes.';
+
+  @override
+  String get cronoEditores => 'Quiénes pueden editar';
+
+  @override
+  String get cronoEditoresAyuda =>
+      'Solo se pueden elegir integrantes que tengan correo.';
+
+  @override
+  String get cronoSoloLider => 'Solo el líder';
+
+  @override
+  String get cronoEliminarGrupo => 'Eliminar el grupo';
+
+  @override
+  String get cronoConfirmarEliminarGrupo =>
+      '¿Eliminar el grupo y todo su cronograma? No se puede deshacer.';
+
+  @override
+  String get cronoSalirGrupo => 'Salir del grupo';
+
+  @override
+  String get cronoConfirmarSalir =>
+      '¿Salir de este grupo? Dejás de ver el cronograma hasta que el líder te vuelva a agregar.';
+
+  @override
+  String get cronoAgregarColumna => 'Agregar columna';
+
+  @override
+  String get cronoEditarColumna => 'Editar columna';
+
+  @override
+  String get cronoTipoColumna => 'Tipo de dato';
+
+  @override
+  String get cronoTipoPersona => 'Persona';
+
+  @override
+  String get cronoTipoCanal => 'Canal';
+
+  @override
+  String get cronoTipoSiNo => 'Sí o no';
+
+  @override
+  String get cronoTipoTexto => 'Texto';
+
+  @override
+  String get cronoTipoNumero => 'Número';
+
+  @override
+  String get cronoTipoHora => 'Hora';
+
+  @override
+  String get cronoTipoLista => 'Lista de opciones';
+
+  @override
+  String get cronoOpciones => 'Opciones (separadas por coma)';
+
+  @override
+  String get cronoVisibleTodos => 'La ven todos los integrantes';
+
+  @override
+  String get cronoColumnaPersonaFalta =>
+      'Tiene que haber al menos una columna de tipo Persona.';
+
+  @override
+  String get cronoColIntegrante => 'Integrante';
+
+  @override
+  String get cronoColDirige => 'Dirige';
+
+  @override
+  String get cronoColCanal => 'Canal';
+
+  @override
+  String get cronoColInstrumento => 'Instrumento';
+
+  @override
+  String get cronoColNotaPrivada => 'Nota privada';
+
+  @override
+  String get cronoColRol => 'Rol';
+
+  @override
+  String get cronoColTarea => 'Tarea';
+
+  @override
+  String get cronoInstBateria => 'Batería';
+
+  @override
+  String get cronoInstBajo => 'Bajo';
+
+  @override
+  String get cronoInstTeclado => 'Teclado';
+
+  @override
+  String get cronoInstGuitarra => 'Guitarra';
+
+  @override
+  String get cronoInstVoz => 'Voz';
 }

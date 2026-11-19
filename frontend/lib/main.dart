@@ -2652,6 +2652,8 @@ class CuentaService {
 
     final fs = FirebaseFirestore.instance;
     final perfil = fs.collection('usuarios').doc(uid);
+    // Grupos del cronograma: los propios se borran enteros y de los demás se sale.
+    await GruposService.eliminarDatosDeCuenta(uid, user.email);
     final porColeccion = <String, QuerySnapshot<Map<String, dynamic>>>{};
     for (final c in _subcolecciones) {
       porColeccion[c] = await perfil.collection(c).get();
@@ -7353,6 +7355,17 @@ class IngressMenuScreen extends StatelessWidget {
                             context,
                             MaterialPageRoute(
                                 builder: (_) => const MisSalasScreen())),
+                        style: OutlinedButton.styleFrom(
+                            padding: const EdgeInsets.all(16)),
+                      ),
+                      const SizedBox(height: 12),
+                      OutlinedButton.icon(
+                        icon: const Icon(Icons.calendar_month),
+                        label: Text(context.l10n.cronograma),
+                        onPressed: () => Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                                builder: (_) => const GruposScreen())),
                         style: OutlinedButton.styleFrom(
                             padding: const EdgeInsets.all(16)),
                       ),
@@ -15107,4 +15120,2223 @@ class _SonidistaPageState extends State<SonidistaPage>
   /// El contenido de las pestañas elegidas, en orden.
   List<Widget> _contenidoDePestanas(Map<PestanaSala, Widget> contenido) =>
       [for (final p in _pestanas) contenido[p]!];
+}
+
+// =====================================================================
+// CRONOGRAMA DE GRUPOS (19-nov-2026)
+//
+// Un grupo (una iglesia, una banda) arma un cronograma por fechas: en cada
+// fecha, una lista de personas con las columnas que ese grupo definió
+// (quién dirige, qué canal de la consola, qué instrumento, lo que haga falta).
+// El líder y los editores arman; los integrantes (identificados por su correo
+// de Google) lo ven entero o "solo lo mío".
+//
+// Datos: ver los comentarios de firestore.rules (colección grupos/ y
+// acceso_grupos/). Los correos de los integrantes los ven solo los editores.
+// Las pruebas de la lógica pura están en test/logica_pura_test.dart.
+// =====================================================================
+
+/// Qué tipo de dato lleva una columna. [persona] y [canal] son los que la app
+/// entiende (para "solo lo mío" y para los avisos); el resto es libre.
+enum TipoColumna { persona, canal, siNo, texto, numero, hora, lista }
+
+TipoColumna tipoColumnaDe(Object? s) {
+  for (final t in TipoColumna.values) {
+    if (t.name == s) return t;
+  }
+  return TipoColumna.texto;
+}
+
+String _idCorto([int largo = 8]) {
+  const alfabeto = 'abcdefghijkmnpqrstuvwxyz23456789';
+  final r = Random.secure();
+  return List.generate(largo, (_) => alfabeto[r.nextInt(alfabeto.length)])
+      .join();
+}
+
+Map<String, dynamic> _mapaDe(Object? o) =>
+    o is Map ? Map<String, dynamic>.from(o) : <String, dynamic>{};
+
+class ColumnaCronograma {
+  final String id;
+  final String nombre;
+  final TipoColumna tipo;
+
+  /// Si la ven todos los integrantes. Las que no, solo las ve quien edita.
+  final bool visible;
+  final List<String> opciones;
+
+  const ColumnaCronograma({
+    required this.id,
+    required this.nombre,
+    required this.tipo,
+    this.visible = true,
+    this.opciones = const [],
+  });
+
+  factory ColumnaCronograma.nueva(String nombre, TipoColumna tipo,
+          {bool visible = true, List<String> opciones = const []}) =>
+      ColumnaCronograma(
+          id: _idCorto(),
+          nombre: nombre,
+          tipo: tipo,
+          visible: visible,
+          opciones: opciones);
+
+  factory ColumnaCronograma.deMapa(Map<String, dynamic> m) =>
+      ColumnaCronograma(
+        id: m['id'] as String? ?? _idCorto(),
+        nombre: m['nombre'] as String? ?? '',
+        tipo: tipoColumnaDe(m['tipo']),
+        visible: m['visible'] != false,
+        opciones: [
+          for (final o in (m['opciones'] as List? ?? const [])) o.toString()
+        ],
+      );
+
+  Map<String, dynamic> aMapa() => {
+        'id': id,
+        'nombre': nombre,
+        'tipo': tipo.name,
+        'visible': visible,
+        'opciones': opciones,
+      };
+
+  ColumnaCronograma copiar(
+          {String? nombre,
+          TipoColumna? tipo,
+          bool? visible,
+          List<String>? opciones}) =>
+      ColumnaCronograma(
+        id: id,
+        nombre: nombre ?? this.nombre,
+        tipo: tipo ?? this.tipo,
+        visible: visible ?? this.visible,
+        opciones: opciones ?? this.opciones,
+      );
+}
+
+class TipoReunionGrupo {
+  final String id;
+  final String nombre;
+  const TipoReunionGrupo({required this.id, required this.nombre});
+
+  factory TipoReunionGrupo.deMapa(Map<String, dynamic> m) => TipoReunionGrupo(
+      id: m['id'] as String? ?? _idCorto(), nombre: m['nombre'] as String? ?? '');
+
+  Map<String, dynamic> aMapa() => {'id': id, 'nombre': nombre};
+}
+
+class GrupoCronograma {
+  final String id;
+  final String nombre;
+  final String duenoUid;
+
+  /// Correos (en minúsculas) de quienes pueden editar, además del dueño.
+  final List<String> editores;
+  final List<ColumnaCronograma> columnas;
+  final List<TipoReunionGrupo> tipos;
+  final String aviso;
+
+  const GrupoCronograma({
+    required this.id,
+    required this.nombre,
+    required this.duenoUid,
+    this.editores = const [],
+    this.columnas = const [],
+    this.tipos = const [],
+    this.aviso = '',
+  });
+
+  factory GrupoCronograma.deDatos(String id, Map<String, dynamic> d) =>
+      GrupoCronograma(
+        id: id,
+        nombre: d['nombre'] as String? ?? '',
+        duenoUid: d['duenoUid'] as String? ?? '',
+        editores: [
+          for (final e in (d['editores'] as List? ?? const [])) e.toString()
+        ],
+        columnas: [
+          for (final c in (d['columnas'] as List? ?? const []))
+            ColumnaCronograma.deMapa(_mapaDe(c))
+        ],
+        tipos: [
+          for (final t in (d['tiposReunion'] as List? ?? const []))
+            TipoReunionGrupo.deMapa(_mapaDe(t))
+        ],
+        aviso: d['aviso'] as String? ?? '',
+      );
+
+  bool esDueno(String uid) => duenoUid == uid;
+
+  bool puedeEditar(String uid, String? correo) =>
+      esDueno(uid) ||
+      (correo != null && editores.contains(correo.trim().toLowerCase()));
+
+  GrupoCronograma copiar({
+    String? nombre,
+    List<String>? editores,
+    List<ColumnaCronograma>? columnas,
+    List<TipoReunionGrupo>? tipos,
+    String? aviso,
+  }) =>
+      GrupoCronograma(
+        id: id,
+        nombre: nombre ?? this.nombre,
+        duenoUid: duenoUid,
+        editores: editores ?? this.editores,
+        columnas: columnas ?? this.columnas,
+        tipos: tipos ?? this.tipos,
+        aviso: aviso ?? this.aviso,
+      );
+}
+
+class IntegranteGrupo {
+  final String id;
+  final String nombre;
+
+  /// Solo lo conocen los editores; para los demás es ''.
+  final String correo;
+  final int orden;
+  const IntegranteGrupo(
+      {required this.id,
+      required this.nombre,
+      this.correo = '',
+      this.orden = 0});
+}
+
+class FilaCronograma {
+  final String id;
+  final Map<String, dynamic> valores;
+  FilaCronograma({String? id, Map<String, dynamic>? valores})
+      : id = id ?? _idCorto(6),
+        valores = valores ?? <String, dynamic>{};
+
+  factory FilaCronograma.deMapa(Map<String, dynamic> m) => FilaCronograma(
+      id: m['id'] as String?, valores: _mapaDe(m['v']));
+
+  Map<String, dynamic> aMapa() => {'id': id, 'v': valores};
+}
+
+class ReunionCronograma {
+  final String id;
+
+  /// Fecha como 'AAAA-MM-DD': así se ordena y se filtra por mes como texto.
+  final String fecha;
+  final String tipoId;
+  final String nota;
+  final List<FilaCronograma> filas;
+  const ReunionCronograma({
+    required this.id,
+    required this.fecha,
+    this.tipoId = '',
+    this.nota = '',
+    this.filas = const [],
+  });
+
+  factory ReunionCronograma.deDatos(String id, Map<String, dynamic> d) =>
+      ReunionCronograma(
+        id: id,
+        fecha: d['fecha'] as String? ?? '',
+        tipoId: d['tipoId'] as String? ?? '',
+        nota: d['nota'] as String? ?? '',
+        filas: [
+          for (final f in (d['filas'] as List? ?? const []))
+            FilaCronograma.deMapa(_mapaDe(f))
+        ],
+      );
+}
+
+// --- Lógica pura del cronograma ---
+
+String fechaIso(DateTime d) =>
+    '${d.year.toString().padLeft(4, '0')}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
+
+/// Lee 'AAAA-MM-DD'; devuelve null si no es una fecha real.
+DateTime? fechaDesdeIso(String s) {
+  final m = RegExp(r'^(\d{4})-(\d{2})-(\d{2})$').firstMatch(s);
+  if (m == null) return null;
+  final a = int.parse(m.group(1)!);
+  final me = int.parse(m.group(2)!);
+  final d = int.parse(m.group(3)!);
+  final f = DateTime(a, me, d);
+  if (f.year != a || f.month != me || f.day != d) return null;
+  return f;
+}
+
+/// El correo en minúsculas y sin espacios, o null si no parece un correo.
+String? normalizarCorreo(String s) {
+  final c = s.trim().toLowerCase();
+  if (c.length > 200) return null;
+  return RegExp(r'^[^\s@]+@[^\s@]+\.[^\s@]+$').hasMatch(c) ? c : null;
+}
+
+/// "5 guitarra, 6 talkback" -> [{n: 5, e: 'guitarra'}, {n: 6, e: 'talkback'}].
+/// Lo que no empieza con un número se ignora.
+List<Map<String, dynamic>> parsearCanales(String texto) {
+  final salida = <Map<String, dynamic>>[];
+  for (final trozo in texto.split(RegExp(r'[,;\n]'))) {
+    final m = RegExp(r'^\s*(\d{1,3})\s*(.*?)\s*$').firstMatch(trozo);
+    if (m == null) continue;
+    final n = int.parse(m.group(1)!);
+    if (n < 1) continue;
+    salida.add({'n': n, 'e': m.group(2) ?? ''});
+  }
+  return salida;
+}
+
+String formatearCanales(Object? valor) {
+  if (valor is! List) return '';
+  final partes = <String>[];
+  for (final c in valor) {
+    final m = _mapaDe(c);
+    final n = m['n'];
+    if (n == null) continue;
+    final e = (m['e'] as String? ?? '').trim();
+    partes.add(e.isEmpty ? '$n' : '$n $e');
+  }
+  return partes.join(', ');
+}
+
+List<int> numerosDeCanales(Object? valor) {
+  if (valor is! List) return const [];
+  return [
+    for (final c in valor)
+      if (_mapaDe(c)['n'] is int) _mapaDe(c)['n'] as int
+  ];
+}
+
+enum TipoAviso { personaRepetida, canalRepetido, filaSinPersona }
+
+class AvisoCronograma {
+  final TipoAviso tipo;
+
+  /// El nombre de la persona o el número de canal al que se refiere.
+  final String detalle;
+  const AvisoCronograma(this.tipo, [this.detalle = '']);
+}
+
+/// La primera columna de tipo persona (la que dice "quién").
+String? columnaDePersona(List<ColumnaCronograma> columnas) {
+  for (final c in columnas) {
+    if (c.tipo == TipoColumna.persona) return c.id;
+  }
+  return null;
+}
+
+/// Errores comunes al armar una fecha: la misma persona dos veces, un canal
+/// repetido o una fila con datos pero sin persona. [nombres] traduce el id de
+/// cada integrante a su nombre.
+List<AvisoCronograma> avisosDeFilas(List<ColumnaCronograma> columnas,
+    List<FilaCronograma> filas, Map<String, String> nombres) {
+  final avisos = <AvisoCronograma>[];
+  final colPersona = columnaDePersona(columnas);
+  if (colPersona != null) {
+    final vistas = <String>{};
+    final yaAvisadas = <String>{};
+    for (final f in filas) {
+      final p = f.valores[colPersona] as String? ?? '';
+      final hayOtrosDatos = f.valores.entries.any((e) =>
+          e.key != colPersona &&
+          e.value != null &&
+          e.value != '' &&
+          e.value != false &&
+          !(e.value is List && (e.value as List).isEmpty));
+      if (p.isEmpty) {
+        if (hayOtrosDatos) {
+          avisos.add(const AvisoCronograma(TipoAviso.filaSinPersona));
+        }
+        continue;
+      }
+      if (!vistas.add(p) && yaAvisadas.add(p)) {
+        avisos.add(AvisoCronograma(TipoAviso.personaRepetida, nombres[p] ?? p));
+      }
+    }
+  }
+  final colsCanal = [
+    for (final c in columnas)
+      if (c.tipo == TipoColumna.canal) c.id
+  ];
+  if (colsCanal.isNotEmpty) {
+    final vistos = <int>{};
+    final yaAvisados = <int>{};
+    for (final f in filas) {
+      for (final cid in colsCanal) {
+        for (final n in numerosDeCanales(f.valores[cid])) {
+          if (!vistos.add(n) && yaAvisados.add(n)) {
+            avisos.add(AvisoCronograma(TipoAviso.canalRepetido, '$n'));
+          }
+        }
+      }
+    }
+  }
+  return avisos;
+}
+
+/// True si la persona [integranteId] figura en alguna fila de la reunión.
+bool reunionIncluye(ReunionCronograma r, String? colPersona, String integranteId) {
+  if (colPersona == null) return false;
+  return r.filas.any((f) => f.valores[colPersona] == integranteId);
+}
+
+/// Reuniones ordenadas por fecha.
+List<ReunionCronograma> ordenarReuniones(Iterable<ReunionCronograma> rs) {
+  final lista = rs.toList();
+  lista.sort((a, b) {
+    final c = a.fecha.compareTo(b.fecha);
+    return c != 0 ? c : a.id.compareTo(b.id);
+  });
+  return lista;
+}
+
+/// "Solo lo mío": las reuniones donde figura [integranteId].
+List<ReunionCronograma> soloLasDe(List<ReunionCronograma> rs,
+    List<ColumnaCronograma> columnas, String integranteId) {
+  final col = columnaDePersona(columnas);
+  return [for (final r in rs) if (reunionIncluye(r, col, integranteId)) r];
+}
+
+/// Los límites 'AAAA-MM-DD' de un mes, para consultar por fecha.
+({String desde, String hasta}) limitesDelMes(int anio, int mes) {
+  final sig = mes == 12 ? DateTime(anio + 1, 1, 1) : DateTime(anio, mes + 1, 1);
+  return (desde: fechaIso(DateTime(anio, mes, 1)), hasta: fechaIso(sig));
+}
+
+/// El valor de una celda como texto (para mostrarlo). Los "sí o no" y las
+/// personas se resuelven aparte.
+String valorComoTexto(ColumnaCronograma c, Object? v) {
+  switch (c.tipo) {
+    case TipoColumna.canal:
+      return formatearCanales(v);
+    case TipoColumna.siNo:
+      return v == true ? c.nombre : '';
+    case TipoColumna.persona:
+      return '';
+    case TipoColumna.numero:
+      return v == null ? '' : '$v';
+    default:
+      return (v as String? ?? '').trim();
+  }
+}
+
+/// Columnas con las que arranca un grupo nuevo, según la plantilla elegida:
+/// 'banda' (con consola de sonido), 'iglesia', 'equipo' o 'blanco'.
+List<ColumnaCronograma> plantillaColumnas(String clave, AppLocalizations l) {
+  final persona =
+      ColumnaCronograma.nueva(l.cronoColIntegrante, TipoColumna.persona);
+  switch (clave) {
+    case 'banda':
+      return [
+        persona,
+        ColumnaCronograma.nueva(l.cronoColDirige, TipoColumna.siNo),
+        ColumnaCronograma.nueva(l.cronoColCanal, TipoColumna.canal),
+        ColumnaCronograma.nueva(l.cronoColInstrumento, TipoColumna.lista,
+            opciones: [
+              l.cronoInstBateria,
+              l.cronoInstBajo,
+              l.cronoInstTeclado,
+              l.cronoInstGuitarra,
+              l.cronoInstVoz,
+            ]),
+        ColumnaCronograma.nueva(l.cronoColNotaPrivada, TipoColumna.texto,
+            visible: false),
+      ];
+    case 'iglesia':
+      return [
+        persona,
+        ColumnaCronograma.nueva(l.cronoColRol, TipoColumna.texto),
+        ColumnaCronograma.nueva(l.cronoColDirige, TipoColumna.siNo),
+      ];
+    case 'equipo':
+      return [
+        persona,
+        ColumnaCronograma.nueva(l.cronoColTarea, TipoColumna.texto),
+      ];
+    default:
+      return [persona];
+  }
+}
+
+/// Cómo nombra la app el rol de [uid]/[correo] en el grupo.
+String rolEnGrupo(
+    GrupoCronograma g, AppLocalizations l, String uid, String? correo) {
+  if (g.esDueno(uid)) return l.cronoRolDueno;
+  if (g.puedeEditar(uid, correo)) return l.cronoRolEditor;
+  return l.cronoRolMiembro;
+}
+
+// --- Servicio ---
+
+class GruposService {
+  static FirebaseFirestore get _fs => FirebaseFirestore.instance;
+  static CollectionReference<Map<String, dynamic>> get _grupos =>
+      _fs.collection('grupos');
+
+  static User? get _usuario => AuthService.currentUser;
+  static String? get correoActual => _usuario?.email?.trim().toLowerCase();
+
+  /// True si hay una cuenta real (no anónima): solo esas usan grupos.
+  static bool get hayCuentaReal {
+    final u = _usuario;
+    return u != null && !u.isAnonymous;
+  }
+
+  static DocumentReference<Map<String, dynamic>> _acceso(
+          String correo, String grupoId) =>
+      _fs.collection('acceso_grupos').doc(correo).collection('grupos').doc(grupoId);
+
+  /// Los grupos donde la persona es dueña, editora o miembro.
+  static Future<List<GrupoCronograma>> cargarMisGrupos() async {
+    final u = _usuario;
+    if (u == null || u.isAnonymous) return [];
+    final porId = <String, GrupoCronograma>{};
+    final propios = await _grupos.where('duenoUid', isEqualTo: u.uid).get();
+    for (final d in propios.docs) {
+      porId[d.id] = GrupoCronograma.deDatos(d.id, d.data());
+    }
+    final correo = correoActual;
+    if (correo != null) {
+      try {
+        final comoEditor =
+            await _grupos.where('editores', arrayContains: correo).get();
+        for (final d in comoEditor.docs) {
+          porId[d.id] = GrupoCronograma.deDatos(d.id, d.data());
+        }
+      } catch (e) {
+        debugPrint('No se pudieron leer los grupos como editor: $e');
+      }
+      try {
+        final accesos = await _fs
+            .collection('acceso_grupos')
+            .doc(correo)
+            .collection('grupos')
+            .get();
+        for (final a in accesos.docs) {
+          if (porId.containsKey(a.id)) continue;
+          try {
+            final g = await _grupos.doc(a.id).get();
+            if (g.exists) {
+              porId[a.id] = GrupoCronograma.deDatos(g.id, g.data()!);
+            }
+          } catch (e) {
+            debugPrint('No se pudo leer el grupo ${a.id}: $e');
+          }
+        }
+      } catch (e) {
+        debugPrint('No se pudo leer el acceso a grupos: $e');
+      }
+    }
+    final lista = porId.values.toList()
+      ..sort((a, b) => a.nombre.toLowerCase().compareTo(b.nombre.toLowerCase()));
+    return lista;
+  }
+
+  static Future<GrupoCronograma?> cargarGrupo(String id) async {
+    final d = await _grupos.doc(id).get();
+    if (!d.exists) return null;
+    return GrupoCronograma.deDatos(d.id, d.data()!);
+  }
+
+  /// El id con el que figura la persona en la lista de integrantes (si su
+  /// correo está), para "solo lo mío".
+  static Future<String?> miIntegrante(String grupoId) async {
+    final correo = correoActual;
+    if (correo == null) return null;
+    try {
+      final d = await _acceso(correo, grupoId).get();
+      return d.data()?['integranteId'] as String?;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  static Future<String> crearGrupo({
+    required String nombre,
+    required List<ColumnaCronograma> columnas,
+  }) async {
+    final ref = _grupos.doc();
+    await ref.set({
+      'nombre': nombre.trim(),
+      'duenoUid': _usuario!.uid,
+      'editores': <String>[],
+      'columnas': [for (final c in columnas) c.aMapa()],
+      'tiposReunion': <Map<String, dynamic>>[],
+      'aviso': '',
+      'creado': FieldValue.serverTimestamp(),
+    });
+    return ref.id;
+  }
+
+  static Future<void> actualizar(String id, Map<String, dynamic> cambios) =>
+      _grupos.doc(id).update(cambios);
+
+  // Integrantes
+
+  static Future<List<IntegranteGrupo>> cargarIntegrantes(String grupoId,
+      {required bool conCorreos}) async {
+    final base = _grupos.doc(grupoId);
+    final snap = await base.collection('integrantes').get();
+    final correos = <String, String>{};
+    if (conCorreos) {
+      final c = await base.collection('correos').get();
+      for (final d in c.docs) {
+        correos[d.id] = d.data()['email'] as String? ?? '';
+      }
+    }
+    final lista = [
+      for (final d in snap.docs)
+        IntegranteGrupo(
+          id: d.id,
+          nombre: d.data()['nombre'] as String? ?? '',
+          correo: correos[d.id] ?? '',
+          orden: (d.data()['orden'] as num?)?.toInt() ?? 0,
+        )
+    ]..sort((a, b) {
+        final c = a.orden.compareTo(b.orden);
+        return c != 0 ? c : a.nombre.toLowerCase().compareTo(b.nombre.toLowerCase());
+      });
+    return lista;
+  }
+
+  /// Crea o actualiza a un integrante. Si tiene correo, le da acceso al grupo
+  /// (documento en acceso_grupos); si cambia o se borra el correo, le quita el
+  /// acceso al correo anterior.
+  static Future<String> guardarIntegrante(
+    String grupoId, {
+    String? id,
+    required String nombre,
+    String? correo,
+    String? correoAnterior,
+    required String nombreGrupo,
+    int? orden,
+  }) async {
+    final base = _grupos.doc(grupoId);
+    final iid = id ?? base.collection('integrantes').doc().id;
+    final nuevo = (correo == null || correo.trim().isEmpty)
+        ? null
+        : normalizarCorreo(correo);
+    final lote = _fs.batch();
+    lote.set(base.collection('integrantes').doc(iid), {
+      'nombre': nombre.trim(),
+      'orden': orden ?? DateTime.now().millisecondsSinceEpoch ~/ 1000,
+    });
+    if (nuevo != null) {
+      lote.set(base.collection('correos').doc(iid), {'email': nuevo});
+      lote.set(_acceso(nuevo, grupoId),
+          {'integranteId': iid, 'nombreGrupo': nombreGrupo});
+    } else {
+      lote.delete(base.collection('correos').doc(iid));
+    }
+    if (correoAnterior != null &&
+        correoAnterior.isNotEmpty &&
+        correoAnterior != nuevo) {
+      lote.delete(_acceso(correoAnterior, grupoId));
+    }
+    await lote.commit();
+    return iid;
+  }
+
+  static Future<void> eliminarIntegrante(
+      String grupoId, IntegranteGrupo i) async {
+    final base = _grupos.doc(grupoId);
+    final lote = _fs.batch();
+    lote.delete(base.collection('integrantes').doc(i.id));
+    lote.delete(base.collection('correos').doc(i.id));
+    if (i.correo.isNotEmpty) lote.delete(_acceso(i.correo, grupoId));
+    await lote.commit();
+  }
+
+  // Reuniones
+
+  static Stream<List<ReunionCronograma>> streamReunionesDelMes(
+      String grupoId, int anio, int mes) {
+    final l = limitesDelMes(anio, mes);
+    return _grupos
+        .doc(grupoId)
+        .collection('reuniones')
+        .where('fecha', isGreaterThanOrEqualTo: l.desde)
+        .where('fecha', isLessThan: l.hasta)
+        .orderBy('fecha')
+        .snapshots()
+        .map((s) => ordenarReuniones(
+            [for (final d in s.docs) ReunionCronograma.deDatos(d.id, d.data())]));
+  }
+
+  /// Los valores de las columnas "solo líder" de una reunión (solo los puede
+  /// leer quien edita): {idFila: {idColumna: valor}}.
+  static Future<Map<String, Map<String, dynamic>>> cargarPrivados(
+      String grupoId, String reunionId) async {
+    try {
+      final d = await _grupos
+          .doc(grupoId)
+          .collection('reuniones')
+          .doc(reunionId)
+          .collection('privado')
+          .doc('datos')
+          .get();
+      final v = _mapaDe(d.data()?['valores']);
+      return {for (final e in v.entries) e.key: _mapaDe(e.value)};
+    } catch (_) {
+      return {};
+    }
+  }
+
+  /// Guarda una reunión. Los valores de las columnas que no ve todo el mundo
+  /// van a un documento aparte que solo leen los editores.
+  static Future<String> guardarReunion(
+    String grupoId, {
+    String? id,
+    required String fecha,
+    required String tipoId,
+    required String nota,
+    required List<FilaCronograma> filas,
+    required List<ColumnaCronograma> columnas,
+  }) async {
+    final base = _grupos.doc(grupoId).collection('reuniones');
+    final rid = id ?? base.doc().id;
+    final privadas = {
+      for (final c in columnas)
+        if (!c.visible) c.id
+    };
+    final publicas = <Map<String, dynamic>>[];
+    final privados = <String, Map<String, dynamic>>{};
+    for (final f in filas) {
+      final v = <String, dynamic>{};
+      for (final e in f.valores.entries) {
+        if (privadas.contains(e.key)) {
+          final x = e.value;
+          if (x != null && x != '' && x != false) {
+            privados.putIfAbsent(f.id, () => <String, dynamic>{})[e.key] = x;
+          }
+        } else {
+          v[e.key] = e.value;
+        }
+      }
+      publicas.add({'id': f.id, 'v': v});
+    }
+    final lote = _fs.batch();
+    lote.set(base.doc(rid), {
+      'fecha': fecha,
+      'tipoId': tipoId,
+      'nota': nota.trim(),
+      'filas': publicas,
+    });
+    final ref = base.doc(rid).collection('privado').doc('datos');
+    if (privados.isEmpty) {
+      lote.delete(ref);
+    } else {
+      lote.set(ref, {'valores': privados});
+    }
+    await lote.commit();
+    return rid;
+  }
+
+  static Future<void> eliminarReunion(String grupoId, String reunionId) async {
+    final ref = _grupos.doc(grupoId).collection('reuniones').doc(reunionId);
+    final lote = _fs.batch();
+    lote.delete(ref.collection('privado').doc('datos'));
+    lote.delete(ref);
+    await lote.commit();
+  }
+
+  // Salir y eliminar
+
+  /// Quita a la persona de la lista de acceso de un grupo ("salir del grupo").
+  static Future<void> salirDelGrupo(String grupoId) async {
+    final correo = correoActual;
+    if (correo == null) return;
+    await _acceso(correo, grupoId).delete();
+  }
+
+  /// Elimina el grupo con todo lo que tiene: primero los accesos de cada
+  /// correo (mientras el grupo todavía existe), después los datos y al final
+  /// el propio grupo.
+  static Future<void> eliminarGrupo(String grupoId) async {
+    final base = _grupos.doc(grupoId);
+    final correos = await base.collection('correos').get();
+    for (final d in correos.docs) {
+      final email = d.data()['email'] as String? ?? '';
+      if (email.isEmpty) continue;
+      try {
+        await _acceso(email, grupoId).delete();
+      } catch (e) {
+        debugPrint('No se pudo quitar el acceso de $email: $e');
+      }
+    }
+    Future<void> vaciar(CollectionReference<Map<String, dynamic>> c) async {
+      final s = await c.get();
+      for (var i = 0; i < s.docs.length; i += 400) {
+        final lote = _fs.batch();
+        for (final d in s.docs.skip(i).take(400)) {
+          lote.delete(d.reference);
+        }
+        await lote.commit();
+      }
+    }
+
+    final reuniones = await base.collection('reuniones').get();
+    for (final r in reuniones.docs) {
+      await vaciar(r.reference.collection('privado'));
+    }
+    await vaciar(base.collection('reuniones'));
+    await vaciar(base.collection('integrantes'));
+    await vaciar(base.collection('correos'));
+    await base.delete();
+  }
+
+  /// Al eliminar la cuenta: borra los grupos de los que la persona es dueña y
+  /// la saca de los demás.
+  static Future<void> eliminarDatosDeCuenta(String uid, String? correo) async {
+    try {
+      final propios = await _grupos.where('duenoUid', isEqualTo: uid).get();
+      for (final g in propios.docs) {
+        await eliminarGrupo(g.id);
+      }
+    } catch (e) {
+      debugPrint('No se pudieron borrar los grupos de la cuenta: $e');
+    }
+    if (correo == null) return;
+    try {
+      final c = correo.trim().toLowerCase();
+      final accesos =
+          await _fs.collection('acceso_grupos').doc(c).collection('grupos').get();
+      for (final a in accesos.docs) {
+        await a.reference.delete();
+      }
+    } catch (e) {
+      debugPrint('No se pudo quitar a la cuenta de los grupos: $e');
+    }
+  }
+}
+
+// --- Pantallas del cronograma ---
+
+Future<bool> _confirmarCrono(BuildContext context, String texto,
+    {String? boton}) async {
+  final l = context.l10n;
+  final r = await showDialog<bool>(
+    context: context,
+    builder: (c) => AlertDialog(
+      content: Text(texto),
+      actions: [
+        TextButton(
+            onPressed: () => Navigator.pop(c, false), child: Text(l.cancelar)),
+        FilledButton(
+            onPressed: () => Navigator.pop(c, true),
+            child: Text(boton ?? l.eliminar)),
+      ],
+    ),
+  );
+  return r == true;
+}
+
+Future<String?> _pedirTextoCrono(BuildContext context, String titulo,
+    {String inicial = '', bool varias = false, String? ayuda}) async {
+  final l = context.l10n;
+  final ctrl = TextEditingController(text: inicial);
+  final r = await showDialog<String>(
+    context: context,
+    builder: (c) => AlertDialog(
+      title: Text(titulo),
+      content: TextField(
+        controller: ctrl,
+        autofocus: true,
+        minLines: varias ? 3 : 1,
+        maxLines: varias ? 6 : 1,
+        decoration: InputDecoration(helperText: ayuda),
+      ),
+      actions: [
+        TextButton(
+            onPressed: () => Navigator.pop(c), child: Text(l.cancelar)),
+        FilledButton(
+            onPressed: () => Navigator.pop(c, ctrl.text),
+            child: Text(l.guardar)),
+      ],
+    ),
+  );
+  ctrl.dispose();
+  return r;
+}
+
+void _falloCrono(BuildContext context, Object e) {
+  debugPrint('Cronograma: $e');
+  if (!context.mounted) return;
+  ScaffoldMessenger.of(context)
+      .showSnackBar(SnackBar(content: Text(context.l10n.errorGenerico)));
+}
+
+String _nombreTipoColumna(AppLocalizations l, TipoColumna t) {
+  switch (t) {
+    case TipoColumna.persona:
+      return l.cronoTipoPersona;
+    case TipoColumna.canal:
+      return l.cronoTipoCanal;
+    case TipoColumna.siNo:
+      return l.cronoTipoSiNo;
+    case TipoColumna.texto:
+      return l.cronoTipoTexto;
+    case TipoColumna.numero:
+      return l.cronoTipoNumero;
+    case TipoColumna.hora:
+      return l.cronoTipoHora;
+    case TipoColumna.lista:
+      return l.cronoTipoLista;
+  }
+}
+
+String _textoAviso(AppLocalizations l, AvisoCronograma a) {
+  switch (a.tipo) {
+    case TipoAviso.personaRepetida:
+      return l.cronoAvisoPersonaRepetida(a.detalle);
+    case TipoAviso.canalRepetido:
+      return l.cronoAvisoCanalRepetido(a.detalle);
+    case TipoAviso.filaSinPersona:
+      return l.cronoAvisoFilaSinPersona;
+  }
+}
+
+/// Lista de los grupos de la persona (menú de inicio, con cuenta).
+class GruposScreen extends StatefulWidget {
+  const GruposScreen({super.key});
+
+  @override
+  State<GruposScreen> createState() => _GruposScreenState();
+}
+
+class _GruposScreenState extends State<GruposScreen> {
+  late Future<List<GrupoCronograma>> _futuro = GruposService.cargarMisGrupos();
+
+  void _recargar() =>
+      setState(() => _futuro = GruposService.cargarMisGrupos());
+
+  Future<void> _crear() async {
+    final creado = await Navigator.push<bool>(context,
+        MaterialPageRoute(builder: (_) => const CrearGrupoScreen()));
+    if (creado == true) _recargar();
+  }
+
+  Future<void> _abrir(GrupoCronograma g) async {
+    await Navigator.push(context,
+        MaterialPageRoute(builder: (_) => GrupoScreen(grupoInicial: g)));
+    if (mounted) _recargar();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l = context.l10n;
+    final uid = AuthService.currentUser?.uid ?? '';
+    final correo = GruposService.correoActual;
+    return Scaffold(
+      appBar: AppBar(title: Text(l.cronograma)),
+      floatingActionButton: GruposService.hayCuentaReal
+          ? FloatingActionButton.extended(
+              onPressed: _crear,
+              icon: const Icon(Icons.add),
+              label: Text(l.cronoCrearGrupo))
+          : null,
+      body: SafeArea(
+        child: !GruposService.hayCuentaReal
+            ? Center(
+                child: Padding(
+                    padding: const EdgeInsets.all(24),
+                    child: Text(l.cronoSoloCuentaReal,
+                        textAlign: TextAlign.center)))
+            : FutureBuilder<List<GrupoCronograma>>(
+                future: _futuro,
+                builder: (context, snap) {
+                  if (snap.connectionState != ConnectionState.done) {
+                    return const Center(child: CircularProgressIndicator());
+                  }
+                  if (snap.hasError) {
+                    return Center(
+                        child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                          Text(l.errorGenerico),
+                          const SizedBox(height: 8),
+                          OutlinedButton(
+                              onPressed: _recargar, child: Text(l.reintentar)),
+                        ]));
+                  }
+                  final grupos = snap.data ?? const [];
+                  if (grupos.isEmpty) {
+                    return Center(
+                        child: Padding(
+                            padding: const EdgeInsets.all(24),
+                            child: Text(l.cronoVacio,
+                                textAlign: TextAlign.center)));
+                  }
+                  return RefreshIndicator(
+                    onRefresh: () async => _recargar(),
+                    child: ListView.separated(
+                      padding: rellenoFormulario(context)
+                          .copyWith(bottom: 96),
+                      itemCount: grupos.length,
+                      separatorBuilder: (_, __) => const SizedBox(height: 8),
+                      itemBuilder: (context, i) {
+                        final g = grupos[i];
+                        return Card(
+                          child: ListTile(
+                            leading: const Icon(Icons.groups),
+                            title: Text(g.nombre),
+                            subtitle: Text(rolEnGrupo(g, l, uid, correo)),
+                            trailing: const Icon(Icons.chevron_right),
+                            onTap: () => _abrir(g),
+                          ),
+                        );
+                      },
+                    ),
+                  );
+                },
+              ),
+      ),
+    );
+  }
+}
+
+class CrearGrupoScreen extends StatefulWidget {
+  const CrearGrupoScreen({super.key});
+
+  @override
+  State<CrearGrupoScreen> createState() => _CrearGrupoScreenState();
+}
+
+class _CrearGrupoScreenState extends State<CrearGrupoScreen> {
+  final _nombre = TextEditingController();
+  String _plantilla = 'banda';
+  bool _creando = false;
+
+  @override
+  void dispose() {
+    _nombre.dispose();
+    super.dispose();
+  }
+
+  Future<void> _crear() async {
+    final l = context.l10n;
+    if (_nombre.text.trim().isEmpty) return;
+    setState(() => _creando = true);
+    try {
+      await GruposService.crearGrupo(
+          nombre: _nombre.text, columnas: plantillaColumnas(_plantilla, l));
+      if (mounted) Navigator.pop(context, true);
+    } catch (e) {
+      if (mounted) _falloCrono(context, e);
+      if (mounted) setState(() => _creando = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l = context.l10n;
+    final plantillas = {
+      'banda': l.cronoPlantillaBanda,
+      'iglesia': l.cronoPlantillaIglesia,
+      'equipo': l.cronoPlantillaEquipo,
+      'blanco': l.cronoPlantillaBlanco,
+    };
+    return Scaffold(
+      appBar: AppBar(title: Text(l.cronoCrearGrupo)),
+      body: SafeArea(
+        child: ListView(
+          padding: rellenoFormulario(context),
+          children: [
+            TextField(
+              controller: _nombre,
+              maxLength: 80,
+              textCapitalization: TextCapitalization.sentences,
+              decoration: InputDecoration(labelText: l.cronoNombreGrupo),
+            ),
+            const SizedBox(height: 16),
+            Text(l.cronoPlantilla),
+            const SizedBox(height: 8),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                for (final e in plantillas.entries)
+                  ChoiceChip(
+                    label: Text(e.value),
+                    selected: _plantilla == e.key,
+                    onSelected: (_) => setState(() => _plantilla = e.key),
+                  ),
+              ],
+            ),
+            const SizedBox(height: 8),
+            Text(l.cronoPlantillaAyuda,
+                style: Theme.of(context).textTheme.bodySmall),
+            const SizedBox(height: 24),
+            FilledButton(
+              onPressed: _creando ? null : _crear,
+              child: Text(l.cronoCrearGrupo),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Un grupo: el mes (todos), los integrantes y los ajustes (solo quien edita).
+class GrupoScreen extends StatefulWidget {
+  final GrupoCronograma grupoInicial;
+  const GrupoScreen({super.key, required this.grupoInicial});
+
+  @override
+  State<GrupoScreen> createState() => _GrupoScreenState();
+}
+
+class _GrupoScreenState extends State<GrupoScreen> {
+  late GrupoCronograma _grupo = widget.grupoInicial;
+  List<IntegranteGrupo> _integrantes = const [];
+  String? _miIntegrante;
+  bool _cargando = true;
+  Object? _error;
+
+  String get _uid => AuthService.currentUser?.uid ?? '';
+  bool get _puedeEditar =>
+      _grupo.puedeEditar(_uid, GruposService.correoActual);
+
+  @override
+  void initState() {
+    super.initState();
+    _cargar();
+  }
+
+  Future<void> _cargar() async {
+    try {
+      final g = await GruposService.cargarGrupo(widget.grupoInicial.id);
+      if (g != null) _grupo = g;
+      final ints = await GruposService.cargarIntegrantes(_grupo.id,
+          conCorreos: _puedeEditar);
+      final yo = await GruposService.miIntegrante(_grupo.id);
+      if (!mounted) return;
+      setState(() {
+        _integrantes = ints;
+        _miIntegrante = yo;
+        _cargando = false;
+        _error = null;
+      });
+    } catch (e) {
+      debugPrint('Cronograma: $e');
+      if (mounted) {
+        setState(() {
+          _cargando = false;
+          _error = e;
+        });
+      }
+    }
+  }
+
+  Future<void> _salir() async {
+    final l = context.l10n;
+    if (!await _confirmarCrono(context, l.cronoConfirmarSalir,
+        boton: l.cronoSalirGrupo)) {
+      return;
+    }
+    try {
+      await GruposService.salirDelGrupo(_grupo.id);
+      if (mounted) Navigator.pop(context);
+    } catch (e) {
+      if (mounted) _falloCrono(context, e);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l = context.l10n;
+    if (_cargando) {
+      return Scaffold(
+          appBar: AppBar(title: Text(_grupo.nombre)),
+          body: const Center(child: CircularProgressIndicator()));
+    }
+    if (_error != null) {
+      return Scaffold(
+        appBar: AppBar(title: Text(_grupo.nombre)),
+        body: Center(
+            child: Column(mainAxisSize: MainAxisSize.min, children: [
+          Text(l.errorGenerico),
+          const SizedBox(height: 8),
+          OutlinedButton(
+              onPressed: () {
+                setState(() {
+                  _cargando = true;
+                  _error = null;
+                });
+                _cargar();
+              },
+              child: Text(l.reintentar)),
+        ])),
+      );
+    }
+    final editor = _puedeEditar;
+    final pestanas = <Tab>[
+      Tab(text: l.cronoTabMes),
+      if (editor) Tab(text: l.cronoTabIntegrantes),
+      if (editor) Tab(text: l.cronoTabAjustes),
+    ];
+    return DefaultTabController(
+      length: pestanas.length,
+      child: Scaffold(
+        appBar: AppBar(
+          title: Text(_grupo.nombre),
+          actions: [
+            if (!editor)
+              IconButton(
+                  tooltip: l.cronoSalirGrupo,
+                  icon: const Icon(Icons.logout),
+                  onPressed: _salir),
+          ],
+          bottom: pestanas.length > 1 ? TabBar(tabs: pestanas) : null,
+        ),
+        body: TabBarView(
+          children: [
+            _MesCronograma(
+              grupo: _grupo,
+              integrantes: _integrantes,
+              miIntegrante: _miIntegrante,
+              puedeEditar: editor,
+            ),
+            if (editor)
+              _IntegrantesTab(
+                grupo: _grupo,
+                integrantes: _integrantes,
+                alCambiar: _cargar,
+              ),
+            if (editor)
+              _AjustesTab(
+                grupo: _grupo,
+                integrantes: _integrantes,
+                esDueno: _grupo.esDueno(_uid),
+                alCambiar: _cargar,
+                alEliminar: () {
+                  if (mounted) Navigator.pop(context);
+                },
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _MesCronograma extends StatefulWidget {
+  final GrupoCronograma grupo;
+  final List<IntegranteGrupo> integrantes;
+  final String? miIntegrante;
+  final bool puedeEditar;
+  const _MesCronograma({
+    required this.grupo,
+    required this.integrantes,
+    required this.miIntegrante,
+    required this.puedeEditar,
+  });
+
+  @override
+  State<_MesCronograma> createState() => _MesCronogramaState();
+}
+
+class _MesCronogramaState extends State<_MesCronograma> {
+  late DateTime _mes = DateTime(DateTime.now().year, DateTime.now().month, 1);
+  late Stream<List<ReunionCronograma>> _stream = _abrirStream();
+  bool _soloMio = false;
+
+  Stream<List<ReunionCronograma>> _abrirStream() =>
+      GruposService.streamReunionesDelMes(
+          widget.grupo.id, _mes.year, _mes.month);
+
+  void _cambiarMes(int delta) {
+    setState(() {
+      _mes = DateTime(_mes.year, _mes.month + delta, 1);
+      _stream = _abrirStream();
+    });
+  }
+
+  Future<void> _editar(ReunionCronograma? r) async {
+    await Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => ReunionEditorScreen(
+          grupo: widget.grupo,
+          integrantes: widget.integrantes,
+          reunion: r,
+          fechaInicial: r != null
+              ? (fechaDesdeIso(r.fecha) ?? _mes)
+              : DateTime(_mes.year, _mes.month, DateTime.now().day.clamp(1, 28)),
+        ),
+      ),
+    );
+  }
+
+  List<Widget> _filas(BuildContext context, ReunionCronograma r) {
+    final g = widget.grupo;
+    final colPersona = columnaDePersona(g.columnas);
+    final nombres = {for (final i in widget.integrantes) i.id: i.nombre};
+    final ver = [
+      for (final c in g.columnas)
+        if (c.visible || widget.puedeEditar) c
+    ];
+    return [
+      for (final f in r.filas)
+        Padding(
+          padding: const EdgeInsets.symmetric(vertical: 3),
+          child: Wrap(
+            crossAxisAlignment: WrapCrossAlignment.center,
+            spacing: 6,
+            runSpacing: 4,
+            children: [
+              if (colPersona != null)
+                Text(
+                  nombres[f.valores[colPersona]] ?? '—',
+                  style: TextStyle(
+                    fontWeight: f.valores[colPersona] == widget.miIntegrante &&
+                            widget.miIntegrante != null
+                        ? FontWeight.w700
+                        : FontWeight.w500,
+                    color: f.valores[colPersona] == widget.miIntegrante &&
+                            widget.miIntegrante != null
+                        ? context.acento
+                        : null,
+                  ),
+                ),
+              for (final c in ver)
+                if (c.tipo != TipoColumna.persona &&
+                    valorComoTexto(c, f.valores[c.id]).isNotEmpty)
+                  Chip(
+                    visualDensity: VisualDensity.compact,
+                    avatar: c.tipo == TipoColumna.siNo
+                        ? const Icon(Icons.star, size: 16)
+                        : null,
+                    label: Text(c.tipo == TipoColumna.canal
+                        ? '${c.nombre} ${valorComoTexto(c, f.valores[c.id])}'
+                        : c.tipo == TipoColumna.siNo ||
+                                c.tipo == TipoColumna.lista
+                            ? valorComoTexto(c, f.valores[c.id])
+                            : '${c.nombre}: ${valorComoTexto(c, f.valores[c.id])}'),
+                  ),
+            ],
+          ),
+        ),
+    ];
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l = context.l10n;
+    final ml = MaterialLocalizations.of(context);
+    final g = widget.grupo;
+    return Scaffold(
+      floatingActionButton: widget.puedeEditar
+          ? FloatingActionButton.extended(
+              onPressed: () => _editar(null),
+              icon: const Icon(Icons.add),
+              label: Text(l.cronoAgregarFecha))
+          : null,
+      body: Column(
+        children: [
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              IconButton(
+                  tooltip: ml.previousMonthTooltip,
+                  icon: const Icon(Icons.chevron_left),
+                  onPressed: () => _cambiarMes(-1)),
+              Text(ml.formatMonthYear(_mes),
+                  style: Theme.of(context).textTheme.titleMedium),
+              IconButton(
+                  tooltip: ml.nextMonthTooltip,
+                  icon: const Icon(Icons.chevron_right),
+                  onPressed: () => _cambiarMes(1)),
+            ],
+          ),
+          if (g.aviso.trim().isNotEmpty)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(12, 0, 12, 8),
+              child: Container(
+                width: double.infinity,
+                padding: const EdgeInsets.all(10),
+                decoration: BoxDecoration(
+                  color: context.acento.withValues(alpha: 0.12),
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: Text(g.aviso.trim()),
+              ),
+            ),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 12),
+            child: Row(children: [
+              ChoiceChip(
+                  label: Text(l.cronoTodoElMes),
+                  selected: !_soloMio,
+                  onSelected: (_) => setState(() => _soloMio = false)),
+              const SizedBox(width: 8),
+              ChoiceChip(
+                  label: Text(l.cronoSoloLoMio),
+                  selected: _soloMio,
+                  onSelected: (_) => setState(() => _soloMio = true)),
+            ]),
+          ),
+          Expanded(
+            child: StreamBuilder<List<ReunionCronograma>>(
+              stream: _stream,
+              builder: (context, snap) {
+                if (snap.hasError) {
+                  return Center(child: Text(l.errorGenerico));
+                }
+                if (!snap.hasData) {
+                  return const Center(child: CircularProgressIndicator());
+                }
+                var lista = snap.data!;
+                if (_soloMio) {
+                  if (widget.miIntegrante == null) {
+                    return Center(
+                        child: Padding(
+                            padding: const EdgeInsets.all(24),
+                            child: Text(l.cronoNoSosIntegrante,
+                                textAlign: TextAlign.center)));
+                  }
+                  lista = soloLasDe(lista, g.columnas, widget.miIntegrante!);
+                }
+                if (lista.isEmpty) {
+                  return Center(
+                      child: Text(_soloMio
+                          ? l.cronoSinFechasTuyas
+                          : l.cronoSinReuniones));
+                }
+                final tipos = {for (final t in g.tipos) t.id: t.nombre};
+                return ListView.builder(
+                  padding: const EdgeInsets.fromLTRB(12, 8, 12, 96),
+                  itemCount: lista.length,
+                  itemBuilder: (context, i) {
+                    final r = lista[i];
+                    final f = fechaDesdeIso(r.fecha);
+                    final titulo = [
+                      if (f != null) ml.formatMediumDate(f) else r.fecha,
+                      tipos[r.tipoId] ?? '',
+                    ].where((s) => s.isNotEmpty).join(' · ');
+                    return Card(
+                      child: InkWell(
+                        onTap: widget.puedeEditar ? () => _editar(r) : null,
+                        child: Padding(
+                          padding: const EdgeInsets.all(12),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Row(children: [
+                                Expanded(
+                                    child: Text(titulo,
+                                        style: Theme.of(context)
+                                            .textTheme
+                                            .titleSmall)),
+                                if (widget.puedeEditar)
+                                  const Icon(Icons.edit, size: 18),
+                              ]),
+                              if (r.nota.isNotEmpty)
+                                Padding(
+                                  padding: const EdgeInsets.only(top: 2),
+                                  child: Text(r.nota,
+                                      style: Theme.of(context)
+                                          .textTheme
+                                          .bodySmall),
+                                ),
+                              const SizedBox(height: 6),
+                              ..._filas(context, r),
+                            ],
+                          ),
+                        ),
+                      ),
+                    );
+                  },
+                );
+              },
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _IntegrantesTab extends StatelessWidget {
+  final GrupoCronograma grupo;
+  final List<IntegranteGrupo> integrantes;
+  final Future<void> Function() alCambiar;
+  const _IntegrantesTab(
+      {required this.grupo,
+      required this.integrantes,
+      required this.alCambiar});
+
+  Future<void> _editar(BuildContext context, IntegranteGrupo? i) async {
+    final l = context.l10n;
+    final nombre = TextEditingController(text: i?.nombre ?? '');
+    final correo = TextEditingController(text: i?.correo ?? '');
+    String? error;
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (c) => StatefulBuilder(
+        builder: (c, setD) => AlertDialog(
+          title: Text(i == null
+              ? l.cronoAgregarIntegrante
+              : l.cronoEditarIntegrante),
+          content: Column(mainAxisSize: MainAxisSize.min, children: [
+            TextField(
+              controller: nombre,
+              autofocus: true,
+              maxLength: 80,
+              textCapitalization: TextCapitalization.words,
+              decoration: InputDecoration(labelText: l.cronoNombre),
+            ),
+            TextField(
+              controller: correo,
+              keyboardType: TextInputType.emailAddress,
+              decoration: InputDecoration(
+                  labelText: l.cronoCorreo, errorText: error),
+            ),
+          ]),
+          actions: [
+            TextButton(
+                onPressed: () => Navigator.pop(c, false),
+                child: Text(l.cancelar)),
+            FilledButton(
+              onPressed: () {
+                final texto = correo.text.trim();
+                final norm = texto.isEmpty ? null : normalizarCorreo(texto);
+                if (nombre.text.trim().isEmpty) return;
+                if (texto.isNotEmpty && norm == null) {
+                  setD(() => error = l.cronoCorreoInvalido);
+                  return;
+                }
+                if (norm != null &&
+                    integrantes.any((x) => x.id != i?.id && x.correo == norm)) {
+                  setD(() => error = l.cronoCorreoRepetido);
+                  return;
+                }
+                Navigator.pop(c, true);
+              },
+              child: Text(l.guardar),
+            ),
+          ],
+        ),
+      ),
+    );
+    final n = nombre.text;
+    final co = correo.text;
+    nombre.dispose();
+    correo.dispose();
+    if (ok != true) return;
+    try {
+      await GruposService.guardarIntegrante(grupo.id,
+          id: i?.id,
+          nombre: n,
+          correo: co,
+          correoAnterior: i?.correo,
+          nombreGrupo: grupo.nombre,
+          orden: i?.orden);
+      await alCambiar();
+    } catch (e) {
+      if (context.mounted) _falloCrono(context, e);
+    }
+  }
+
+  Future<void> _quitar(BuildContext context, IntegranteGrupo i) async {
+    final l = context.l10n;
+    if (!await _confirmarCrono(context, l.cronoConfirmarQuitar(i.nombre),
+        boton: l.quitar)) {
+      return;
+    }
+    try {
+      await GruposService.eliminarIntegrante(grupo.id, i);
+      await alCambiar();
+    } catch (e) {
+      if (context.mounted) _falloCrono(context, e);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l = context.l10n;
+    return Scaffold(
+      floatingActionButton: FloatingActionButton.extended(
+          onPressed: () => _editar(context, null),
+          icon: const Icon(Icons.person_add),
+          label: Text(l.cronoAgregarIntegrante)),
+      body: ListView(
+        padding: const EdgeInsets.fromLTRB(12, 12, 12, 96),
+        children: [
+          Text(l.cronoIntegrantesAyuda,
+              style: Theme.of(context).textTheme.bodySmall),
+          const SizedBox(height: 8),
+          for (final i in integrantes)
+            Card(
+              child: ListTile(
+                leading: const Icon(Icons.person),
+                title: Text(i.nombre),
+                subtitle: Text(i.correo.isEmpty ? l.cronoSinCorreo : i.correo),
+                onTap: () => _editar(context, i),
+                trailing: IconButton(
+                    tooltip: l.quitar,
+                    icon: const Icon(Icons.delete_outline),
+                    onPressed: () => _quitar(context, i)),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+class _AjustesTab extends StatelessWidget {
+  final GrupoCronograma grupo;
+  final List<IntegranteGrupo> integrantes;
+  final bool esDueno;
+  final Future<void> Function() alCambiar;
+  final VoidCallback alEliminar;
+  const _AjustesTab({
+    required this.grupo,
+    required this.integrantes,
+    required this.esDueno,
+    required this.alCambiar,
+    required this.alEliminar,
+  });
+
+  Future<void> _guardar(BuildContext context, Map<String, dynamic> c) async {
+    try {
+      await GruposService.actualizar(grupo.id, c);
+      await alCambiar();
+    } catch (e) {
+      if (context.mounted) _falloCrono(context, e);
+    }
+  }
+
+  Future<void> _nombre(BuildContext context) async {
+    final t = await _pedirTextoCrono(context, context.l10n.cronoNombreGrupo,
+        inicial: grupo.nombre);
+    if (t == null || t.trim().isEmpty || !context.mounted) return;
+    await _guardar(context, {'nombre': t.trim()});
+  }
+
+  Future<void> _aviso(BuildContext context) async {
+    final t = await _pedirTextoCrono(context, context.l10n.cronoAviso,
+        inicial: grupo.aviso, varias: true, ayuda: context.l10n.cronoAvisoAyuda);
+    if (t == null || !context.mounted) return;
+    await _guardar(context, {'aviso': t.trim()});
+  }
+
+  Future<void> _tipos(BuildContext context) async {
+    final l = context.l10n;
+    final tipos = [...grupo.tipos];
+    final nuevo = TextEditingController();
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (c) => StatefulBuilder(
+        builder: (c, setD) => AlertDialog(
+          title: Text(l.cronoTiposReunion),
+          content: SizedBox(
+            width: 360,
+            child: Column(mainAxisSize: MainAxisSize.min, children: [
+              Text(l.cronoTiposAyuda,
+                  style: Theme.of(c).textTheme.bodySmall),
+              const SizedBox(height: 8),
+              for (final t in tipos)
+                ListTile(
+                  dense: true,
+                  title: Text(t.nombre),
+                  trailing: IconButton(
+                      icon: const Icon(Icons.close),
+                      onPressed: () => setD(() => tipos.remove(t))),
+                ),
+              Row(children: [
+                Expanded(
+                    child: TextField(
+                        controller: nuevo,
+                        decoration:
+                            InputDecoration(labelText: l.cronoNombre))),
+                IconButton(
+                    icon: const Icon(Icons.add),
+                    onPressed: () {
+                      final n = nuevo.text.trim();
+                      if (n.isEmpty || tipos.length >= 20) return;
+                      setD(() {
+                        tipos.add(TipoReunionGrupo(id: _idCorto(), nombre: n));
+                        nuevo.clear();
+                      });
+                    }),
+              ]),
+            ]),
+          ),
+          actions: [
+            TextButton(
+                onPressed: () => Navigator.pop(c, false),
+                child: Text(l.cancelar)),
+            FilledButton(
+                onPressed: () => Navigator.pop(c, true),
+                child: Text(l.guardar)),
+          ],
+        ),
+      ),
+    );
+    nuevo.dispose();
+    if (ok != true || !context.mounted) return;
+    await _guardar(context, {
+      'tiposReunion': [for (final t in tipos) t.aMapa()]
+    });
+  }
+
+  Future<void> _editores(BuildContext context) async {
+    final l = context.l10n;
+    final elegidos = {...grupo.editores};
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (c) => StatefulBuilder(
+        builder: (c, setD) => AlertDialog(
+          title: Text(l.cronoEditores),
+          content: SizedBox(
+            width: 360,
+            child: ListView(shrinkWrap: true, children: [
+              Text(l.cronoEditoresAyuda,
+                  style: Theme.of(c).textTheme.bodySmall),
+              for (final i in integrantes.where((x) => x.correo.isNotEmpty))
+                CheckboxListTile(
+                  dense: true,
+                  title: Text(i.nombre),
+                  subtitle: Text(i.correo),
+                  value: elegidos.contains(i.correo),
+                  onChanged: (v) => setD(() {
+                    if (v == true) {
+                      elegidos.add(i.correo);
+                    } else {
+                      elegidos.remove(i.correo);
+                    }
+                  }),
+                ),
+            ]),
+          ),
+          actions: [
+            TextButton(
+                onPressed: () => Navigator.pop(c, false),
+                child: Text(l.cancelar)),
+            FilledButton(
+                onPressed: () => Navigator.pop(c, true),
+                child: Text(l.guardar)),
+          ],
+        ),
+      ),
+    );
+    if (ok != true || !context.mounted) return;
+    await _guardar(context, {'editores': elegidos.toList()});
+  }
+
+  Future<void> _eliminar(BuildContext context) async {
+    final l = context.l10n;
+    if (!await _confirmarCrono(context, l.cronoConfirmarEliminarGrupo)) return;
+    try {
+      await GruposService.eliminarGrupo(grupo.id);
+      alEliminar();
+    } catch (e) {
+      if (context.mounted) _falloCrono(context, e);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l = context.l10n;
+    return ListView(
+      padding: rellenoFormulario(context),
+      children: [
+        ListTile(
+          leading: const Icon(Icons.edit),
+          title: Text(l.cronoNombreGrupo),
+          subtitle: Text(grupo.nombre),
+          onTap: () => _nombre(context),
+        ),
+        ListTile(
+          leading: const Icon(Icons.view_column),
+          title: Text(l.cronoColumnas),
+          subtitle: Text(grupo.columnas.map((c) => c.nombre).join(', ')),
+          onTap: () async {
+            final cambio = await Navigator.push<bool>(
+                context,
+                MaterialPageRoute(
+                    builder: (_) => ColumnasEditorScreen(grupo: grupo)));
+            if (cambio == true) await alCambiar();
+          },
+        ),
+        ListTile(
+          leading: const Icon(Icons.event),
+          title: Text(l.cronoTiposReunion),
+          subtitle: Text(grupo.tipos.isEmpty
+              ? l.cronoSinTipos
+              : grupo.tipos.map((t) => t.nombre).join(', ')),
+          onTap: () => _tipos(context),
+        ),
+        ListTile(
+          leading: const Icon(Icons.campaign),
+          title: Text(l.cronoAviso),
+          subtitle: Text(grupo.aviso.trim().isEmpty ? '—' : grupo.aviso.trim(),
+              maxLines: 2, overflow: TextOverflow.ellipsis),
+          onTap: () => _aviso(context),
+        ),
+        if (esDueno)
+          ListTile(
+            leading: const Icon(Icons.admin_panel_settings),
+            title: Text(l.cronoEditores),
+            subtitle: Text(grupo.editores.isEmpty
+                ? l.cronoSoloLider
+                : '${grupo.editores.length}'),
+            onTap: () => _editores(context),
+          ),
+        if (esDueno) ...[
+          const Divider(),
+          ListTile(
+            leading: Icon(Icons.delete_forever,
+                color: Theme.of(context).colorScheme.error),
+            title: Text(l.cronoEliminarGrupo,
+                style: TextStyle(color: Theme.of(context).colorScheme.error)),
+            onTap: () => _eliminar(context),
+          ),
+        ],
+      ],
+    );
+  }
+}
+
+/// El editor de las columnas de un grupo: agregar, renombrar, cambiar el tipo,
+/// elegir quién las ve, ordenar y borrar.
+class ColumnasEditorScreen extends StatefulWidget {
+  final GrupoCronograma grupo;
+  const ColumnasEditorScreen({super.key, required this.grupo});
+
+  @override
+  State<ColumnasEditorScreen> createState() => _ColumnasEditorScreenState();
+}
+
+class _ColumnasEditorScreenState extends State<ColumnasEditorScreen> {
+  late final List<ColumnaCronograma> _cols = [...widget.grupo.columnas];
+  bool _guardando = false;
+
+  Future<void> _editar(int? indice) async {
+    final l = context.l10n;
+    final existente = indice == null ? null : _cols[indice];
+    final nombre = TextEditingController(text: existente?.nombre ?? '');
+    final opciones =
+        TextEditingController(text: existente?.opciones.join(', ') ?? '');
+    var tipo = existente?.tipo ?? TipoColumna.texto;
+    var visible = existente?.visible ?? true;
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (c) => StatefulBuilder(
+        builder: (c, setD) => AlertDialog(
+          title: Text(existente == null
+              ? l.cronoAgregarColumna
+              : l.cronoEditarColumna),
+          content: SingleChildScrollView(
+            child: Column(mainAxisSize: MainAxisSize.min, children: [
+              TextField(
+                controller: nombre,
+                autofocus: true,
+                maxLength: 40,
+                decoration: InputDecoration(labelText: l.cronoNombre),
+              ),
+              DropdownButtonFormField<TipoColumna>(
+                initialValue: tipo,
+                decoration: InputDecoration(labelText: l.cronoTipoColumna),
+                items: [
+                  for (final t in TipoColumna.values)
+                    DropdownMenuItem(
+                        value: t, child: Text(_nombreTipoColumna(l, t))),
+                ],
+                onChanged: (v) => setD(() => tipo = v ?? tipo),
+              ),
+              if (tipo == TipoColumna.lista)
+                TextField(
+                  controller: opciones,
+                  decoration: InputDecoration(labelText: l.cronoOpciones),
+                ),
+              SwitchListTile(
+                contentPadding: EdgeInsets.zero,
+                title: Text(l.cronoVisibleTodos),
+                value: visible,
+                onChanged: (v) => setD(() => visible = v),
+              ),
+            ]),
+          ),
+          actions: [
+            TextButton(
+                onPressed: () => Navigator.pop(c, false),
+                child: Text(l.cancelar)),
+            FilledButton(
+                onPressed: () {
+                  if (nombre.text.trim().isEmpty) return;
+                  Navigator.pop(c, true);
+                },
+                child: Text(l.guardar)),
+          ],
+        ),
+      ),
+    );
+    final n = nombre.text.trim();
+    final ops = [
+      for (final o in opciones.text.split(','))
+        if (o.trim().isNotEmpty) o.trim()
+    ];
+    nombre.dispose();
+    opciones.dispose();
+    if (ok != true) return;
+    setState(() {
+      final nueva = existente == null
+          ? ColumnaCronograma.nueva(n, tipo, visible: visible, opciones: ops)
+          : existente.copiar(
+              nombre: n, tipo: tipo, visible: visible, opciones: ops);
+      if (indice == null) {
+        _cols.add(nueva);
+      } else {
+        _cols[indice] = nueva;
+      }
+    });
+  }
+
+  Future<void> _guardar() async {
+    final l = context.l10n;
+    if (columnaDePersona(_cols) == null) {
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(l.cronoColumnaPersonaFalta)));
+      return;
+    }
+    setState(() => _guardando = true);
+    try {
+      await GruposService.actualizar(widget.grupo.id,
+          {'columnas': [for (final c in _cols) c.aMapa()]});
+      if (mounted) Navigator.pop(context, true);
+    } catch (e) {
+      if (mounted) _falloCrono(context, e);
+      if (mounted) setState(() => _guardando = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l = context.l10n;
+    return Scaffold(
+      appBar: AppBar(
+        title: Text(l.cronoColumnas),
+        actions: [
+          TextButton(
+              onPressed: _guardando ? null : _guardar,
+              child: Text(l.guardar)),
+        ],
+      ),
+      floatingActionButton: FloatingActionButton.extended(
+          onPressed: _cols.length >= 30 ? null : () => _editar(null),
+          icon: const Icon(Icons.add),
+          label: Text(l.cronoAgregarColumna)),
+      body: ReorderableListView.builder(
+        padding: const EdgeInsets.fromLTRB(8, 8, 8, 96),
+        itemCount: _cols.length,
+        onReorder: (a, b) => setState(() {
+          if (b > a) b -= 1;
+          _cols.insert(b, _cols.removeAt(a));
+        }),
+        itemBuilder: (context, i) {
+          final c = _cols[i];
+          return Card(
+            key: ValueKey(c.id),
+            child: ListTile(
+              title: Text(c.nombre),
+              subtitle: Text(
+                  '${_nombreTipoColumna(l, c.tipo)}${c.visible ? '' : ' · ${l.cronoSoloLider}'}'),
+              onTap: () => _editar(i),
+              trailing: Row(mainAxisSize: MainAxisSize.min, children: [
+                IconButton(
+                    tooltip: l.eliminar,
+                    icon: const Icon(Icons.delete_outline),
+                    onPressed: () => setState(() => _cols.removeAt(i))),
+                ReorderableDragStartListener(
+                    index: i, child: const Icon(Icons.drag_handle)),
+              ]),
+            ),
+          );
+        },
+      ),
+    );
+  }
+}
+
+/// Armar o editar una fecha: día, tipo, nota y una fila por persona, con los
+/// campos que pidan las columnas del grupo.
+class ReunionEditorScreen extends StatefulWidget {
+  final GrupoCronograma grupo;
+  final List<IntegranteGrupo> integrantes;
+  final ReunionCronograma? reunion;
+  final DateTime fechaInicial;
+  const ReunionEditorScreen({
+    super.key,
+    required this.grupo,
+    required this.integrantes,
+    required this.reunion,
+    required this.fechaInicial,
+  });
+
+  @override
+  State<ReunionEditorScreen> createState() => _ReunionEditorScreenState();
+}
+
+class _ReunionEditorScreenState extends State<ReunionEditorScreen> {
+  late DateTime _fecha = widget.fechaInicial;
+  late String _tipoId = widget.reunion?.tipoId ?? '';
+  late final TextEditingController _nota =
+      TextEditingController(text: widget.reunion?.nota ?? '');
+  final List<FilaCronograma> _filas = [];
+  final Map<String, TextEditingController> _ctrl = {};
+  bool _guardando = false;
+
+  @override
+  void initState() {
+    super.initState();
+    final r = widget.reunion;
+    if (r != null) {
+      for (final f in r.filas) {
+        _filas.add(FilaCronograma(id: f.id, valores: {...f.valores}));
+      }
+      _cargarPrivados(r);
+    }
+  }
+
+  Future<void> _cargarPrivados(ReunionCronograma r) async {
+    final privados = await GruposService.cargarPrivados(widget.grupo.id, r.id);
+    if (!mounted || privados.isEmpty) return;
+    setState(() {
+      for (final f in _filas) {
+        final p = privados[f.id];
+        if (p != null) f.valores.addAll(p);
+      }
+    });
+  }
+
+  @override
+  void dispose() {
+    _nota.dispose();
+    for (final c in _ctrl.values) {
+      c.dispose();
+    }
+    super.dispose();
+  }
+
+  TextEditingController _controlador(String filaId, String colId, String ini) =>
+      _ctrl.putIfAbsent('$filaId|$colId', () => TextEditingController(text: ini));
+
+  Future<void> _elegirFecha() async {
+    final f = await showDatePicker(
+      context: context,
+      initialDate: _fecha,
+      firstDate: DateTime(2020),
+      lastDate: DateTime(2100),
+    );
+    if (f != null) setState(() => _fecha = f);
+  }
+
+  Future<void> _guardar() async {
+    setState(() => _guardando = true);
+    try {
+      await GruposService.guardarReunion(
+        widget.grupo.id,
+        id: widget.reunion?.id,
+        fecha: fechaIso(_fecha),
+        tipoId: _tipoId,
+        nota: _nota.text,
+        filas: _filas,
+        columnas: widget.grupo.columnas,
+      );
+      if (mounted) Navigator.pop(context, true);
+    } catch (e) {
+      if (mounted) _falloCrono(context, e);
+      if (mounted) setState(() => _guardando = false);
+    }
+  }
+
+  Future<void> _eliminar() async {
+    final l = context.l10n;
+    if (!await _confirmarCrono(context, l.cronoConfirmarEliminarFecha)) return;
+    try {
+      await GruposService.eliminarReunion(
+          widget.grupo.id, widget.reunion!.id);
+      if (mounted) Navigator.pop(context, true);
+    } catch (e) {
+      if (mounted) _falloCrono(context, e);
+    }
+  }
+
+  Widget _campo(FilaCronograma f, ColumnaCronograma c) {
+    final l = context.l10n;
+    final v = f.valores[c.id];
+    switch (c.tipo) {
+      case TipoColumna.persona:
+        final ids = widget.integrantes.map((i) => i.id).toSet();
+        return DropdownButtonFormField<String>(
+          initialValue: ids.contains(v) ? v as String : null,
+          isExpanded: true,
+          decoration: InputDecoration(labelText: c.nombre),
+          items: [
+            for (final i in widget.integrantes)
+              DropdownMenuItem(value: i.id, child: Text(i.nombre)),
+          ],
+          onChanged: (x) => setState(() => f.valores[c.id] = x ?? ''),
+        );
+      case TipoColumna.canal:
+        return TextField(
+          controller: _controlador(f.id, c.id, formatearCanales(v)),
+          decoration:
+              InputDecoration(labelText: c.nombre, helperText: l.cronoCanalesAyuda),
+          onChanged: (t) => setState(() => f.valores[c.id] = parsearCanales(t)),
+        );
+      case TipoColumna.siNo:
+        return SwitchListTile(
+          dense: true,
+          contentPadding: EdgeInsets.zero,
+          title: Text(c.nombre),
+          value: v == true,
+          onChanged: (x) => setState(() => f.valores[c.id] = x),
+        );
+      case TipoColumna.numero:
+        return TextField(
+          controller: _controlador(f.id, c.id, v == null ? '' : '$v'),
+          keyboardType: TextInputType.number,
+          decoration: InputDecoration(labelText: c.nombre),
+          onChanged: (t) => f.valores[c.id] = num.tryParse(t.trim()),
+        );
+      case TipoColumna.hora:
+        return ListTile(
+          dense: true,
+          contentPadding: EdgeInsets.zero,
+          title: Text(c.nombre),
+          subtitle: Text((v as String?)?.isNotEmpty == true ? v as String : '—'),
+          trailing: const Icon(Icons.schedule),
+          onTap: () async {
+            final h = await showTimePicker(
+                context: context, initialTime: TimeOfDay.now());
+            if (h == null) return;
+            setState(() => f.valores[c.id] =
+                '${h.hour.toString().padLeft(2, '0')}:${h.minute.toString().padLeft(2, '0')}');
+          },
+        );
+      case TipoColumna.lista:
+        final opciones = c.opciones;
+        return DropdownButtonFormField<String>(
+          initialValue: opciones.contains(v) ? v as String : null,
+          isExpanded: true,
+          decoration: InputDecoration(labelText: c.nombre),
+          items: [
+            for (final o in opciones) DropdownMenuItem(value: o, child: Text(o)),
+          ],
+          onChanged: (x) => setState(() => f.valores[c.id] = x ?? ''),
+        );
+      case TipoColumna.texto:
+        return TextField(
+          controller: _controlador(f.id, c.id, (v as String?) ?? ''),
+          maxLength: 200,
+          decoration: InputDecoration(labelText: c.nombre),
+          onChanged: (t) => f.valores[c.id] = t,
+        );
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l = context.l10n;
+    final ml = MaterialLocalizations.of(context);
+    final g = widget.grupo;
+    final nombres = {for (final i in widget.integrantes) i.id: i.nombre};
+    final avisos = avisosDeFilas(g.columnas, _filas, nombres);
+    return Scaffold(
+      appBar: AppBar(
+        title: Text(widget.reunion == null
+            ? l.cronoAgregarFecha
+            : l.cronoEditarFecha),
+        actions: [
+          if (widget.reunion != null)
+            IconButton(
+                tooltip: l.eliminar,
+                icon: const Icon(Icons.delete_outline),
+                onPressed: _eliminar),
+          TextButton(
+              onPressed: _guardando ? null : _guardar, child: Text(l.guardar)),
+        ],
+      ),
+      body: SafeArea(
+        child: ListView(
+          padding: rellenoFormulario(context),
+          children: [
+            ListTile(
+              contentPadding: EdgeInsets.zero,
+              leading: const Icon(Icons.calendar_today),
+              title: Text(l.cronoFecha),
+              subtitle: Text(ml.formatFullDate(_fecha)),
+              onTap: _elegirFecha,
+            ),
+            if (g.tipos.isNotEmpty)
+              DropdownButtonFormField<String>(
+                initialValue:
+                    g.tipos.any((t) => t.id == _tipoId) ? _tipoId : null,
+                decoration: InputDecoration(labelText: l.cronoTipoReunion),
+                items: [
+                  for (final t in g.tipos)
+                    DropdownMenuItem(value: t.id, child: Text(t.nombre)),
+                ],
+                onChanged: (x) => setState(() => _tipoId = x ?? ''),
+              ),
+            TextField(
+              controller: _nota,
+              maxLength: 300,
+              decoration: InputDecoration(labelText: l.cronoNota),
+            ),
+            if (avisos.isNotEmpty)
+              Card(
+                color: Theme.of(context).colorScheme.errorContainer,
+                child: Padding(
+                  padding: const EdgeInsets.all(12),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      for (final a in avisos)
+                        Row(children: [
+                          const Icon(Icons.warning_amber, size: 18),
+                          const SizedBox(width: 6),
+                          Expanded(child: Text(_textoAviso(l, a))),
+                        ]),
+                    ],
+                  ),
+                ),
+              ),
+            const SizedBox(height: 8),
+            for (final f in _filas)
+              Card(
+                key: ValueKey(f.id),
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(12, 4, 4, 12),
+                  child: Column(children: [
+                    Align(
+                      alignment: Alignment.centerRight,
+                      child: IconButton(
+                          tooltip: l.quitar,
+                          icon: const Icon(Icons.close),
+                          onPressed: () => setState(() => _filas.remove(f))),
+                    ),
+                    for (final c in g.columnas)
+                      Padding(
+                        padding: const EdgeInsets.only(right: 8, bottom: 4),
+                        child: _campo(f, c),
+                      ),
+                  ]),
+                ),
+              ),
+            OutlinedButton.icon(
+              icon: const Icon(Icons.person_add_alt),
+              label: Text(l.cronoAgregarFila),
+              onPressed:
+                  _filas.length >= 80 ? null : () => setState(() => _filas.add(FilaCronograma())),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
 }

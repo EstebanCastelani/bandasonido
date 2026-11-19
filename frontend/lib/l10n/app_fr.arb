@@ -641,5 +641,106 @@
   },
   "planProLanzamiento": "Gratuit pendant le lancement : tout est ouvert à tous, sans les limites ci-dessous. Plus tard, ces limites s’appliqueront à la version gratuite.",
   "politicaDePrivacidad": "Politique de confidentialité",
-  "noSePudoAbrirElEnlace": "Impossible d’ouvrir le lien"
+  "noSePudoAbrirElEnlace": "Impossible d’ouvrir le lien",
+  "cronograma": "Planning",
+  "cronoCrearGrupo": "Créer un groupe",
+  "cronoNombreGrupo": "Nom du groupe",
+  "cronoPlantilla": "Partir d’un modèle",
+  "cronoPlantillaAyuda": "Le modèle ne définit que les colonnes de départ : vous pourrez toutes les modifier ensuite.",
+  "cronoPlantillaBanda": "Groupe avec console",
+  "cronoPlantillaIglesia": "Église",
+  "cronoPlantillaEquipo": "Équipe simple",
+  "cronoPlantillaBlanco": "Vide",
+  "cronoVacio": "Vous n’êtes dans aucun groupe pour l’instant. Créez-en un ou demandez au responsable de vous ajouter avec votre e-mail.",
+  "cronoSoloCuentaReal": "Pour utiliser le planning, connectez-vous avec votre compte.",
+  "cronoRolDueno": "Responsable",
+  "cronoRolEditor": "Éditeur",
+  "cronoRolMiembro": "Membre",
+  "cronoTabMes": "Mois",
+  "cronoTabIntegrantes": "Membres",
+  "cronoTabAjustes": "Réglages",
+  "cronoTodoElMes": "Tout le mois",
+  "cronoSoloLoMio": "Seulement le mien",
+  "cronoSinReuniones": "Aucune date ce mois-ci.",
+  "cronoSinFechasTuyas": "Vous n’avez aucune date ce mois-ci.",
+  "cronoNoSosIntegrante": "Votre e-mail n’est pas dans la liste des membres de ce groupe, donc aucune date ne vous concerne. Demandez au responsable de l’ajouter.",
+  "cronoAgregarFecha": "Ajouter une date",
+  "cronoEditarFecha": "Modifier la date",
+  "cronoConfirmarEliminarFecha": "Supprimer cette date ?",
+  "cronoFecha": "Date",
+  "cronoTipoReunion": "Type de réunion",
+  "cronoNota": "Note",
+  "cronoAgregarFila": "Ajouter une personne",
+  "cronoCanalesAyuda": "Ex. : 5 guitare, 6 talkback",
+  "cronoAvisoPersonaRepetida": "{nombre} apparaît plusieurs fois à cette date.",
+  "@cronoAvisoPersonaRepetida": {
+    "placeholders": {
+      "nombre": {
+        "type": "String"
+      }
+    }
+  },
+  "cronoAvisoCanalRepetido": "Le canal {numero} est attribué deux fois.",
+  "@cronoAvisoCanalRepetido": {
+    "placeholders": {
+      "numero": {
+        "type": "String"
+      }
+    }
+  },
+  "cronoAvisoFilaSinPersona": "Une ligne contient des données mais aucune personne.",
+  "cronoAgregarIntegrante": "Ajouter un membre",
+  "cronoEditarIntegrante": "Modifier le membre",
+  "cronoNombre": "Nom",
+  "cronoCorreo": "E-mail Google (facultatif)",
+  "cronoCorreoInvalido": "Cet e-mail n’est pas valide.",
+  "cronoCorreoRepetido": "Cet e-mail est déjà dans la liste.",
+  "cronoConfirmarQuitar": "Retirer {nombre} ? Cette personne perd l’accès au groupe.",
+  "@cronoConfirmarQuitar": {
+    "placeholders": {
+      "nombre": {
+        "type": "String"
+      }
+    }
+  },
+  "cronoIntegrantesAyuda": "Toute personne dont l’e-mail figure ici voit le planning en se connectant à l’appli avec cet e-mail Google.",
+  "cronoSinCorreo": "Sans e-mail",
+  "cronoColumnas": "Colonnes",
+  "cronoTiposReunion": "Types de réunion",
+  "cronoTiposAyuda": "Par exemple : Mercredi, Samedi, Culte, Répétition.",
+  "cronoSinTipos": "Aucun type",
+  "cronoAviso": "Avis épinglé",
+  "cronoAvisoAyuda": "Il s’affiche au-dessus du mois pour tous les membres.",
+  "cronoEditores": "Qui peut modifier",
+  "cronoEditoresAyuda": "Vous ne pouvez choisir que des membres ayant un e-mail.",
+  "cronoSoloLider": "Responsable seulement",
+  "cronoEliminarGrupo": "Supprimer le groupe",
+  "cronoConfirmarEliminarGrupo": "Supprimer le groupe et tout son planning ? Cette action est irréversible.",
+  "cronoSalirGrupo": "Quitter le groupe",
+  "cronoConfirmarSalir": "Quitter ce groupe ? Vous ne verrez plus le planning tant que le responsable ne vous aura pas rajouté.",
+  "cronoAgregarColumna": "Ajouter une colonne",
+  "cronoEditarColumna": "Modifier la colonne",
+  "cronoTipoColumna": "Type de donnée",
+  "cronoTipoPersona": "Personne",
+  "cronoTipoCanal": "Canal",
+  "cronoTipoSiNo": "Oui ou non",
+  "cronoTipoTexto": "Texte",
+  "cronoTipoNumero": "Nombre",
+  "cronoTipoHora": "Heure",
+  "cronoTipoLista": "Liste d’options",
+  "cronoOpciones": "Options (séparées par des virgules)",
+  "cronoVisibleTodos": "Visible par tous les membres",
+  "cronoColumnaPersonaFalta": "Il doit y avoir au moins une colonne de type Personne.",
+  "cronoColIntegrante": "Membre",
+  "cronoColDirige": "Dirige",
+  "cronoColCanal": "Canal",
+  "cronoColInstrumento": "Instrument",
+  "cronoColNotaPrivada": "Note privée",
+  "cronoColRol": "Rôle",
+  "cronoColTarea": "Tâche",
+  "cronoInstBateria": "Batterie",
+  "cronoInstBajo": "Basse",
+  "cronoInstTeclado": "Clavier",
+  "cronoInstGuitarra": "Guitare",
+  "cronoInstVoz": "Voix"
 }
