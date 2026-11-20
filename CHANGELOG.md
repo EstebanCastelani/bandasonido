@@ -2,6 +2,14 @@
 
 Formato: [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). La versión se escribe en `frontend/pubspec.yaml` (`version: X.Y.Z+N`) y en `kVersionApp` de `frontend/lib/main.dart` (una prueba verifica que coincidan); cada versión publicada lleva un tag `vX.Y.Z` en Git. Para volver a una versión anterior ver `OPERACION.md`.
 
+## [Sin publicar] — irá en la próxima versión (commit `7ce04df`, rama `desarrollo`)
+
+### Botones del inicio personalizables (Pro, 20-nov-2026)
+- **Mantené apretado un botón del inicio y arrastralo al menú ☰** (Mis salas, Cronograma, Mis frases, Mi repertorio, Mis secuencias, Acceso sonidista). En el menú, sección "Tus accesos", se reordenan arrastrando y se abren con un toque. Es una función **Pro**: sin Pro, mantener apretado avisa con un botón al Plan Pro.
+- **Nueva pantalla "Pantalla de inicio"** (Configuración): listas "En el inicio" y "En el menú", flechas para mover cada botón, reordenar y **"Volver todo a como venía"**. Reemplaza al interruptor viejo de mostrar frases, repertorio y secuencias en el inicio (quien lo había apagado conserva ese resultado).
+- **Se guarda en la cuenta** (`usuarios/{uid}.accesosMenu`, sin cambios en las reglas) y en el celular; al cerrar sesión se limpia lo local. Aviso la primera vez (después de la guía de bienvenida). Textos en los 5 idiomas y pruebas de pantalla (291 en total).
+- **Probado en un Redmi con Firebase real**: arrastrar al menú, reordenar dentro del menú, abrir un acceso, mover con flechas y restaurar. Sin comprobar: el aviso de primera vez y la sincronización entre dos celulares.
+
 ## [1.3.0] — publicada en la prueba cerrada (19-nov-2026)
 
 _Versión 1.3.0 (código 5). Trae el **Cronograma de grupos**, la **guía de bienvenida en tarjetas** y el borrado automático de fechas viejas. **Aprobada por Google y publicada en la prueba cerrada el 19-nov-2026 a las 18:53**; tag `v1.3.0` sobre el commit `ea54708` (el del AAB subido). Todavía no está en producción ni en la web (la web sigue en la 1.2.1). El borrado de fechas del Worker ya está activo._
