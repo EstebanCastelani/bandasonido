@@ -2,9 +2,9 @@
 
 Formato: [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). La versión se escribe en `frontend/pubspec.yaml` (`version: X.Y.Z+N`) y en `kVersionApp` de `frontend/lib/main.dart` (una prueba verifica que coincidan); cada versión publicada lleva un tag `vX.Y.Z` en Git. Para volver a una versión anterior ver `OPERACION.md`.
 
-## [1.3.0] — preparada (19-nov-2026), sin subir a Play
+## [1.3.0] — publicada en la prueba cerrada (19-nov-2026)
 
-_Versión 1.3.0 (código 5) en el código. Trae el **Cronograma de grupos**, la **guía de bienvenida en tarjetas** y el borrado automático de fechas viejas. Se publica con el tag `v1.3.0` cuando salga a la tienda; el borrado de fechas del Worker ya está activo._
+_Versión 1.3.0 (código 5). Trae el **Cronograma de grupos**, la **guía de bienvenida en tarjetas** y el borrado automático de fechas viejas. **Aprobada por Google y publicada en la prueba cerrada el 19-nov-2026 a las 18:53**; tag `v1.3.0` sobre el commit `ea54708` (el del AAB subido). Todavía no está en producción ni en la web (la web sigue en la 1.2.1). El borrado de fechas del Worker ya está activo._
 
 ### Cronograma de grupos, etapa 1 (18 al 19-nov-2026, sin publicar; irá en la 1.3)
 - **Nuevo "Cronograma" en el inicio** (con cuenta): reemplaza el PDF mensual del líder. Crear grupos desde una plantilla (banda con consola, iglesia, equipo simple, en blanco), cargar integrantes con su Gmail y armar las fechas del mes. Quien inicia sesión con un Gmail cargado ve el grupo sin hacer nada; ve **"Todo el mes"** o **"Solo lo mío"** (sus días y con quién comparte).
