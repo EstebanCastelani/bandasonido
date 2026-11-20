@@ -1453,14 +1453,6 @@ class AppLocalizationsFr extends AppLocalizations {
   String get accesosInicioTitulo => 'Écran d’accueil';
 
   @override
-  String get accesosInicioMostrar =>
-      'Afficher Mes phrases, Mon répertoire et Mes séquences sur l’écran d’accueil';
-
-  @override
-  String get accesosInicioAyuda =>
-      'Si vous le désactivez, vous les retrouvez dans le menu en haut à droite.';
-
-  @override
   String get accesosInicioSoloPro => 'Disponible avec la version Pro.';
 
   @override
@@ -2019,4 +2011,40 @@ class AppLocalizationsFr extends AppLocalizations {
   String cronoVencimientoNota(int meses) {
     return 'Les dates sont supprimées automatiquement $meses mois après le jour de la réunion.';
   }
+
+  @override
+  String get accesosPersonalizarTitulo => 'Composez votre accueil';
+
+  @override
+  String get accesosPersonalizarAviso =>
+      'Appuyez longuement sur un bouton et faites-le glisser vers l’icône ☰ pour le ranger dans le menu. Vous pourrez l’y ordonner à votre guise.';
+
+  @override
+  String get accesosProAviso => 'Personnaliser l’accueil est une fonction Pro.';
+
+  @override
+  String get accesosTusAccesos => 'Vos raccourcis';
+
+  @override
+  String get accesosEnElInicio => 'Sur l’accueil';
+
+  @override
+  String get accesosEnElMenu => 'Dans le menu ☰';
+
+  @override
+  String get accesosVolverATodo => 'Tout remettre par défaut';
+
+  @override
+  String get accesosMenuVacio =>
+      'Vous n’avez encore envoyé aucun bouton dans le menu. Appuyez longuement sur l’un d’eux sur l’accueil et faites-le glisser vers ☰.';
+
+  @override
+  String get accesosMandarAlMenu => 'Envoyer dans le menu';
+
+  @override
+  String get accesosVolverAlInicio => 'Remettre sur l’accueil';
+
+  @override
+  String get accesosOrdenAyuda =>
+      'Appuyez longuement puis faites glisser pour ordonner';
 }

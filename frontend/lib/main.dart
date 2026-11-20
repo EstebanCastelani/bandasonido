@@ -166,7 +166,7 @@ void main() async {
     debugPrint("Error inicializando Firebase: $e");
   }
 
-  await AccesosInicio.cargar();
+  await AccesosPersonales.cargar();
   await DivisionPedidos.cargar();
 
   runApp(const SoundCheckProApp());
@@ -2221,6 +2221,7 @@ class AuthService {
   }
 
   static Future<void> signOut() async {
+    await AccesosPersonales.limpiarLocal();
     await _auth.signOut();
     if (!kIsWeb) {
       await GoogleSignIn().signOut();
@@ -2276,6 +2277,20 @@ class UsuarioService {
   static Future<Map<String, dynamic>?> obtenerPerfil(String uid) async {
     final snap = await _ref(uid).get();
     return snap.data();
+  }
+
+  /// Los accesos que la persona mandó al menú ☰ (en su orden), tal como están
+  /// en su cuenta; null si nunca eligió.
+  static Stream<Object?> streamAccesosMenu(String uid) =>
+      _ref(uid).snapshots().map((snap) => snap.data()?['accesosMenu']);
+
+  /// Guarda en la cuenta qué accesos van en el menú ☰ y en qué orden. Las
+  /// reglas solo protegen esPro; si no se puede escribir (sin red, sin perfil)
+  /// queda el guardado de este dispositivo.
+  static Future<void> guardarAccesosMenu(String uid, List<String> ids) async {
+    try {
+      await _ref(uid).update({'accesosMenu': ids});
+    } catch (_) {}
   }
 
   /// Stream reactivo de si el usuario tiene la versión Pro (habilita subir
@@ -7362,41 +7377,19 @@ class IngressMenuScreen extends StatelessWidget {
                           padding: const EdgeInsets.all(16)),
                     ),
                     const SizedBox(height: 12),
-                    if (registrado) ...[
+                    if (registrado)
+                      _AccesosDeCuenta(uid: user!.uid)
+                    else
                       OutlinedButton.icon(
-                        icon: const Icon(Icons.history),
-                        label: Text(context.l10n.misSalas),
+                        icon: const Icon(Icons.tune),
+                        label: Text(context.l10n.accesoSonidista),
                         onPressed: () => Navigator.push(
                             context,
                             MaterialPageRoute(
-                                builder: (_) => const MisSalasScreen())),
+                                builder: (_) => const SonidistaPinScreen())),
                         style: OutlinedButton.styleFrom(
                             padding: const EdgeInsets.all(16)),
                       ),
-                      const SizedBox(height: 12),
-                      OutlinedButton.icon(
-                        icon: const Icon(Icons.calendar_month),
-                        label: Text(context.l10n.cronograma.toUpperCase()),
-                        onPressed: () => Navigator.push(
-                            context,
-                            MaterialPageRoute(
-                                builder: (_) => const GruposScreen())),
-                        style: OutlinedButton.styleFrom(
-                            padding: const EdgeInsets.all(16)),
-                      ),
-                      _BotonesDeCuenta(uid: user!.uid),
-                    ],
-                    const SizedBox(height: 12),
-                    OutlinedButton.icon(
-                      icon: const Icon(Icons.tune),
-                      label: Text(context.l10n.accesoSonidista),
-                      onPressed: () => Navigator.push(
-                          context,
-                          MaterialPageRoute(
-                              builder: (_) => const SonidistaPinScreen())),
-                      style: OutlinedButton.styleFrom(
-                          padding: const EdgeInsets.all(16)),
-                    ),
                   ],
                 ),
               ),
@@ -7408,33 +7401,182 @@ class IngressMenuScreen extends StatelessWidget {
   }
 }
 
-/// Dónde se ven "Mis frases", "Mi repertorio" y "Mis secuencias": en la
-/// pantalla de inicio (lo normal) o solo en el menú ⋮. Lo elige cada persona
-/// con la versión Pro (Configuración → Pantalla de inicio); quien no la tiene
-/// los ve siempre en el inicio, a propósito: ver las funciones Pro invita a
-/// pagar. Se guarda en este dispositivo.
-class AccesosInicio {
-  static const _clave = 'accesos_en_inicio';
-  static final ValueNotifier<bool> enInicio = ValueNotifier<bool>(true);
+// --- ACCESOS DEL INICIO PERSONALIZABLES (PRO) ---
 
+/// Los botones de la pantalla de inicio que una cuenta Pro puede mandar al menú
+/// ☰ y ordenar ahí. "Crear nueva sala" y "Unirme a sala" siempre están en el
+/// inicio. Este es el orden en que se ven en el inicio.
+const List<String> kAccesosDelInicio = [
+  'salas',
+  'cronograma',
+  'frases',
+  'repertorio',
+  'secuencias',
+  'sonidista',
+];
+
+/// Lo que viene guardado (de la cuenta o del dispositivo) pasado a una lista
+/// limpia: solo accesos que existen, sin repetidos y en el mismo orden.
+List<String> accesosMenuValidos(Object? crudo) {
+  if (crudo is! List) return const [];
+  final salida = <String>[];
+  for (final x in crudo) {
+    if (x is String && kAccesosDelInicio.contains(x) && !salida.contains(x)) {
+      salida.add(x);
+    }
+  }
+  return salida;
+}
+
+/// Los que quedan en el inicio: todos menos los que están en el menú.
+List<String> accesosEnInicio(List<String> menu) =>
+    [for (final id in kAccesosDelInicio) if (!menu.contains(id)) id];
+
+/// Pone [id] en la posición [destino] de [lista] (los demás se corren).
+List<String> moverAcceso(List<String> lista, String id, int destino) {
+  final de = lista.indexOf(id);
+  if (de < 0 || destino < 0 || destino >= lista.length) return lista;
+  return [...lista]
+    ..removeAt(de)
+    ..insert(destino, id);
+}
+
+/// Texto con la primera letra en mayúscula y el resto en minúscula ("MIS SALAS"
+/// -> "Mis salas"), para los accesos dentro del menú.
+String capitalizarTexto(String s) =>
+    s.isEmpty ? s : s[0].toUpperCase() + s.substring(1).toLowerCase();
+
+IconData iconoDeAcceso(String id) => switch (id) {
+      'salas' => Icons.history,
+      'cronograma' => Icons.calendar_month,
+      'frases' => Icons.chat_bubble_outline,
+      'repertorio' => Icons.library_music,
+      'secuencias' => Icons.graphic_eq,
+      _ => Icons.tune,
+    };
+
+/// El texto de un acceso: en mayúsculas para el botón del inicio, normal para
+/// el menú y los ajustes.
+String etiquetaDeAcceso(AppLocalizations l, String id, {bool boton = false}) {
+  final t = switch (id) {
+    'salas' => l.misSalas,
+    'cronograma' => l.cronograma,
+    'frases' => l.misFrases,
+    'repertorio' => l.miRepertorio,
+    'secuencias' => l.misSecuencias,
+    _ => l.accesoSonidista,
+  };
+  return boton ? t.toUpperCase() : capitalizarTexto(t);
+}
+
+Widget pantallaDeAcceso(String id) => switch (id) {
+      'salas' => const MisSalasScreen(),
+      'cronograma' => const GruposScreen(),
+      'frases' => const FrasesAdminScreen(),
+      'repertorio' => const MiRepertorioScreen(),
+      'secuencias' => const MisSecuenciasScreen(),
+      _ => const SonidistaPinScreen(),
+    };
+
+/// Qué accesos mandó cada persona al menú ☰, y en qué orden. Se guarda en la
+/// cuenta (para que la acompañe en el celular y en la web) y también en este
+/// dispositivo (para verse de inmediato y sin conexión). Es una función Pro.
+class AccesosPersonales {
+  static const _clave = 'accesos_menu';
+  static const _claveVieja = 'accesos_en_inicio';
+  static const _claveAviso = 'aviso_accesos_visto';
+
+  static final ValueNotifier<List<String>> menu =
+      ValueNotifier<List<String>>(const []);
+
+  static bool _iguales(List<String> a, List<String> b) {
+    if (a.length != b.length) return false;
+    for (var i = 0; i < a.length; i++) {
+      if (a[i] != b[i]) return false;
+    }
+    return true;
+  }
+
+  /// Lee lo guardado en este dispositivo. Quien había sacado del inicio los tres
+  /// accesos con el interruptor anterior los conserva en el menú.
   static Future<void> cargar() async {
     try {
       final prefs = await SharedPreferences.getInstance();
-      enInicio.value = prefs.getBool(_clave) ?? true;
+      final guardado = prefs.getStringList(_clave);
+      if (guardado != null) {
+        menu.value = accesosMenuValidos(guardado);
+      } else if (prefs.getBool(_claveVieja) == false) {
+        menu.value = const ['frases', 'repertorio', 'secuencias'];
+      }
     } catch (_) {}
   }
 
-  static Future<void> guardar(bool valor) async {
-    enInicio.value = valor;
+  static Future<void> _guardarLocal(List<String> ids) async {
     try {
       final prefs = await SharedPreferences.getInstance();
-      await prefs.setBool(_clave, valor);
+      await prefs.setStringList(_clave, ids);
+    } catch (_) {}
+  }
+
+  /// Lo que dice la cuenta manda sobre lo de este dispositivo; si la cuenta
+  /// todavía no tiene nada guardado, no se toca.
+  static void aplicarDeLaCuenta(Object? crudo) {
+    if (crudo is! List) return;
+    final nuevo = accesosMenuValidos(crudo);
+    if (_iguales(nuevo, menu.value)) return;
+    menu.value = nuevo;
+    _guardarLocal(nuevo);
+  }
+
+  static Future<void> guardar(List<String> nuevo) async {
+    final ids = accesosMenuValidos(nuevo);
+    menu.value = ids;
+    await _guardarLocal(ids);
+    try {
+      if (AuthService.esUsuarioRegistrado) {
+        final uid = AuthService.currentUser?.uid;
+        if (uid != null) await UsuarioService.guardarAccesosMenu(uid, ids);
+      }
+    } catch (_) {}
+  }
+
+  static Future<void> alMenu(String id) =>
+      guardar([...menu.value.where((x) => x != id), id]);
+
+  static Future<void> alInicio(String id) =>
+      guardar([...menu.value.where((x) => x != id)]);
+
+  static Future<void> reiniciar() => guardar(const []);
+
+  /// Al cerrar sesión no se arrastra el orden de la cuenta anterior.
+  static Future<void> limpiarLocal() async {
+    menu.value = const [];
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.remove(_clave);
+      await prefs.remove(_claveVieja);
+    } catch (_) {}
+  }
+
+  static Future<bool> avisoVisto() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      return prefs.getBool(_claveAviso) ?? false;
+    } catch (_) {
+      return true;
+    }
+  }
+
+  static Future<void> marcarAvisoVisto() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setBool(_claveAviso, true);
     } catch (_) {}
   }
 }
 
-/// Configuración → Pantalla de inicio: un interruptor para sacar los tres
-/// accesos de la pantalla de inicio y dejarlos solo en el menú ⋮.
+/// Configuración → Pantalla de inicio: qué botones están en el inicio y cuáles
+/// en el menú ☰, para devolverlos al inicio y ordenar los del menú.
 class AccesosInicioScreen extends StatelessWidget {
   const AccesosInicioScreen({super.key});
 
@@ -7450,22 +7592,92 @@ class AccesosInicioScreen extends StatelessWidget {
               ? const Stream<bool>.empty()
               : UsuarioService.streamEsPro(uid),
           builder: (context, snapshot) {
-            // Solo quien pagó (esPro) puede elegir; no depende de la bandera de pruebas.
             final puede = snapshot.data == true;
-            return ValueListenableBuilder<bool>(
-              valueListenable: AccesosInicio.enInicio,
-              builder: (context, enInicio, _) => ListView(
+            if (!puede) {
+              return ListView(
                 padding: rellenoFormulario(context),
                 children: [
-                  SwitchListTile(
-                    title: Text(l.accesosInicioMostrar),
-                    subtitle: Text(
-                        puede ? l.accesosInicioAyuda : l.accesosInicioSoloPro),
-                    value: enInicio || !puede,
-                    onChanged: puede ? AccesosInicio.guardar : null,
-                  ),
+                  Text(l.accesosProAviso),
+                  const SizedBox(height: 16),
+                  FilledButton(
+                      onPressed: () => Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                              builder: (_) => const PlanProScreen())),
+                      child: Text(l.planPro)),
                 ],
-              ),
+              );
+            }
+            return ValueListenableBuilder<List<String>>(
+              valueListenable: AccesosPersonales.menu,
+              builder: (context, menu, _) {
+                final enInicio = accesosEnInicio(menu);
+                return ListView(
+                  padding: rellenoFormulario(context),
+                  children: [
+                    Text(l.accesosEnElInicio,
+                        style: Theme.of(context).textTheme.titleSmall),
+                    for (final id in enInicio)
+                      ListTile(
+                        leading: Icon(iconoDeAcceso(id)),
+                        title: Text(etiquetaDeAcceso(l, id)),
+                        trailing: IconButton(
+                          tooltip: l.accesosMandarAlMenu,
+                          icon: const Icon(Icons.arrow_forward),
+                          onPressed: () => AccesosPersonales.alMenu(id),
+                        ),
+                      ),
+                    const SizedBox(height: 16),
+                    Text(l.accesosEnElMenu,
+                        style: Theme.of(context).textTheme.titleSmall),
+                    if (menu.isEmpty)
+                      Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 8),
+                        child: Text(l.accesosMenuVacio,
+                            style: Theme.of(context).textTheme.bodySmall),
+                      )
+                    else ...[
+                      Padding(
+                        padding: const EdgeInsets.only(top: 4),
+                        child: Text(l.accesosOrdenAyuda,
+                            style: Theme.of(context).textTheme.bodySmall),
+                      ),
+                      ReorderableListView(
+                        shrinkWrap: true,
+                        physics: const NeverScrollableScrollPhysics(),
+                        onReorder: (de, a) {
+                          final id = menu[de];
+                          final destino = a > de ? a - 1 : a;
+                          AccesosPersonales.guardar(
+                              moverAcceso(menu, id, destino));
+                        },
+                        children: [
+                          for (final id in menu)
+                            ListTile(
+                              key: ValueKey(id),
+                              leading: Icon(iconoDeAcceso(id)),
+                              title: Text(etiquetaDeAcceso(l, id)),
+                              trailing: IconButton(
+                                tooltip: l.accesosVolverAlInicio,
+                                icon: const Icon(Icons.arrow_back),
+                                onPressed: () => AccesosPersonales.alInicio(id),
+                              ),
+                            ),
+                        ],
+                      ),
+                    ],
+                    const SizedBox(height: 16),
+                    Align(
+                      alignment: AlignmentDirectional.centerStart,
+                      child: TextButton(
+                          onPressed: menu.isEmpty
+                              ? null
+                              : AccesosPersonales.reiniciar,
+                          child: Text(l.accesosVolverATodo)),
+                    ),
+                  ],
+                );
+              },
             );
           },
         ),
@@ -7614,68 +7826,156 @@ class PlanProScreen extends StatelessWidget {
   }
 }
 
-/// Los botones de la cuenta en la pantalla de inicio, debajo de "Mis salas":
-/// Mis frases (gratis), Mi repertorio y Mis secuencias (con un candado y
-/// aspecto apagado para quien no tiene la app paga). Siguen siendo usables mientras
-/// [kFuncionesProGratisPorAhora] sea true.
-class _BotonesDeCuenta extends StatelessWidget {
+/// Los botones de la cuenta en la pantalla de inicio (Mis salas, Cronograma,
+/// Mis frases, Mi repertorio, Mis secuencias y Acceso sonidista). Con la versión
+/// Pro se mantienen apretados y se arrastran al ícono ☰ para dejarlos en el
+/// menú; quien no la tiene los ve siempre en el inicio, con el candado en los
+/// de la app paga (mientras [kFuncionesProGratisPorAhora] sea true se ven
+/// normales).
+class _AccesosDeCuenta extends StatefulWidget {
   final String uid;
-  const _BotonesDeCuenta({required this.uid});
+  const _AccesosDeCuenta({required this.uid});
+
+  @override
+  State<_AccesosDeCuenta> createState() => _AccesosDeCuentaState();
+}
+
+class _AccesosDeCuentaState extends State<_AccesosDeCuenta> {
+  late final Stream<bool> _pro = UsuarioService.streamEsPro(widget.uid);
+  StreamSubscription<Object?>? _cuenta;
+  bool _avisoRevisado = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _cuenta = UsuarioService.streamAccesosMenu(widget.uid)
+        .listen(AccesosPersonales.aplicarDeLaCuenta, onError: (_) {});
+  }
+
+  @override
+  void dispose() {
+    _cuenta?.cancel();
+    super.dispose();
+  }
+
+  /// La primera vez que una cuenta Pro puede personalizar el inicio, se le
+  /// cuenta cómo (después de la guía de bienvenida, para no encimar los dos).
+  Future<void> _avisarSiHaceFalta() async {
+    if (_avisoRevisado) return;
+    _avisoRevisado = true;
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      if (!(prefs.getBool(kClaveGuiaVista) ?? false)) {
+        _avisoRevisado = false;
+        return;
+      }
+    } catch (_) {
+      return;
+    }
+    if (await AccesosPersonales.avisoVisto() || !mounted) return;
+    await AccesosPersonales.marcarAvisoVisto();
+    if (!mounted) return;
+    final l = context.l10n;
+    await showDialog<void>(
+      context: context,
+      builder: (c) => AlertDialog(
+        icon: Icon(Icons.open_with, color: c.acento),
+        title: Text(l.accesosPersonalizarTitulo),
+        content: Text(l.accesosPersonalizarAviso),
+        actions: [
+          FilledButton(
+              onPressed: () => Navigator.pop(c), child: Text(l.entendido)),
+        ],
+      ),
+    );
+  }
+
+  void _avisoSoloPro() {
+    final l = context.l10n;
+    ScaffoldMessenger.of(context)
+      ..clearSnackBars()
+      ..showSnackBar(SnackBar(
+        content: Text(l.accesosProAviso),
+        action: SnackBarAction(
+          label: l.planPro,
+          onPressed: () => Navigator.push(context,
+              MaterialPageRoute(builder: (_) => const PlanProScreen())),
+        ),
+      ));
+  }
 
   @override
   Widget build(BuildContext context) {
+    final l = context.l10n;
     return StreamBuilder<bool>(
-      stream: UsuarioService.streamEsPro(uid),
+      stream: _pro,
       builder: (context, snapshot) {
+        final esPro = snapshot.data == true;
         // Mientras carga no se apaga el botón (evita un parpadeo); en el modo
         // lanzamiento no se apaga nunca.
         final noEsPro = !kFuncionesProGratisPorAhora &&
             snapshot.hasData &&
             snapshot.data != true;
-        Widget boton(IconData icono, String texto, Widget Function() pantalla,
-                {bool soloPago = false}) =>
-            Padding(
-              padding: const EdgeInsets.only(top: 12),
-              child: Opacity(
-                opacity: soloPago && noEsPro ? 0.5 : 1,
-                child: OutlinedButton.icon(
-                  icon: Icon(icono),
-                  label: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Flexible(child: Text(texto)),
-                      if (soloPago && noEsPro) ...[
-                        const SizedBox(width: 8),
-                        const IconoSoloPago(),
-                      ],
-                    ],
-                  ),
-                  onPressed: () => Navigator.push(
-                      context, MaterialPageRoute(builder: (_) => pantalla())),
-                  style: OutlinedButton.styleFrom(
-                      padding: const EdgeInsets.all(16)),
-                ),
-              ),
-            );
-        // Solo quien pagó (esPro) puede sacarlos del inicio; el resto los ve siempre.
-        final puedeElegir = snapshot.data == true;
-        return ValueListenableBuilder<bool>(
-          valueListenable: AccesosInicio.enInicio,
-          builder: (context, enInicio, _) => (puedeElegir && !enInicio)
-              ? const SizedBox.shrink()
-              : Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    boton(Icons.chat_bubble_outline, context.l10n.misFrases,
-                        () => const FrasesAdminScreen()),
-                    boton(Icons.library_music, context.l10n.miRepertorio,
-                        () => const MiRepertorioScreen(),
-                        soloPago: true),
-                    boton(Icons.graphic_eq, context.l10n.misSecuencias,
-                        () => const MisSecuenciasScreen(),
-                        soloPago: true),
+        if (esPro) {
+          WidgetsBinding.instance
+              .addPostFrameCallback((_) => _avisarSiHaceFalta());
+        }
+        Widget boton(String id) {
+          final soloPago = id == 'repertorio' || id == 'secuencias';
+          final visual = Opacity(
+            opacity: soloPago && noEsPro ? 0.5 : 1,
+            child: OutlinedButton.icon(
+              icon: Icon(iconoDeAcceso(id)),
+              label: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Flexible(
+                      child: Text(etiquetaDeAcceso(l, id, boton: true))),
+                  if (soloPago && noEsPro) ...[
+                    const SizedBox(width: 8),
+                    const IconoSoloPago(),
                   ],
-                ),
+                ],
+              ),
+              onPressed: () => Navigator.push(context,
+                  MaterialPageRoute(builder: (_) => pantallaDeAcceso(id))),
+              style:
+                  OutlinedButton.styleFrom(padding: const EdgeInsets.all(16)),
+            ),
+          );
+          if (!esPro) {
+            return GestureDetector(
+                behavior: HitTestBehavior.deferToChild,
+                onLongPress: _avisoSoloPro,
+                child: visual);
+          }
+          return LongPressDraggable<String>(
+            data: id,
+            feedback: Material(
+              color: Colors.transparent,
+              child: SizedBox(
+                  width: min(MediaQuery.sizeOf(context).width - 48, 420.0),
+                  child: Opacity(opacity: 0.9, child: visual)),
+            ),
+            childWhenDragging: Opacity(opacity: 0.3, child: visual),
+            child: visual,
+          );
+        }
+
+        return ValueListenableBuilder<List<String>>(
+          valueListenable: AccesosPersonales.menu,
+          builder: (context, menu, _) {
+            final ids = esPro ? accesosEnInicio(menu) : kAccesosDelInicio;
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                for (var i = 0; i < ids.length; i++) ...[
+                  if (i > 0) const SizedBox(height: 12),
+                  boton(ids[i]),
+                ],
+              ],
+            );
+          },
         );
       },
     );
@@ -7998,10 +8298,12 @@ class EstadoVacio extends StatelessWidget {
 
 // --- SELECTOR DE IDENTIDAD DE COLOR ---
 
-/// Menú hamburguesa de la barra superior. Con cuenta registrada: Mis frases,
-/// Mi repertorio, Mis secuencias, Configuración y Cerrar sesión (en ese
-/// orden). Sin cuenta: solo Configuración.
-class MenuHamburguesa extends StatelessWidget {
+/// Menú hamburguesa de la barra superior. Con cuenta registrada: los accesos
+/// que la persona mandó al menú desde el inicio (con Pro, en el orden que
+/// eligió y reordenables arrastrando), Plan Pro, Configuración, Cómo funciona,
+/// Política de privacidad y Cerrar sesión. Sin cuenta: solo Configuración. Con
+/// Pro también es el destino al que se arrastran los botones del inicio.
+class MenuHamburguesa extends StatefulWidget {
   final Color? colorIcono;
   final bool conCuenta;
   final VoidCallback? alSalir;
@@ -8010,34 +8312,54 @@ class MenuHamburguesa extends StatelessWidget {
       {super.key, this.colorIcono, this.conCuenta = false, this.alSalir});
 
   @override
+  State<MenuHamburguesa> createState() => _MenuHamburguesaState();
+}
+
+class _MenuHamburguesaState extends State<MenuHamburguesa> {
+  late final Stream<bool>? _pro = widget.conCuenta &&
+          AuthService.currentUser?.uid != null
+      ? UsuarioService.streamEsPro(AuthService.currentUser!.uid)
+      : null;
+
+  @override
   Widget build(BuildContext context) {
     return FutureBuilder<bool>(
-      future: conCuenta ? ProGratisService.soyAdmin() : Future.value(false),
-      builder: (context, admin) => _menu(context, admin.data == true),
+      future:
+          widget.conCuenta ? ProGratisService.soyAdmin() : Future.value(false),
+      builder: (context, admin) => StreamBuilder<bool>(
+        stream: _pro,
+        builder: (context, pro) => ValueListenableBuilder<List<String>>(
+          valueListenable: AccesosPersonales.menu,
+          builder: (context, menu, _) =>
+              _menu(context, admin.data == true, pro.data == true, menu),
+        ),
+      ),
     );
   }
 
-  Widget _menu(BuildContext context, bool esAdmin) {
-    return PopupMenuButton<String>(
-      icon: Icon(Icons.menu, color: colorIcono),
+  Widget _menu(
+      BuildContext context, bool esAdmin, bool esPro, List<String> menu) {
+    final conCuenta = widget.conCuenta;
+    final enMenu = conCuenta && esPro ? menu : const <String>[];
+    final boton = PopupMenuButton<String>(
+      icon: Icon(Icons.menu, color: widget.colorIcono),
       onSelected: (valor) {
-        Widget? pantalla = switch (valor) {
-          'progratis' => const ProGratisScreen(),
-          'frases' => const FrasesAdminScreen(),
-          'repertorio' => const MiRepertorioScreen(),
-          'secuencias' => const MisSecuenciasScreen(),
-          'plan' => const PlanProScreen(),
-          'inicio' => const AccesosInicioScreen(),
-          'colores' => const PaletaPickerScreen(),
-          'idioma' => const IdiomaPickerScreen(),
-          'alertas' => const AlertasScreen(),
-          'eliminar' => const EliminarCuentaScreen(),
-          _ => null,
-        };
+        Widget? pantalla = valor.startsWith('acc:')
+            ? pantallaDeAcceso(valor.substring(4))
+            : switch (valor) {
+                'progratis' => const ProGratisScreen(),
+                'plan' => const PlanProScreen(),
+                'inicio' => const AccesosInicioScreen(),
+                'colores' => const PaletaPickerScreen(),
+                'idioma' => const IdiomaPickerScreen(),
+                'alertas' => const AlertasScreen(),
+                'eliminar' => const EliminarCuentaScreen(),
+                _ => null,
+              };
         if (pantalla != null) {
           Navigator.push(context, MaterialPageRoute(builder: (_) => pantalla));
         } else if (valor == 'salir') {
-          alSalir?.call();
+          widget.alSalir?.call();
         } else if (valor == 'privacidad') {
           abrirPoliticaPrivacidad(context);
         } else if (valor == 'guia') {
@@ -8048,13 +8370,7 @@ class MenuHamburguesa extends StatelessWidget {
       },
       itemBuilder: (context) => [
         if (conCuenta) ...[
-          PopupMenuItem(value: 'frases', child: Text(context.l10n.misFrases2)),
-          PopupMenuItem(
-              value: 'repertorio',
-              child: _TextoMenuSoloPro(context.l10n.miRepertorio2)),
-          PopupMenuItem(
-              value: 'secuencias',
-              child: _TextoMenuSoloPro(context.l10n.misSecuencias2)),
+          if (enMenu.isNotEmpty) _EntradaAccesosMenu(ids: enMenu),
           PopupMenuItem(value: 'plan', child: Text(context.l10n.planPro)),
           if (esAdmin)
             PopupMenuItem(
@@ -8072,34 +8388,125 @@ class MenuHamburguesa extends StatelessWidget {
           PopupMenuItem(value: 'salir', child: Text(context.l10n.cerrarSesion)),
       ],
     );
+    if (!conCuenta) return boton;
+    // Con Pro, el ícono es el destino de los botones que se arrastran del inicio.
+    return DragTarget<String>(
+      onWillAcceptWithDetails: (d) =>
+          esPro && kAccesosDelInicio.contains(d.data),
+      onAcceptWithDetails: (d) => AccesosPersonales.alMenu(d.data),
+      builder: (context, candidatos, _) => AnimatedContainer(
+        duration: const Duration(milliseconds: 150),
+        decoration: BoxDecoration(
+          shape: BoxShape.circle,
+          border: Border.all(
+              color: candidatos.isNotEmpty ? context.acento : Colors.transparent,
+              width: 2),
+        ),
+        child: boton,
+      ),
+    );
   }
 }
 
-/// Texto de un ítem del menú que es de la app paga: para una cuenta gratis se
-/// ve apagado y con candado (sigue siendo tocable: abre su pantalla con el cupo
-/// gratis). Con Pro, o mientras no se sabe, se ve normal.
-class _TextoMenuSoloPro extends StatelessWidget {
-  final String texto;
-  const _TextoMenuSoloPro(this.texto);
+/// Lo que se arrastra dentro del menú ☰ para ordenar los accesos.
+class _ArrastreMenu {
+  final String id;
+  const _ArrastreMenu(this.id);
+}
+
+/// Los accesos que la persona mandó al menú ☰, uno debajo del otro. Se tocan
+/// para abrirlos y, manteniéndolos apretados, se arrastran para ordenarlos.
+class _EntradaAccesosMenu extends PopupMenuEntry<String> {
+  final List<String> ids;
+  const _EntradaAccesosMenu({required this.ids});
+
+  @override
+  double get height => ids.length * kMinInteractiveDimension + 28;
+
+  @override
+  bool represents(String? value) => false;
+
+  @override
+  State<_EntradaAccesosMenu> createState() => _EntradaAccesosMenuState();
+}
+
+class _EntradaAccesosMenuState extends State<_EntradaAccesosMenu> {
+  late List<String> _ids = [...widget.ids];
+
+  void _soltar(String arrastrado, int destino) {
+    final nuevo = moverAcceso(_ids, arrastrado, destino);
+    setState(() => _ids = nuevo);
+    AccesosPersonales.guardar(nuevo);
+  }
+
+  Widget _fila(BuildContext context, String id, {required bool asa}) {
+    final l = context.l10n;
+    return ConstrainedBox(
+      constraints: const BoxConstraints(minWidth: 220),
+      child: InkWell(
+        onTap: () => Navigator.pop(context, 'acc:$id'),
+        child: Container(
+          height: kMinInteractiveDimension,
+          padding: const EdgeInsetsDirectional.only(start: 12, end: 8),
+          child: Row(
+            children: [
+              Icon(iconoDeAcceso(id), size: 20),
+              const SizedBox(width: 12),
+              Expanded(child: Text(etiquetaDeAcceso(l, id))),
+              if (asa)
+                Icon(Icons.drag_handle,
+                    size: 20,
+                    color: Theme.of(context).colorScheme.onSurfaceVariant),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
-    String? uid;
-    try {
-      uid = AuthService.currentUser?.uid;
-    } catch (_) {}
-    if (uid == null) return Text(texto);
-    return EsProBuilder(
-      uid: uid,
-      builder: (context, esPro) => Opacity(
-        opacity: esPro ? 1 : 0.5,
-        child: Row(
-          children: [
-            Expanded(child: Text(texto)),
-            if (!esPro) const Icon(Icons.lock_outline, size: 18),
-          ],
+    final l = context.l10n;
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Padding(
+          padding: const EdgeInsetsDirectional.only(start: 12, top: 6, bottom: 4),
+          child: Text(l.accesosTusAccesos,
+              style: TextStyle(
+                  fontSize: 12,
+                  color: Theme.of(context).colorScheme.onSurfaceVariant)),
         ),
-      ),
+        for (var i = 0; i < _ids.length; i++)
+          DragTarget<_ArrastreMenu>(
+            onWillAcceptWithDetails: (d) => d.data.id != _ids[i],
+            onAcceptWithDetails: (d) => _soltar(d.data.id, i),
+            builder: (context, candidatos, _) => Container(
+              decoration: BoxDecoration(
+                border: Border(
+                    top: BorderSide(
+                        color: candidatos.isNotEmpty
+                            ? context.acento
+                            : Colors.transparent,
+                        width: 2)),
+              ),
+              child: LongPressDraggable<_ArrastreMenu>(
+                data: _ArrastreMenu(_ids[i]),
+                feedback: Material(
+                  elevation: 6,
+                  borderRadius: BorderRadius.circular(8),
+                  child: SizedBox(
+                      width: 240,
+                      child: _fila(context, _ids[i], asa: true)),
+                ),
+                childWhenDragging: Opacity(
+                    opacity: 0.3, child: _fila(context, _ids[i], asa: true)),
+                child: _fila(context, _ids[i], asa: true),
+              ),
+            ),
+          ),
+      ],
     );
   }
 }

@@ -529,8 +529,6 @@
   "planProTuPlanGratis": "Seu plano: grátis",
   "planProSiempreGratis": "Sempre grátis: criar e entrar em salas, enviar e receber pedidos, o setlist e suas frases.",
   "accesosInicioTitulo": "Tela inicial",
-  "accesosInicioMostrar": "Mostrar Minhas frases, Meu repertório e Minhas sequências na tela inicial",
-  "accesosInicioAyuda": "Se desligar, você os encontra no menu no canto superior direito.",
   "accesosInicioSoloPro": "Disponível com a versão Pro.",
   "proGratisTitulo": "Pro grátis",
   "proGratisAyuda": "As pessoas com estes e-mails têm Pro sem pagar. Precisam entrar no app com esse mesmo e-mail (verificado).",
@@ -779,5 +777,16 @@
         "type": "int"
       }
     }
-  }
+  },
+  "accesosPersonalizarTitulo": "Monte sua tela inicial",
+  "accesosPersonalizarAviso": "Mantenha pressionado um botão e arraste até o ícone ☰ para guardá-lo no menu. Lá você ordena como quiser.",
+  "accesosProAviso": "Personalizar a tela inicial é um recurso Pro.",
+  "accesosTusAccesos": "Seus atalhos",
+  "accesosEnElInicio": "Na tela inicial",
+  "accesosEnElMenu": "No menu ☰",
+  "accesosVolverATodo": "Voltar tudo ao original",
+  "accesosMenuVacio": "Você ainda não mandou nenhum botão para o menu. Mantenha pressionado um na tela inicial e arraste até o ☰.",
+  "accesosMandarAlMenu": "Mandar para o menu",
+  "accesosVolverAlInicio": "Voltar à tela inicial",
+  "accesosOrdenAyuda": "Mantenha pressionado e arraste para ordenar"
 }

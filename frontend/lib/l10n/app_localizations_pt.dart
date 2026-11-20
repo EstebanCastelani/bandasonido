@@ -1446,14 +1446,6 @@ class AppLocalizationsPt extends AppLocalizations {
   String get accesosInicioTitulo => 'Tela inicial';
 
   @override
-  String get accesosInicioMostrar =>
-      'Mostrar Minhas frases, Meu repertório e Minhas sequências na tela inicial';
-
-  @override
-  String get accesosInicioAyuda =>
-      'Se desligar, você os encontra no menu no canto superior direito.';
-
-  @override
   String get accesosInicioSoloPro => 'Disponível com a versão Pro.';
 
   @override
@@ -2010,4 +2002,39 @@ class AppLocalizationsPt extends AppLocalizations {
   String cronoVencimientoNota(int meses) {
     return 'As datas são apagadas sozinhas $meses meses depois do dia da reunião.';
   }
+
+  @override
+  String get accesosPersonalizarTitulo => 'Monte sua tela inicial';
+
+  @override
+  String get accesosPersonalizarAviso =>
+      'Mantenha pressionado um botão e arraste até o ícone ☰ para guardá-lo no menu. Lá você ordena como quiser.';
+
+  @override
+  String get accesosProAviso => 'Personalizar a tela inicial é um recurso Pro.';
+
+  @override
+  String get accesosTusAccesos => 'Seus atalhos';
+
+  @override
+  String get accesosEnElInicio => 'Na tela inicial';
+
+  @override
+  String get accesosEnElMenu => 'No menu ☰';
+
+  @override
+  String get accesosVolverATodo => 'Voltar tudo ao original';
+
+  @override
+  String get accesosMenuVacio =>
+      'Você ainda não mandou nenhum botão para o menu. Mantenha pressionado um na tela inicial e arraste até o ☰.';
+
+  @override
+  String get accesosMandarAlMenu => 'Mandar para o menu';
+
+  @override
+  String get accesosVolverAlInicio => 'Voltar à tela inicial';
+
+  @override
+  String get accesosOrdenAyuda => 'Mantenha pressionado e arraste para ordenar';
 }

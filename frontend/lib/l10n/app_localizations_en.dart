@@ -1442,14 +1442,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get accesosInicioTitulo => 'Home screen';
 
   @override
-  String get accesosInicioMostrar =>
-      'Show My phrases, My repertoire and My tracks on the home screen';
-
-  @override
-  String get accesosInicioAyuda =>
-      'If you turn it off, you will still find them in the menu at the top right.';
-
-  @override
   String get accesosInicioSoloPro => 'Available with the Pro version.';
 
   @override
@@ -2003,4 +1995,39 @@ class AppLocalizationsEn extends AppLocalizations {
   String cronoVencimientoNota(int meses) {
     return 'Dates are deleted automatically $meses months after the meeting day.';
   }
+
+  @override
+  String get accesosPersonalizarTitulo => 'Set up your home screen';
+
+  @override
+  String get accesosPersonalizarAviso =>
+      'Press and hold a button and drag it to the ☰ icon to move it into the menu. There you can put them in any order.';
+
+  @override
+  String get accesosProAviso => 'Customizing the home screen is a Pro feature.';
+
+  @override
+  String get accesosTusAccesos => 'Your shortcuts';
+
+  @override
+  String get accesosEnElInicio => 'On the home screen';
+
+  @override
+  String get accesosEnElMenu => 'In the ☰ menu';
+
+  @override
+  String get accesosVolverATodo => 'Reset everything';
+
+  @override
+  String get accesosMenuVacio =>
+      'You haven’t moved any button to the menu yet. Press and hold one on the home screen and drag it to ☰.';
+
+  @override
+  String get accesosMandarAlMenu => 'Move to menu';
+
+  @override
+  String get accesosVolverAlInicio => 'Back to the home screen';
+
+  @override
+  String get accesosOrdenAyuda => 'Press and hold, then drag to reorder';
 }

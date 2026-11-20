@@ -1447,14 +1447,6 @@ class AppLocalizationsIt extends AppLocalizations {
   String get accesosInicioTitulo => 'Schermata iniziale';
 
   @override
-  String get accesosInicioMostrar =>
-      'Mostra Le mie frasi, Il mio repertorio e Le mie sequenze nella schermata iniziale';
-
-  @override
-  String get accesosInicioAyuda =>
-      'Se lo disattivi, li trovi comunque nel menu in alto a destra.';
-
-  @override
   String get accesosInicioSoloPro => 'Disponibile con la versione Pro.';
 
   @override
@@ -2010,4 +2002,39 @@ class AppLocalizationsIt extends AppLocalizations {
   String cronoVencimientoNota(int meses) {
     return 'Le date vengono eliminate in automatico $meses mesi dopo il giorno della riunione.';
   }
+
+  @override
+  String get accesosPersonalizarTitulo => 'Organizza la tua home';
+
+  @override
+  String get accesosPersonalizarAviso =>
+      'Tieni premuto un pulsante e trascinalo sull’icona ☰ per spostarlo nel menu. Lì lo ordini come vuoi.';
+
+  @override
+  String get accesosProAviso => 'Personalizzare la home è una funzione Pro.';
+
+  @override
+  String get accesosTusAccesos => 'I tuoi accessi';
+
+  @override
+  String get accesosEnElInicio => 'Nella home';
+
+  @override
+  String get accesosEnElMenu => 'Nel menu ☰';
+
+  @override
+  String get accesosVolverATodo => 'Ripristina tutto';
+
+  @override
+  String get accesosMenuVacio =>
+      'Non hai ancora spostato nessun pulsante nel menu. Tieni premuto un pulsante nella home e trascinalo su ☰.';
+
+  @override
+  String get accesosMandarAlMenu => 'Sposta nel menu';
+
+  @override
+  String get accesosVolverAlInicio => 'Riporta nella home';
+
+  @override
+  String get accesosOrdenAyuda => 'Tieni premuto e trascina per ordinare';
 }

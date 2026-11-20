@@ -529,8 +529,6 @@
   "planProTuPlanGratis": "Votre offre : gratuite",
   "planProSiempreGratis": "Toujours gratuit : créer et rejoindre des salles, envoyer et recevoir des demandes, le setlist et vos phrases.",
   "accesosInicioTitulo": "Écran d’accueil",
-  "accesosInicioMostrar": "Afficher Mes phrases, Mon répertoire et Mes séquences sur l’écran d’accueil",
-  "accesosInicioAyuda": "Si vous le désactivez, vous les retrouvez dans le menu en haut à droite.",
   "accesosInicioSoloPro": "Disponible avec la version Pro.",
   "proGratisTitulo": "Pro gratuit",
   "proGratisAyuda": "Les personnes avec ces e-mails ont Pro sans payer. Elles doivent se connecter à l’app avec ce même e-mail (vérifié).",
@@ -779,5 +777,16 @@
         "type": "int"
       }
     }
-  }
+  },
+  "accesosPersonalizarTitulo": "Composez votre accueil",
+  "accesosPersonalizarAviso": "Appuyez longuement sur un bouton et faites-le glisser vers l’icône ☰ pour le ranger dans le menu. Vous pourrez l’y ordonner à votre guise.",
+  "accesosProAviso": "Personnaliser l’accueil est une fonction Pro.",
+  "accesosTusAccesos": "Vos raccourcis",
+  "accesosEnElInicio": "Sur l’accueil",
+  "accesosEnElMenu": "Dans le menu ☰",
+  "accesosVolverATodo": "Tout remettre par défaut",
+  "accesosMenuVacio": "Vous n’avez encore envoyé aucun bouton dans le menu. Appuyez longuement sur l’un d’eux sur l’accueil et faites-le glisser vers ☰.",
+  "accesosMandarAlMenu": "Envoyer dans le menu",
+  "accesosVolverAlInicio": "Remettre sur l’accueil",
+  "accesosOrdenAyuda": "Appuyez longuement puis faites glisser pour ordonner"
 }

@@ -529,8 +529,6 @@
   "planProTuPlanGratis": "Il tuo piano: gratuito",
   "planProSiempreGratis": "Sempre gratis: creare e unirsi alle sale, inviare e ricevere richieste, la setlist e le tue frasi.",
   "accesosInicioTitulo": "Schermata iniziale",
-  "accesosInicioMostrar": "Mostra Le mie frasi, Il mio repertorio e Le mie sequenze nella schermata iniziale",
-  "accesosInicioAyuda": "Se lo disattivi, li trovi comunque nel menu in alto a destra.",
   "accesosInicioSoloPro": "Disponibile con la versione Pro.",
   "proGratisTitulo": "Pro gratis",
   "proGratisAyuda": "Le persone con queste e-mail hanno Pro senza pagare. Devono accedere all’app con la stessa e-mail (verificata).",
@@ -779,5 +777,16 @@
         "type": "int"
       }
     }
-  }
+  },
+  "accesosPersonalizarTitulo": "Organizza la tua home",
+  "accesosPersonalizarAviso": "Tieni premuto un pulsante e trascinalo sull’icona ☰ per spostarlo nel menu. Lì lo ordini come vuoi.",
+  "accesosProAviso": "Personalizzare la home è una funzione Pro.",
+  "accesosTusAccesos": "I tuoi accessi",
+  "accesosEnElInicio": "Nella home",
+  "accesosEnElMenu": "Nel menu ☰",
+  "accesosVolverATodo": "Ripristina tutto",
+  "accesosMenuVacio": "Non hai ancora spostato nessun pulsante nel menu. Tieni premuto un pulsante nella home e trascinalo su ☰.",
+  "accesosMandarAlMenu": "Sposta nel menu",
+  "accesosVolverAlInicio": "Riporta nella home",
+  "accesosOrdenAyuda": "Tieni premuto e trascina per ordinare"
 }

@@ -2498,18 +2498,6 @@ abstract class AppLocalizations {
   /// **'Pantalla de inicio'**
   String get accesosInicioTitulo;
 
-  /// No description provided for @accesosInicioMostrar.
-  ///
-  /// In es, this message translates to:
-  /// **'Mostrar Mis frases, Mi repertorio y Mis secuencias en la pantalla de inicio'**
-  String get accesosInicioMostrar;
-
-  /// No description provided for @accesosInicioAyuda.
-  ///
-  /// In es, this message translates to:
-  /// **'Si lo apagás, los encontrás igual en el menú de arriba a la derecha.'**
-  String get accesosInicioAyuda;
-
   /// No description provided for @accesosInicioSoloPro.
   ///
   /// In es, this message translates to:
@@ -3499,6 +3487,72 @@ abstract class AppLocalizations {
   /// In es, this message translates to:
   /// **'Las fechas se borran solas {meses} meses después del día de la reunión.'**
   String cronoVencimientoNota(int meses);
+
+  /// No description provided for @accesosPersonalizarTitulo.
+  ///
+  /// In es, this message translates to:
+  /// **'Armá tu inicio'**
+  String get accesosPersonalizarTitulo;
+
+  /// No description provided for @accesosPersonalizarAviso.
+  ///
+  /// In es, this message translates to:
+  /// **'Mantené apretado un botón y arrastralo al ícono ☰ para guardarlo en el menú. Ahí lo ordenás como quieras.'**
+  String get accesosPersonalizarAviso;
+
+  /// No description provided for @accesosProAviso.
+  ///
+  /// In es, this message translates to:
+  /// **'Personalizar el inicio es una función Pro.'**
+  String get accesosProAviso;
+
+  /// No description provided for @accesosTusAccesos.
+  ///
+  /// In es, this message translates to:
+  /// **'Tus accesos'**
+  String get accesosTusAccesos;
+
+  /// No description provided for @accesosEnElInicio.
+  ///
+  /// In es, this message translates to:
+  /// **'En el inicio'**
+  String get accesosEnElInicio;
+
+  /// No description provided for @accesosEnElMenu.
+  ///
+  /// In es, this message translates to:
+  /// **'En el menú ☰'**
+  String get accesosEnElMenu;
+
+  /// No description provided for @accesosVolverATodo.
+  ///
+  /// In es, this message translates to:
+  /// **'Volver todo a como venía'**
+  String get accesosVolverATodo;
+
+  /// No description provided for @accesosMenuVacio.
+  ///
+  /// In es, this message translates to:
+  /// **'Todavía no mandaste ningún botón al menú. Mantené apretado uno en el inicio y arrastralo al ☰.'**
+  String get accesosMenuVacio;
+
+  /// No description provided for @accesosMandarAlMenu.
+  ///
+  /// In es, this message translates to:
+  /// **'Mandar al menú'**
+  String get accesosMandarAlMenu;
+
+  /// No description provided for @accesosVolverAlInicio.
+  ///
+  /// In es, this message translates to:
+  /// **'Volver al inicio'**
+  String get accesosVolverAlInicio;
+
+  /// No description provided for @accesosOrdenAyuda.
+  ///
+  /// In es, this message translates to:
+  /// **'Mantené apretado y arrastrá para ordenar'**
+  String get accesosOrdenAyuda;
 }
 
 class _AppLocalizationsDelegate

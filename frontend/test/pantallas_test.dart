@@ -2,6 +2,7 @@
 // sala (con su código QR), la guía de bienvenida, los estados vacíos y el
 // botón de desplazamiento automático. Las pantallas completas (que sí hablan
 // con Firestore) se prueban en el celular; ver AUDITORIA_TESTING.md (B-09).
+import 'package:appsonido_frontend/l10n/app_localizations_es.dart';
 import 'package:appsonido_frontend/l10n/app_localizations.dart';
 import 'package:appsonido_frontend/main.dart';
 import 'package:flutter/material.dart';
@@ -135,20 +136,88 @@ void main() {
     expect(find.byTooltip('Solo app paga'), findsOneWidget);
   });
 
-  test('los accesos del inicio se ven por defecto y la elección se recuerda',
-      () async {
-    TestWidgetsFlutterBinding.ensureInitialized();
-    SharedPreferences.setMockInitialValues({});
-    await AccesosInicio.cargar();
-    expect(AccesosInicio.enInicio.value, isTrue);
+  group('accesos del inicio personalizables (Pro)', () {
+    test('por defecto todo está en el inicio y el menú está vacío', () async {
+      TestWidgetsFlutterBinding.ensureInitialized();
+      SharedPreferences.setMockInitialValues({});
+      AccesosPersonales.menu.value = const [];
+      await AccesosPersonales.cargar();
+      expect(AccesosPersonales.menu.value, isEmpty);
+      expect(accesosEnInicio(AccesosPersonales.menu.value), kAccesosDelInicio);
+    });
 
-    await AccesosInicio.guardar(false);
-    expect(AccesosInicio.enInicio.value, isFalse);
+    test('lo que se manda al menú se recuerda y deja de estar en el inicio', () async {
+      SharedPreferences.setMockInitialValues({});
+      AccesosPersonales.menu.value = const [];
+      await AccesosPersonales.alMenu('frases');
+      await AccesosPersonales.alMenu('salas');
+      expect(AccesosPersonales.menu.value, ['frases', 'salas']);
+      expect(accesosEnInicio(AccesosPersonales.menu.value),
+          ['cronograma', 'repertorio', 'secuencias', 'sonidista']);
 
-    // Otra "sesión": se vuelve a leer lo guardado.
-    AccesosInicio.enInicio.value = true;
-    await AccesosInicio.cargar();
-    expect(AccesosInicio.enInicio.value, isFalse);
+      // Otra "sesión": se vuelve a leer lo guardado en el dispositivo.
+      AccesosPersonales.menu.value = const [];
+      await AccesosPersonales.cargar();
+      expect(AccesosPersonales.menu.value, ['frases', 'salas']);
+
+      await AccesosPersonales.alInicio('frases');
+      expect(AccesosPersonales.menu.value, ['salas']);
+      await AccesosPersonales.reiniciar();
+      expect(AccesosPersonales.menu.value, isEmpty);
+    });
+
+    test('quien sacó los tres accesos con el interruptor anterior los conserva en el menú', () async {
+      SharedPreferences.setMockInitialValues({'accesos_en_inicio': false});
+      AccesosPersonales.menu.value = const [];
+      await AccesosPersonales.cargar();
+      expect(AccesosPersonales.menu.value, ['frases', 'repertorio', 'secuencias']);
+    });
+
+    test('lo de la cuenta manda sobre el dispositivo; sin dato en la cuenta no se toca', () async {
+      SharedPreferences.setMockInitialValues({});
+      AccesosPersonales.menu.value = const ['salas'];
+      AccesosPersonales.aplicarDeLaCuenta(null);
+      expect(AccesosPersonales.menu.value, ['salas']);
+      AccesosPersonales.aplicarDeLaCuenta(['secuencias', 'frases']);
+      expect(AccesosPersonales.menu.value, ['secuencias', 'frases']);
+      AccesosPersonales.aplicarDeLaCuenta(const []);
+      expect(AccesosPersonales.menu.value, isEmpty);
+    });
+
+    test('al cerrar sesión no queda el orden de la cuenta anterior', () async {
+      SharedPreferences.setMockInitialValues({});
+      AccesosPersonales.menu.value = const [];
+      await AccesosPersonales.alMenu('cronograma');
+      await AccesosPersonales.limpiarLocal();
+      expect(AccesosPersonales.menu.value, isEmpty);
+      await AccesosPersonales.cargar();
+      expect(AccesosPersonales.menu.value, isEmpty);
+    });
+
+    test('accesosMenuValidos descarta lo desconocido y los repetidos', () {
+      expect(accesosMenuValidos(['frases', 'xx', 'frases', 3, 'salas']), ['frases', 'salas']);
+      expect(accesosMenuValidos(null), isEmpty);
+      expect(accesosMenuValidos('frases'), isEmpty);
+    });
+
+    test('moverAcceso pone un acceso en otra posición', () {
+      const base = ['a', 'b', 'c'];
+      expect(moverAcceso(base, 'a', 2), ['b', 'c', 'a']);
+      expect(moverAcceso(base, 'c', 0), ['c', 'a', 'b']);
+      expect(moverAcceso(base, 'b', 1), base);
+      expect(moverAcceso(base, 'x', 0), base);
+      expect(moverAcceso(base, 'a', 9), base);
+    });
+
+    test('capitalizarTexto y las etiquetas del inicio y del menú', () {
+      expect(capitalizarTexto('MIS SALAS'), 'Mis salas');
+      expect(capitalizarTexto(''), '');
+      final l = AppLocalizationsEs();
+      expect(etiquetaDeAcceso(l, 'salas', boton: true), 'MIS SALAS');
+      expect(etiquetaDeAcceso(l, 'salas'), 'Mis salas');
+      expect(etiquetaDeAcceso(l, 'cronograma', boton: true), 'CRONOGRAMA');
+      expect(etiquetaDeAcceso(l, 'sonidista'), 'Acceso sonidista');
+    });
   });
 
   testWidgets('cómo instalar la app explica iPhone y Android', (tester) async {
