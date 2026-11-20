@@ -1,0 +1,95 @@
+{
+  "titulo": { "linea1": "Sound Check Pro", "linea2": "Comunicación en vivo entre músicos y sonidistas", "segundos": 4 },
+  "cierre": { "linea1": "Sound Check Pro", "linea2": "Próximamente en Google Play", "segundos": 6 },
+  "celulares": { "musico": "MÚSICO", "sonidista": "SONIDISTA", "cantante": "CANTANTE" },
+  "escenas": [
+    {
+      "id": "sala",
+      "duracion": 12,
+      "subtitulo": "El sonidista crea la sala. Músicos y cantantes entran con un código o escaneando el QR.",
+      "voz": "El sonidista crea una sala y comparte el código o el QR. Los músicos y cantantes entran en segundos, con un código de ocho caracteres o escaneando el QR.",
+      "queHacer": {
+        "sonidista": "Crear nueva sala, poner un nombre y mostrar el código y el QR.",
+        "musico": "Unirme a sala, tocar Escanear QR y leer el QR del sonidista.",
+        "cantante": "Unirme a sala, escribir el código a mano."
+      }
+    },
+    {
+      "id": "pedidos",
+      "duracion": 14,
+      "subtitulo": "Un toque y el sonidista lo ve al instante: más voz, menos retorno, no me escucho.",
+      "voz": "Con un toque mandás un pedido al sonidista: más voz, menos retorno, no me escucho. Le llega al instante, sin gritar ni hacer señas.",
+      "queHacer": {
+        "cantante": "Elegir Más, tocar Voz; después tocar la frase No me escucho.",
+        "musico": "Elegir Menos, tocar Retorno.",
+        "sonidista": "Ver cómo llegan los pedidos en la consola, ordenados, en vivo."
+      }
+    },
+    {
+      "id": "atendido",
+      "duracion": 10,
+      "subtitulo": "Cuando lo atiende, cada uno lo ve en su pantalla. Sin gritos, sin señas.",
+      "voz": "Cuando el sonidista atiende un pedido, el que lo mandó lo ve en su pantalla. Todos saben qué pasó, sin interrumpir la prueba.",
+      "queHacer": {
+        "sonidista": "Marcar como atendidos los pedidos del cantante y del músico.",
+        "musico": "Mostrar el aviso de Atendido en su pedido.",
+        "cantante": "Mostrar el aviso de Atendido en su pedido."
+      }
+    },
+    {
+      "id": "urgente",
+      "duracion": 8,
+      "subtitulo": "¿Un acople? Los pedidos urgentes avisan al instante en la consola del sonidista.",
+      "voz": "Si hay un acople o un zumbido, mandás un aviso urgente y le llega al sonidista al momento.",
+      "queHacer": {
+        "musico": "Tocar la frase Hay acople (aviso urgente).",
+        "sonidista": "Mostrar cómo aparece y suena el aviso.",
+        "cantante": "Quieto, mirando la sala."
+      }
+    },
+    {
+      "id": "setlist",
+      "duracion": 12,
+      "subtitulo": "Setlist compartido: todos ven el tema actual y el siguiente, con notas de sonido.",
+      "voz": "El setlist es compartido. Todos ven el tema que está sonando y el siguiente, y cada tema puede llevar una nota de sonido para el sonidista, como subir la guitarra en el solo.",
+      "queHacer": {
+        "musico": "Agregar dos temas al setlist y una nota en uno de ellos.",
+        "sonidista": "Mostrar la tarjeta del tema actual con su nota y el siguiente, y tachar un tema.",
+        "cantante": "Mostrar el setlist actualizándose solo."
+      }
+    },
+    {
+      "id": "repertorio",
+      "duracion": 10,
+      "subtitulo": "Tus PDF de letra y acordes, listos para tocar. Transponé el tono para toda la banda.",
+      "voz": "Subís tus PDF de letra y acordes a tu repertorio y los abrís en el visor. Y podés cambiar el tono para toda la banda.",
+      "queHacer": {
+        "musico": "Mi repertorio: abrir un PDF en el visor y mostrar el desplazamiento automático.",
+        "cantante": "Mi repertorio: abrir la letra de un tema.",
+        "sonidista": "Mostrar el setlist con el tema abierto por el músico."
+      }
+    },
+    {
+      "id": "secuencias",
+      "duracion": 8,
+      "subtitulo": "Pistas y secuencias con tono, tempo y volumen, para tocar con base.",
+      "voz": "Cargás pistas y secuencias y ajustás el tono, el tempo y el volumen. Para tocar con base, cada uno a su ritmo.",
+      "queHacer": {
+        "musico": "Mis secuencias: reproducir una pista y abrir el panel de tono, tempo y volumen.",
+        "sonidista": "Mostrar las secuencias de la sala.",
+        "cantante": "Mis secuencias: reproducir la misma pista."
+      }
+    },
+    {
+      "id": "cronograma",
+      "duracion": 8,
+      "subtitulo": "Cronograma de grupos: cada integrante ve el día que le toca y con quién.",
+      "voz": "Y el Cronograma de tu grupo: cada integrante ve qué día le toca y con quién, y el líder arma el mes en minutos.",
+      "queHacer": {
+        "sonidista": "Cronograma: el mes completo, vista compacta (el líder).",
+        "musico": "Cronograma: Solo lo mío.",
+        "cantante": "Cronograma: Solo lo mío."
+      }
+    }
+  ]
+}
