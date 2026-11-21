@@ -114,17 +114,74 @@ void main() {
       }
     });
 
-    test('la plantilla de banda trae dirige, canal, instrumento y una nota privada', () {
+    test('la plantilla de banda trae dirige, canal con instrumentos y una nota privada', () {
       final cols = plantillaColumnas('banda', l);
       expect(cols.map((c) => c.tipo), [
         TipoColumna.persona,
         TipoColumna.siNo,
         TipoColumna.canal,
-        TipoColumna.lista,
         TipoColumna.texto,
       ]);
       expect(cols.last.visible, isFalse);
-      expect(cols[3].opciones, isNotEmpty);
+      expect(cols[2].opciones, isNotEmpty);
+    });
+  });
+
+  group('sugerirCorreo (dominios mal escritos)', () {
+    test('corrige los errores de tipeo más comunes', () {
+      expect(sugerirCorreo('ana@gmial.com'), 'ana@gmail.com');
+      expect(sugerirCorreo('ana@gmail.con'), 'ana@gmail.com');
+      expect(sugerirCorreo('ana@gamil.com'), 'ana@gmail.com');
+      expect(sugerirCorreo('Ana.Perez@hotmial.com'), 'ana.perez@hotmail.com');
+      expect(sugerirCorreo('ana@gmail.co'), 'ana@gmail.com');
+      expect(sugerirCorreo('ana@outlok.com'), 'ana@outlook.com');
+    });
+
+    test('no sugiere nada si el dominio ya es correcto o es distinto', () {
+      expect(sugerirCorreo('ana@gmail.com'), isNull);
+      expect(sugerirCorreo('ana@hotmail.com.ar'), isNull);
+      expect(sugerirCorreo('ana@miiglesia.org'), isNull);
+      expect(sugerirCorreo('ana@empresa.com.ar'), isNull);
+      expect(sugerirCorreo('no es un correo'), isNull);
+      expect(sugerirCorreo(''), isNull);
+    });
+  });
+
+  group('canales con número e instrumento', () {
+    test('normalizarCanales descarta filas sin número y ordena, sin perder repetidos', () {
+      final r = normalizarCanales([
+        {'n': 6, 'e': ' Talkback '},
+        {'n': null, 'e': 'Voz'},
+        {'n': 5, 'e': 'Guitarra'},
+        {'n': 6, 'e': 'Otro'},
+        {'n': 0, 'e': 'Cero'},
+        {'n': 1000, 'e': 'Grande'},
+      ]);
+      expect(r, [
+        {'n': 5, 'e': 'Guitarra'},
+        {'n': 6, 'e': 'Talkback'},
+        {'n': 6, 'e': 'Otro'},
+      ]);
+    });
+
+    test('los instrumentos salen del canal o, si no, de la primera lista', () {
+      final lista = ColumnaCronograma.nueva('Instrumento', TipoColumna.lista,
+          opciones: ['Bajo', 'Voz']);
+      final conOpciones =
+          ColumnaCronograma.nueva('Canal', TipoColumna.canal, opciones: ['Teclado']);
+      final sinOpciones = ColumnaCronograma.nueva('Canal', TipoColumna.canal);
+      expect(instrumentosParaCanal(conOpciones, [conOpciones, lista]), ['Teclado']);
+      expect(instrumentosParaCanal(sinOpciones, [sinOpciones, lista]), ['Bajo', 'Voz']);
+      expect(instrumentosParaCanal(sinOpciones, [sinOpciones]), isEmpty);
+    });
+
+    test('lo que se guarda se muestra como "5 Guitarra, 6 Talkback"', () {
+      final r = normalizarCanales([
+        {'n': 5, 'e': 'Guitarra'},
+        {'n': 6, 'e': 'Talkback'},
+      ]);
+      expect(formatearCanales(r), '5 Guitarra, 6 Talkback');
+      expect(numerosDeCanales(r), [5, 6]);
     });
   });
 

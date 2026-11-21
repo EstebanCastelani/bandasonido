@@ -666,6 +666,10 @@
   "cronoNota": "Nota",
   "cronoAgregarFila": "Aggiungi persona",
   "cronoCanalesAyuda": "Es.: 5 chitarra, 6 talkback",
+  "cronoCanalNumero": "N.",
+  "cronoAgregarCanal": "Canale",
+  "cronoQuitarCanal": "Rimuovi canale",
+  "cronoAgregarInstrumento": "Aggiungi altro",
   "cronoAvisoPersonaRepetida": "{nombre} compare più di una volta in questa data.",
   "@cronoAvisoPersonaRepetida": {
     "placeholders": {
@@ -788,5 +792,14 @@
   "accesosMenuVacio": "Non hai ancora spostato nessun pulsante nel menu. Tieni premuto un pulsante nella home e trascinalo su ☰.",
   "accesosMandarAlMenu": "Sposta nel menu",
   "accesosVolverAlInicio": "Riporta nella home",
-  "accesosOrdenAyuda": "Tieni premuto e trascina per ordinare"
+  "accesosOrdenAyuda": "Tieni premuto e trascina per ordinare",
+  "cronoCorreoSugerencia": "Intendevi {sugerido}?",
+  "@cronoCorreoSugerencia": {
+    "placeholders": {
+      "sugerido": {
+        "type": "String"
+      }
+    }
+  },
+  "cronoCorregir": "Correggi"
 }

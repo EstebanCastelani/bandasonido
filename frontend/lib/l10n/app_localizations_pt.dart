@@ -1765,6 +1765,18 @@ class AppLocalizationsPt extends AppLocalizations {
   String get cronoCanalesAyuda => 'Ex.: 5 violão, 6 talkback';
 
   @override
+  String get cronoCanalNumero => 'N.º';
+
+  @override
+  String get cronoAgregarCanal => 'Canal';
+
+  @override
+  String get cronoQuitarCanal => 'Remover canal';
+
+  @override
+  String get cronoAgregarInstrumento => 'Adicionar outro';
+
+  @override
   String cronoAvisoPersonaRepetida(String nombre) {
     return '$nombre aparece mais de uma vez nesta data.';
   }
@@ -2037,4 +2049,12 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get accesosOrdenAyuda => 'Mantenha pressionado e arraste para ordenar';
+
+  @override
+  String cronoCorreoSugerencia(String sugerido) {
+    return 'Você quis dizer $sugerido?';
+  }
+
+  @override
+  String get cronoCorregir => 'Corrigir';
 }

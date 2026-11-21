@@ -2180,7 +2180,20 @@ class AuthService {
   /// Garantiza que haya alguna sesión de Firebase Auth activa (anónima si
   /// hace falta) antes de leer/escribir datos de una sala. No pisa una
   /// sesión real ya iniciada.
+  /// Si todavía no hay usuario, espera el primer aviso de Firebase (que
+  /// restaura la sesión guardada al abrir la app) antes de dar por hecho que
+  /// no hay sesión. Sin usuario guardado, el aviso llega enseguida con null.
+  static Future<void> esperarSesionRestaurada() async {
+    if (_auth.currentUser != null) return;
+    try {
+      await _auth.authStateChanges().first.timeout(const Duration(seconds: 8));
+    } catch (_) {}
+  }
+
   static Future<void> asegurarSesion() async {
+    // Si se entrara como anónimo antes de que Firebase restaure la sesión se
+    // pisaría la cuenta real.
+    await esperarSesionRestaurada();
     if (_auth.currentUser == null) {
       await _auth.signInAnonymously();
     }
@@ -5317,6 +5330,12 @@ class _SplashScreenState extends State<SplashScreen> {
       debugPrint("Error leyendo sesión guardada: $e");
     }
 
+    // Firebase restaura la sesión guardada con un retraso (más largo en
+    // celulares lentos): sin esperar, una cuenta ya iniciada caía en la
+    // pantalla de bienvenida y parecía que la app había cerrado la sesión.
+    await AuthService.esperarSesionRestaurada();
+    if (!mounted) return;
+
     final destino = AuthService.esUsuarioRegistrado
         ? const IngressMenuScreen()
         : const BienvenidaScreen();
@@ -7292,8 +7311,17 @@ class IngressMenuScreen extends StatelessWidget {
     );
   }
 
+  /// Se rehace cuando Firebase termina de restaurar la sesión: al abrir la app
+  /// puede tardar un instante y la persona no cerró sesión (en celulares
+  /// lentos parecía que la app la había cerrado sola).
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => StreamBuilder<User?>(
+        stream: AuthService.authStateChanges(),
+        initialData: AuthService.currentUser,
+        builder: (context, _) => _construir(context),
+      );
+
+  Widget _construir(BuildContext context) {
     final isLight = Theme.of(context).brightness == Brightness.light;
 
     final user = AuthService.currentUser;
@@ -15970,6 +15998,53 @@ String? normalizarCorreo(String s) {
   return RegExp(r'^[^\s@]+@[^\s@]+\.[^\s@]+$').hasMatch(c) ? c : null;
 }
 
+int _distanciaEdicion(String a, String b) {
+  var previa = List<int>.generate(b.length + 1, (j) => j);
+  for (var i = 1; i <= a.length; i++) {
+    final actual = List<int>.filled(b.length + 1, 0)..[0] = i;
+    for (var j = 1; j <= b.length; j++) {
+      final costo = a[i - 1] == b[j - 1] ? 0 : 1;
+      actual[j] = [previa[j] + 1, actual[j - 1] + 1, previa[j - 1] + costo]
+          .reduce((x, y) => x < y ? x : y);
+    }
+    previa = actual;
+  }
+  return previa[b.length];
+}
+
+/// Dominios de correo muy usados, para avisar de errores de tipeo.
+const List<String> _dominiosComunes = [
+  'gmail.com',
+  'hotmail.com',
+  'outlook.com',
+  'yahoo.com',
+  'icloud.com',
+  'live.com',
+  'yahoo.com.ar',
+  'hotmail.com.ar',
+];
+
+/// Si el correo parece tener mal escrito un dominio conocido ("gmial.com",
+/// "gmail.con", "hotmial.com"), devuelve el correo corregido; si no, null.
+/// Solo sugiere; la persona decide.
+String? sugerirCorreo(String correo) {
+  final norm = normalizarCorreo(correo);
+  if (norm == null) return null;
+  final arroba = norm.lastIndexOf('@');
+  final dominio = norm.substring(arroba + 1);
+  if (_dominiosComunes.contains(dominio)) return null;
+  String? mejor;
+  var mejorD = 3;
+  for (final d in _dominiosComunes) {
+    final dist = _distanciaEdicion(dominio, d);
+    if (dist < mejorD && dist <= 2 && (dominio.length - d.length).abs() <= 2) {
+      mejorD = dist;
+      mejor = d;
+    }
+  }
+  return mejor == null ? null : '${norm.substring(0, arroba)}@$mejor';
+}
+
 /// "5 guitarra, 6 talkback" -> [{n: 5, e: 'guitarra'}, {n: 6, e: 'talkback'}].
 /// Lo que no empieza con un número se ignora.
 List<Map<String, dynamic>> parsearCanales(String texto) {
@@ -16003,6 +16078,39 @@ List<int> numerosDeCanales(Object? valor) {
     for (final c in valor)
       if (_mapaDe(c)['n'] is int) _mapaDe(c)['n'] as int
   ];
+}
+
+/// Los instrumentos que se ofrecen en una fila de canal: las opciones de la
+/// propia columna de canal o, si no tiene, las de la primera columna de lista
+/// (grupos creados antes de que el canal llevara su instrumento).
+List<String> instrumentosParaCanal(
+    ColumnaCronograma canal, List<ColumnaCronograma> columnas) {
+  if (canal.opciones.isNotEmpty) return canal.opciones;
+  for (final c in columnas) {
+    if (c.tipo == TipoColumna.lista && c.opciones.isNotEmpty) return c.opciones;
+  }
+  return const [];
+}
+
+/// Deja una lista de canales lista para guardar: sin filas sin número y
+/// ordenada por número. Los números repetidos NO se descartan (se perdería lo
+/// que la persona escribió): la pantalla los marca con el aviso de canal
+/// repetido y ella decide.
+List<Map<String, dynamic>> normalizarCanales(
+    Iterable<Map<String, dynamic>> filas) {
+  final validas = <Map<String, dynamic>>[];
+  for (final f in filas) {
+    final n = f['n'];
+    if (n is! int || n < 1 || n > 999) continue;
+    validas.add({'n': n, 'e': (f['e'] as String? ?? '').trim()});
+  }
+  // El orden de Dart no es estable: se desempata por el orden de carga.
+  final indices = List<int>.generate(validas.length, (i) => i)
+    ..sort((x, y) {
+      final c = (validas[x]['n'] as int).compareTo(validas[y]['n'] as int);
+      return c != 0 ? c : x.compareTo(y);
+    });
+  return [for (final i in indices) validas[i]];
 }
 
 enum TipoAviso { personaRepetida, canalRepetido, filaSinPersona }
@@ -16128,8 +16236,7 @@ List<ColumnaCronograma> plantillaColumnas(String clave, AppLocalizations l) {
       return [
         persona,
         ColumnaCronograma.nueva(l.cronoColDirige, TipoColumna.siNo),
-        ColumnaCronograma.nueva(l.cronoColCanal, TipoColumna.canal),
-        ColumnaCronograma.nueva(l.cronoColInstrumento, TipoColumna.lista,
+        ColumnaCronograma.nueva(l.cronoColCanal, TipoColumna.canal,
             opciones: [
               l.cronoInstBateria,
               l.cronoInstBajo,
@@ -17326,6 +17433,10 @@ class _IntegrantesTab extends StatelessWidget {
     final nombre = TextEditingController(text: i?.nombre ?? '');
     final correo = TextEditingController(text: i?.correo ?? '');
     String? error;
+    // Corrección propuesta para un correo con el dominio mal escrito. La
+    // primera vez se avisa; si la persona vuelve a tocar Guardar, se respeta.
+    String? sugerencia;
+    var avisado = false;
     final ok = await showDialog<bool>(
       context: context,
       builder: (c) => StatefulBuilder(
@@ -17344,9 +17455,28 @@ class _IntegrantesTab extends StatelessWidget {
             TextField(
               controller: correo,
               keyboardType: TextInputType.emailAddress,
+              onChanged: (_) => setD(() {
+                error = null;
+                sugerencia = null;
+                avisado = false;
+              }),
               decoration: InputDecoration(
                   labelText: l.cronoCorreo, errorText: error),
             ),
+            if (sugerencia != null)
+              Align(
+                alignment: Alignment.centerLeft,
+                child: TextButton.icon(
+                  icon: const Icon(Icons.auto_fix_high, size: 18),
+                  label: Text(l.cronoCorregir),
+                  onPressed: () => setD(() {
+                    correo.text = sugerencia!;
+                    sugerencia = null;
+                    error = null;
+                    avisado = false;
+                  }),
+                ),
+              ),
           ]),
           actions: [
             TextButton(
@@ -17364,6 +17494,15 @@ class _IntegrantesTab extends StatelessWidget {
                 if (norm != null &&
                     integrantes.any((x) => x.id != i?.id && x.correo == norm)) {
                   setD(() => error = l.cronoCorreoRepetido);
+                  return;
+                }
+                final propuesta = texto.isEmpty ? null : sugerirCorreo(texto);
+                if (propuesta != null && !avisado) {
+                  setD(() {
+                    avisado = true;
+                    sugerencia = propuesta;
+                    error = l.cronoCorreoSugerencia(propuesta);
+                  });
                   return;
                 }
                 Navigator.pop(c, true);
@@ -17995,8 +18134,38 @@ class _ReunionEditorScreenState extends State<ReunionEditorScreen> {
     }
   }
 
+  /// Instrumentos agregados en esta pantalla (todavía pueden no estar en el
+  /// grupo si falló el guardado).
+  final List<String> _instrumentosNuevos = [];
+
+  List<String> _instrumentosDe(ColumnaCronograma c) {
+    final base = instrumentosParaCanal(c, widget.grupo.columnas);
+    return [
+      ...base,
+      for (final n in _instrumentosNuevos)
+        if (!base.any((o) => o.toLowerCase() == n.toLowerCase())) n
+    ];
+  }
+
+  /// Suma un instrumento escrito por la persona a la lista del grupo, para que
+  /// quede disponible la próxima vez y para los demás editores.
+  Future<void> _agregarInstrumento(ColumnaCronograma canal, String nombre) async {
+    final actuales = _instrumentosDe(canal);
+    if (actuales.any((o) => o.toLowerCase() == nombre.toLowerCase())) return;
+    setState(() => _instrumentosNuevos.add(nombre));
+    try {
+      final nuevas = [
+        for (final c in widget.grupo.columnas)
+          (c.id == canal.id ? c.copiar(opciones: _instrumentosDe(canal)) : c)
+              .aMapa()
+      ];
+      await GruposService.actualizar(widget.grupo.id, {'columnas': nuevas});
+    } catch (e) {
+      if (mounted) _falloCrono(context, e);
+    }
+  }
+
   Widget _campo(FilaCronograma f, ColumnaCronograma c) {
-    final l = context.l10n;
     final v = f.valores[c.id];
     switch (c.tipo) {
       case TipoColumna.persona:
@@ -18012,11 +18181,15 @@ class _ReunionEditorScreenState extends State<ReunionEditorScreen> {
           onChanged: (x) => setState(() => f.valores[c.id] = x ?? ''),
         );
       case TipoColumna.canal:
-        return TextField(
-          controller: _controlador(f.id, c.id, formatearCanales(v)),
-          decoration:
-              InputDecoration(labelText: c.nombre, helperText: l.cronoCanalesAyuda),
-          onChanged: (t) => setState(() => f.valores[c.id] = parsearCanales(t)),
+        return _CanalesEditor(
+          key: ValueKey('canales${f.id}${c.id}'),
+          titulo: c.nombre,
+          inicial: v is List
+              ? [for (final x in v) _mapaDe(x)]
+              : const <Map<String, dynamic>>[],
+          instrumentos: _instrumentosDe(c),
+          onChanged: (lista) => setState(() => f.valores[c.id] = lista),
+          onInstrumentoNuevo: (nombre) => _agregarInstrumento(c, nombre),
         );
       case TipoColumna.siNo:
         return SwitchListTile(
@@ -18287,3 +18460,204 @@ class _ElegirReunionDialogState extends State<_ElegirReunionDialog> {
     );
   }
 }
+
+
+// --- Editor de canales: una fila por canal (número + instrumento) ---
+
+/// Valor interno de la opción "Agregar instrumento" de la lista.
+const String _kAgregarInstrumento = '\u0000agregar';
+
+class _FilaCanalEdit {
+  static int _contador = 0;
+  final int id = _contador++;
+  final TextEditingController numero;
+  String instrumento;
+  _FilaCanalEdit(int? n, this.instrumento)
+      : numero = TextEditingController(text: n == null ? '' : '$n');
+}
+
+/// Los canales de una persona en una fecha: cada uno es un número y un
+/// instrumento, y "+ Canal" suma otra fila.
+class _CanalesEditor extends StatefulWidget {
+  final String titulo;
+  final List<Map<String, dynamic>> inicial;
+  final List<String> instrumentos;
+  final ValueChanged<List<Map<String, dynamic>>> onChanged;
+
+  /// Se llama cuando la persona escribe un instrumento que no estaba en la
+  /// lista, para que se guarde en el grupo y quede disponible para todos.
+  final Future<void> Function(String) onInstrumentoNuevo;
+  const _CanalesEditor({
+    super.key,
+    required this.titulo,
+    required this.inicial,
+    required this.instrumentos,
+    required this.onChanged,
+    required this.onInstrumentoNuevo,
+  });
+
+  @override
+  State<_CanalesEditor> createState() => _CanalesEditorState();
+}
+
+class _CanalesEditorState extends State<_CanalesEditor> {
+  late final List<_FilaCanalEdit> _filas = [
+    for (final m in widget.inicial)
+      _FilaCanalEdit(m['n'] is int ? m['n'] as int : null,
+          (m['e'] as String? ?? '').trim()),
+  ];
+
+  @override
+  void dispose() {
+    for (final f in _filas) {
+      f.numero.dispose();
+    }
+    super.dispose();
+  }
+
+  /// Pide el nombre de un instrumento nuevo; null si se cancela o queda vacío.
+  Future<String?> _pedirInstrumento() async {
+    final l = context.l10n;
+    final ctrl = TextEditingController();
+    final r = await showDialog<String>(
+      context: context,
+      builder: (c) => AlertDialog(
+        title: Text(l.cronoAgregarInstrumento),
+        content: TextField(
+          controller: ctrl,
+          autofocus: true,
+          maxLength: 40,
+          textCapitalization: TextCapitalization.sentences,
+          decoration: InputDecoration(labelText: l.cronoColInstrumento),
+          onSubmitted: (t) => Navigator.pop(c, t),
+        ),
+        actions: [
+          TextButton(
+              onPressed: () => Navigator.pop(c), child: Text(l.cancelar)),
+          FilledButton(
+              onPressed: () => Navigator.pop(c, ctrl.text),
+              child: Text(l.guardar)),
+        ],
+      ),
+    );
+    _soltarDespues([ctrl]);
+    final t = r?.trim() ?? '';
+    return t.isEmpty ? null : t;
+  }
+
+  void _avisar() => widget.onChanged(normalizarCanales([
+        for (final f in _filas)
+          {'n': int.tryParse(f.numero.text.trim()), 'e': f.instrumento}
+      ]));
+
+  /// Las opciones del instrumento, más el valor que ya tenía la fila si no
+  /// está en la lista (para no perderlo).
+  List<String> _opcionesDe(_FilaCanalEdit f) {
+    final base = widget.instrumentos;
+    if (f.instrumento.isEmpty) return base;
+    for (final o in base) {
+      if (o.toLowerCase() == f.instrumento.toLowerCase()) {
+        f.instrumento = o;
+        return base;
+      }
+    }
+    return [...base, f.instrumento];
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l = context.l10n;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Padding(
+          padding: const EdgeInsets.only(top: 4, bottom: 6),
+          child: Text(widget.titulo,
+              style: Theme.of(context).textTheme.bodySmall),
+        ),
+        for (final f in _filas)
+          Padding(
+            key: ValueKey('canal${f.id}'),
+            padding: const EdgeInsets.only(bottom: 8),
+            child: Row(
+              children: [
+                SizedBox(
+                  width: 76,
+                  child: TextField(
+                    controller: f.numero,
+                    keyboardType: TextInputType.number,
+                    inputFormatters: [
+                      FilteringTextInputFormatter.digitsOnly,
+                      LengthLimitingTextInputFormatter(3),
+                    ],
+                    decoration: InputDecoration(labelText: l.cronoCanalNumero),
+                    onChanged: (_) => _avisar(),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: DropdownButtonFormField<String>(
+                    key: ValueKey('inst${f.id}-${f.instrumento}'),
+                    initialValue: f.instrumento.isEmpty ? null : f.instrumento,
+                    isExpanded: true,
+                    decoration:
+                        InputDecoration(labelText: l.cronoColInstrumento),
+                    items: [
+                      for (final o in _opcionesDe(f))
+                        DropdownMenuItem(value: o, child: Text(o)),
+                      DropdownMenuItem(
+                        value: _kAgregarInstrumento,
+                        child: Row(children: [
+                          Icon(Icons.add, size: 18, color: context.acento),
+                          const SizedBox(width: 6),
+                          Flexible(
+                              child: Text(l.cronoAgregarInstrumento,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(color: context.acento))),
+                        ]),
+                      ),
+                    ],
+                    onChanged: (x) async {
+                      if (x == _kAgregarInstrumento) {
+                        final nuevo = await _pedirInstrumento();
+                        if (nuevo == null || !mounted) {
+                          // Vuelve a mostrar lo que tenía la fila.
+                          setState(() {});
+                          return;
+                        }
+                        await widget.onInstrumentoNuevo(nuevo);
+                        if (!mounted) return;
+                        setState(() => f.instrumento = nuevo);
+                      } else {
+                        setState(() => f.instrumento = x ?? '');
+                      }
+                      _avisar();
+                    },
+                  ),
+                ),
+                IconButton(
+                  tooltip: l.cronoQuitarCanal,
+                  icon: const Icon(Icons.close),
+                  onPressed: () {
+                    setState(() => _filas.remove(f));
+                    f.numero.dispose();
+                    _avisar();
+                  },
+                ),
+              ],
+            ),
+          ),
+        Align(
+          alignment: Alignment.centerLeft,
+          child: OutlinedButton.icon(
+            onPressed: () =>
+                setState(() => _filas.add(_FilaCanalEdit(null, ''))),
+            icon: const Icon(Icons.add, size: 18),
+            label: Text(l.cronoAgregarCanal),
+          ),
+        ),
+      ],
+    );
+  }
+}
+

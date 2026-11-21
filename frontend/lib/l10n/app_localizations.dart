@@ -3068,6 +3068,30 @@ abstract class AppLocalizations {
   /// **'Ej.: 5 guitarra, 6 talkback'**
   String get cronoCanalesAyuda;
 
+  /// No description provided for @cronoCanalNumero.
+  ///
+  /// In es, this message translates to:
+  /// **'N.º'**
+  String get cronoCanalNumero;
+
+  /// No description provided for @cronoAgregarCanal.
+  ///
+  /// In es, this message translates to:
+  /// **'Canal'**
+  String get cronoAgregarCanal;
+
+  /// No description provided for @cronoQuitarCanal.
+  ///
+  /// In es, this message translates to:
+  /// **'Quitar canal'**
+  String get cronoQuitarCanal;
+
+  /// No description provided for @cronoAgregarInstrumento.
+  ///
+  /// In es, this message translates to:
+  /// **'Agregar otro'**
+  String get cronoAgregarInstrumento;
+
   /// No description provided for @cronoAvisoPersonaRepetida.
   ///
   /// In es, this message translates to:
@@ -3553,6 +3577,18 @@ abstract class AppLocalizations {
   /// In es, this message translates to:
   /// **'Mantené apretado y arrastrá para ordenar'**
   String get accesosOrdenAyuda;
+
+  /// No description provided for @cronoCorreoSugerencia.
+  ///
+  /// In es, this message translates to:
+  /// **'¿Quisiste decir {sugerido}?'**
+  String cronoCorreoSugerencia(String sugerido);
+
+  /// No description provided for @cronoCorregir.
+  ///
+  /// In es, this message translates to:
+  /// **'Corregir'**
+  String get cronoCorregir;
 }
 
 class _AppLocalizationsDelegate
