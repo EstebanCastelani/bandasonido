@@ -2,7 +2,18 @@
 
 Formato: [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). La versión se escribe en `frontend/pubspec.yaml` (`version: X.Y.Z+N`) y en `kVersionApp` de `frontend/lib/main.dart` (una prueba verifica que coincidan); cada versión publicada lleva un tag `vX.Y.Z` en Git. Para volver a una versión anterior ver `OPERACION.md`.
 
-## [Sin publicar] — irá en la próxima versión (commit `7ce04df`, rama `desarrollo`)
+## [1.3.1] — armada, sin subir a Play todavía (21-nov-2026)
+
+_Versión 1.3.1 (código 6). Trae los botones del inicio personalizables, el nuevo editor de canales del Cronograma, el aviso de correo mal escrito y un arreglo para que la sesión no parezca cerrarse sola. Probada en un Redmi con Firebase real (compilación de prueba). Falta subirla a la prueba cerrada._
+
+### Cronograma y sesión (20 y 21-nov-2026)
+- **Canales con número e instrumento**: cada canal es una fila (número + lista de instrumentos) con **"+ Canal"** para sumar otra y una ✕ para quitarla. La lista de instrumentos tiene **"Agregar otro"**: lo que escribís queda guardado en el grupo y disponible para todos los editores. Las fechas viejas con `5 guitarra, 6 talkback` se abren ya separadas. En el mes se ve `Ana · 5 Guitarra, 6 Talkback`. La plantilla "Banda con consola" ya trae el canal con sus instrumentos, sin columna Instrumento aparte (los grupos viejos la conservan).
+- **Los números de canal repetidos no se descartan**: se conservan y aparece el aviso "El canal 5 está asignado dos veces".
+- **Aviso de correo mal escrito** al cargar un integrante: si el dominio parece un error (`gmial.com`, `gmail.con`, `hotmial.com`) sale "¿Quisiste decir…?" con **Corregir**; si se vuelve a tocar Guardar, se respeta lo escrito. (La invitación por WhatsApp que se probó se sacó a pedido del dueño.)
+- **La sesión ya no parece cerrarse sola**: la app esperaba mal a que Firebase restaurara la cuenta al abrir; en celulares lentos (por ejemplo un Moto E22) caía en la bienvenida, y con una sala guardada podía entrar como anónimo pisando la cuenta. Ahora espera el primer aviso de Firebase (hasta 8 s) antes de decidir; el menú de inicio se rehace solo cuando la sesión termina de restaurarse. No se pudo probar en el celular que lo reportó.
+- Textos nuevos en los 5 idiomas; 296 pruebas pasan.
+
+### Botones del inicio personalizables (parte de la 1.3.1)
 
 ### Botones del inicio personalizables (Pro, 20-nov-2026)
 - **Mantené apretado un botón del inicio y arrastralo al menú ☰** (Mis salas, Cronograma, Mis frases, Mi repertorio, Mis secuencias, Acceso sonidista). En el menú, sección "Tus accesos", se reordenan arrastrando y se abren con un toque. Es una función **Pro**: sin Pro, mantener apretado avisa con un botón al Plan Pro.

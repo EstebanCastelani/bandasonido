@@ -1094,6 +1094,12 @@ registrada sin chequear `esPro` — ver §8 para cómo revertir esto.
     - **UI**: `_AccesosDeCuenta` (inicio; Pro → `LongPressDraggable<String>`, no Pro → long-press con SnackBar al Plan Pro); `MenuHamburguesa` es StatefulWidget con `DragTarget<String>` sobre ☰ y `_EntradaAccesosMenu` (entrada propia del popup con filas `LongPressDraggable`/`DragTarget`; un `ListView` no cabe en un popup por el `IntrinsicWidth`); `AccesosInicioScreen` (Configuración → "Pantalla de inicio": flechas, reordenar, restaurar).
     - **Probado en un Redmi (20-nov)** con `adb shell input motionevent` (DOWN, esperar 1 s, MOVE por pasos, UP): `input swipe` y `draganddrop` no sirven, porque el scroll gana al long-press. Sin comprobar: el aviso de primera vez y la sincronización entre dos dispositivos.
 
+54. **Versión 1.3.1 (código 6, 21-nov-2026, armada, sin subir a Play)**: botones del inicio personalizables (punto 53), editor de canales del Cronograma y arreglo de sesión.
+    - **Canales**: `_CanalesEditor` (al final de `main.dart`): filas número + instrumento; `normalizarCanales` (sin número se descarta, los repetidos se CONSERVAN, ordena por número), `instrumentosParaCanal` (opciones del canal o, si no, de la primera columna lista). "Agregar otro" llama a `_agregarInstrumento` de `ReunionEditorScreen`, que guarda las opciones en la columna canal del grupo (`GruposService.actualizar`). El valor guardado sigue siendo la lista `[{n, e}]` de siempre.
+    - **Correo**: `sugerirCorreo` (distancia de edición ≤2 contra dominios comunes; solo sugiere). El botón de invitar por WhatsApp se probó y se sacó a pedido del dueño.
+    - **Sesión**: `AuthService.esperarSesionRestaurada()` (espera `authStateChanges().first`, 8 s) se usa en la pantalla de carga y en `asegurarSesion`; `IngressMenuScreen` escucha `authStateChanges`. Causa probable del reporte de un Moto E22 (no confirmada en ese celular).
+    - **Pruebas en el celular**: instalar la compilación de depuración por USB solo actualiza si ya hay una de depuración (la de Play tiene otra firma: hay que desinstalar). Para manejar la pantalla: `adb shell input tap`, `uiautomator dump` (la app expone `content-desc`) y comprobar la ventana en primer plano (`dumpsys window | grep mCurrentFocus`) antes de tocar: un toque perdido cayó una vez en WhatsApp.
+
 ## 6. Modelo de seguridad de las salas — trade-off consciente, no bug
 
 `salas/{codigoSala}/pedidos` y `.../setlist` se leen/escriben con
