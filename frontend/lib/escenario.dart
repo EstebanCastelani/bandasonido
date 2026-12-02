@@ -1245,6 +1245,15 @@ class EventoShow {
   final String grupoNombre;
   final FijadoEvento? fijado;
 
+  /// Plan de tiempos del show (sets, descansos y cambios de escenario).
+  final List<BloqueShow> bloques;
+
+  /// Lo que se anota después del show.
+  final String observacionesPost;
+
+  /// El cronómetro compartido; null si nunca se usó.
+  final RelojShow? reloj;
+
   const EventoShow({
     required this.id,
     required this.nombre,
@@ -1256,6 +1265,9 @@ class EventoShow {
     this.grupoId = '',
     this.grupoNombre = '',
     this.fijado,
+    this.bloques = const [],
+    this.observacionesPost = '',
+    this.reloj,
   });
 
   static const Object _igual = Object();
@@ -1270,6 +1282,9 @@ class EventoShow {
     String? grupoId,
     String? grupoNombre,
     Object? fijado = _igual,
+    List<BloqueShow>? bloques,
+    String? observacionesPost,
+    Object? reloj = _igual,
   }) =>
       EventoShow(
         id: id,
@@ -1285,6 +1300,12 @@ class EventoShow {
             grupoNombre == null ? this.grupoNombre : _recortar(grupoNombre, 80),
         fijado:
             identical(fijado, _igual) ? this.fijado : fijado as FijadoEvento?,
+        bloques:
+            bloques == null ? this.bloques : List.of(bloques.take(kMaxBloques)),
+        observacionesPost: observacionesPost == null
+            ? this.observacionesPost
+            : _recortar(observacionesPost, kMaxObsPosteriores),
+        reloj: identical(reloj, _igual) ? this.reloj : reloj as RelojShow?,
       );
 
   Map<String, dynamic> aMapa(String duenoUid) => {
@@ -1297,6 +1318,10 @@ class EventoShow {
         if (grupoId.isNotEmpty) 'grupoId': grupoId,
         if (grupoId.isNotEmpty) 'grupoNombre': grupoNombre,
         if (fijado != null) 'fijado': fijado!.aMapa(),
+        if (bloques.isNotEmpty) 'bloques': [for (final b in bloques) b.aMapa()],
+        if (observacionesPost.isNotEmpty)
+          'observacionesPost': observacionesPost,
+        if (reloj != null) 'reloj': reloj!.aMapa(),
         'duenoUid': duenoUid,
       };
 
@@ -1316,8 +1341,260 @@ class EventoShow {
       grupoId: _recortar(d['grupoId'], 40),
       grupoNombre: _recortar(d['grupoNombre'], 80),
       fijado: FijadoEvento.deMapa(d['fijado']),
+      bloques: BloqueShow.lista(d['bloques']),
+      observacionesPost: _recortar(d['observacionesPost'], kMaxObsPosteriores),
+      reloj: RelojShow.deMapa(d['reloj']),
     );
   }
+}
+
+// --- Tiempos y cronómetro del show (Etapa 9) ---
+
+const int kMaxBloques = 20;
+const int kMaxNombreBloque = 40;
+const int kMaxMinutosBloque = 240;
+const int kMaxObsPosteriores = 500;
+
+/// Tope del cronómetro (24 h) para que un dato roto no desborde nada.
+const int kMaxRelojMs = 86400000;
+
+enum TipoBloque {
+  set,
+  descanso,
+  cambio;
+
+  static TipoBloque deClave(Object? c) {
+    for (final t in values) {
+      if (t.name == c) return t;
+    }
+    return set;
+  }
+
+  IconData get icono => switch (this) {
+        set => Icons.queue_music,
+        descanso => Icons.free_breakfast_outlined,
+        cambio => Icons.swap_horiz,
+      };
+
+  String nombre(AppLocalizations l) => switch (this) {
+        set => l.bloqueSet,
+        descanso => l.bloqueDescanso,
+        cambio => l.bloqueCambio,
+      };
+}
+
+/// Un tramo del show con su duración estimada.
+class BloqueShow {
+  final String id;
+  final TipoBloque tipo;
+  final String nombre;
+  final int minutos;
+  const BloqueShow({
+    required this.id,
+    required this.tipo,
+    this.nombre = '',
+    this.minutos = 30,
+  });
+
+  BloqueShow copiar({String? nombre, int? minutos}) => BloqueShow(
+        id: id,
+        tipo: tipo,
+        nombre:
+            nombre == null ? this.nombre : _recortar(nombre, kMaxNombreBloque),
+        minutos: minutos == null ? this.minutos : _minutosValidos(minutos),
+      );
+
+  static int _minutosValidos(Object? v) =>
+      v is num ? v.toInt().clamp(1, kMaxMinutosBloque) : 1;
+
+  /// El nombre para mostrar: el escrito o el del tipo.
+  String nombreVisible(AppLocalizations l) =>
+      nombre.isEmpty ? tipo.nombre(l) : nombre;
+
+  Map<String, dynamic> aMapa() =>
+      {'id': id, 'tipo': tipo.name, 'nombre': nombre, 'minutos': minutos};
+
+  static BloqueShow? deMapa(Object? m) {
+    if (m is! Map) return null;
+    final id = m['id'];
+    if (id is! String || id.isEmpty || id.length > 20) return null;
+    return BloqueShow(
+      id: id,
+      tipo: TipoBloque.deClave(m['tipo']),
+      nombre: _recortar(m['nombre'], kMaxNombreBloque),
+      minutos: _minutosValidos(m['minutos']),
+    );
+  }
+
+  /// Lee la lista guardada: descarta lo inválido y lo repetido, y respeta el
+  /// máximo.
+  static List<BloqueShow> lista(Object? crudos) {
+    if (crudos is! List) return const [];
+    final vistos = <String>{};
+    final r = <BloqueShow>[];
+    for (final c in crudos) {
+      final b = deMapa(c);
+      if (b == null || !vistos.add(b.id)) continue;
+      r.add(b);
+      if (r.length >= kMaxBloques) break;
+    }
+    return r;
+  }
+}
+
+BloqueShow bloqueNuevo(TipoBloque tipo, List<BloqueShow> actuales) {
+  final usados = {for (final b in actuales) b.id};
+  var n = actuales.length + 1;
+  while (usados.contains('b$n')) {
+    n++;
+  }
+  return BloqueShow(
+      id: 'b$n',
+      tipo: tipo,
+      minutos: switch (tipo) {
+        TipoBloque.set => 45,
+        TipoBloque.descanso => 15,
+        TipoBloque.cambio => 10,
+      });
+}
+
+/// Mueve un bloque [delta] lugares (-1 sube, 1 baja); devuelve la misma lista
+/// si no se puede.
+List<BloqueShow> moverBloque(List<BloqueShow> bloques, String id, int delta) {
+  final i = bloques.indexWhere((b) => b.id == id);
+  final j = i + delta;
+  if (i < 0 || j < 0 || j >= bloques.length) return bloques;
+  final copia = List.of(bloques);
+  final b = copia.removeAt(i);
+  copia.insert(j, b);
+  return copia;
+}
+
+Duration duracionEstimada(List<BloqueShow> bloques) =>
+    Duration(minutes: bloques.fold(0, (s, b) => s + b.minutos));
+
+/// 'm:ss' o 'h:mm:ss'.
+String formatoDuracion(Duration d) {
+  final s = d.inSeconds < 0 ? 0 : d.inSeconds;
+  final h = s ~/ 3600;
+  final m = (s % 3600) ~/ 60;
+  final seg = s % 60;
+  final ss = seg.toString().padLeft(2, '0');
+  return h > 0 ? '$h:${m.toString().padLeft(2, '0')}:$ss' : '$m:$ss';
+}
+
+/// La hora (HH:MM) que resulta de sumar [despues] a [hora]; '' si no hay hora.
+String horaMasDuracion(String hora, Duration despues) {
+  final h = horaEventoValida(hora);
+  if (h.isEmpty) return '';
+  final base = int.parse(h.substring(0, 2)) * 60 + int.parse(h.substring(3));
+  final total = (base + despues.inMinutes) % 1440;
+  return '${(total ~/ 60).toString().padLeft(2, '0')}:${(total % 60).toString().padLeft(2, '0')}';
+}
+
+enum EstadoReloj { detenido, corriendo, pausado }
+
+/// El cronómetro compartido del show. No se escribe cada segundo: se guarda el
+/// momento en que arrancó (según el reloj del dispositivo del dueño) y lo ya
+/// acumulado; cada pantalla calcula el tiempo con su propia hora, así que dos
+/// dispositivos con la hora desfasada verán una diferencia pequeña.
+class RelojShow {
+  final EstadoReloj estado;
+  final DateTime? base;
+  final int acumuladoMs;
+  const RelojShow({
+    this.estado = EstadoReloj.detenido,
+    this.base,
+    this.acumuladoMs = 0,
+  });
+
+  Duration transcurrido(DateTime ahora) {
+    var ms = acumuladoMs;
+    if (estado == EstadoReloj.corriendo && base != null) {
+      final extra = ahora.difference(base!).inMilliseconds;
+      ms += extra < 0 ? 0 : extra;
+    }
+    return Duration(milliseconds: ms.clamp(0, kMaxRelojMs));
+  }
+
+  /// Terminó: se detuvo con algo de tiempo contado.
+  bool get terminado => estado == EstadoReloj.detenido && acumuladoMs > 0;
+
+  RelojShow iniciar(DateTime ahora) => RelojShow(
+      estado: EstadoReloj.corriendo, base: ahora, acumuladoMs: acumuladoMs);
+
+  RelojShow pausar(DateTime ahora) => RelojShow(
+      estado: EstadoReloj.pausado,
+      acumuladoMs: transcurrido(ahora).inMilliseconds);
+
+  RelojShow finalizar(DateTime ahora) => RelojShow(
+      estado: EstadoReloj.detenido,
+      acumuladoMs: transcurrido(ahora).inMilliseconds);
+
+  RelojShow reiniciar() => const RelojShow();
+
+  Map<String, dynamic> aMapa() => {
+        'estado': estado.name,
+        'acumuladoMs': acumuladoMs,
+        if (base != null) 'base': Timestamp.fromDate(base!),
+      };
+
+  static RelojShow? deMapa(Object? m) {
+    if (m is! Map) return null;
+    final ac = m['acumuladoMs'];
+    final base = m['base'];
+    var estado = EstadoReloj.values.firstWhere((e) => e.name == m['estado'],
+        orElse: () => EstadoReloj.detenido);
+    final fecha = base is Timestamp ? base.toDate() : null;
+    // Corriendo sin hora de inicio no se puede seguir: queda en pausa.
+    if (estado == EstadoReloj.corriendo && fecha == null) {
+      estado = EstadoReloj.pausado;
+    }
+    return RelojShow(
+      estado: estado,
+      base: estado == EstadoReloj.corriendo ? fecha : null,
+      acumuladoMs: ac is num ? ac.toInt().clamp(0, kMaxRelojMs) : 0,
+    );
+  }
+}
+
+/// Dónde está el show dentro del plan de bloques.
+class PosicionPlan {
+  /// El bloque en curso y el que sigue (null si no hay).
+  final BloqueShow? actual;
+  final BloqueShow? siguiente;
+  final int? indice;
+
+  /// Lo que falta para terminar el bloque en curso.
+  final Duration restante;
+
+  /// Cuánto se pasó del tiempo estimado total (cero mientras no se pasó).
+  final Duration excedido;
+  const PosicionPlan({
+    this.actual,
+    this.siguiente,
+    this.indice,
+    this.restante = Duration.zero,
+    this.excedido = Duration.zero,
+  });
+}
+
+PosicionPlan posicionEnPlan(List<BloqueShow> bloques, Duration transcurrido) {
+  var inicio = Duration.zero;
+  for (var i = 0; i < bloques.length; i++) {
+    final fin = inicio + Duration(minutes: bloques[i].minutos);
+    if (transcurrido < fin) {
+      return PosicionPlan(
+        actual: bloques[i],
+        siguiente: i + 1 < bloques.length ? bloques[i + 1] : null,
+        indice: i,
+        restante: fin - transcurrido,
+      );
+    }
+    inicio = fin;
+  }
+  return PosicionPlan(
+      excedido: bloques.isEmpty ? Duration.zero : transcurrido - inicio);
 }
 
 /// Un id corto para un evento nuevo.
@@ -1365,6 +1642,7 @@ EventoShow duplicarEvento(EventoShow e, String id, String nombre) => EventoShow(
       notas: e.notas,
       grupoId: e.grupoId,
       grupoNombre: e.grupoNombre,
+      bloques: e.bloques,
       fijado: e.fijado == null
           ? null
           : FijadoEvento(
@@ -1915,6 +2193,9 @@ class EscenarioEditor extends StatefulWidget {
   final Future<bool?> Function(String grupoId, String fecha)?
       hayReunionCronograma;
 
+  /// La hora actual para el cronómetro (se cambia para probar).
+  final DateTime Function()? horaActual;
+
   const EscenarioEditor({
     super.key,
     required this.escenario,
@@ -1935,6 +2216,7 @@ class EscenarioEditor extends StatefulWidget {
     this.titulosSetlist = const [],
     this.gruposCronograma,
     this.hayReunionCronograma,
+    this.horaActual,
   });
 
   @override
@@ -2054,6 +2336,7 @@ class _EscenarioEditorState extends State<EscenarioEditor>
           hayReunion: widget.hayReunionCronograma,
           vistaPrevia: widget.vistaPreviaPdf,
           compartir: widget.compartirPdf,
+          ahora: widget.horaActual,
         ),
       ),
     ));
@@ -2930,6 +3213,9 @@ class _AccionesEventos {
   final Future<bool?> Function(String grupoId, String fecha)? hayReunion;
   final Widget Function(Uint8List pdf)? vistaPrevia;
   final Future<void> Function(Uint8List pdf, String nombre)? compartir;
+
+  /// La hora actual (se cambia para probar el cronómetro).
+  final DateTime Function()? ahora;
   const _AccionesEventos({
     this.alGuardar,
     this.alEliminar,
@@ -2937,7 +3223,10 @@ class _AccionesEventos {
     this.hayReunion,
     this.vistaPrevia,
     this.compartir,
+    this.ahora,
   });
+
+  DateTime hora() => ahora?.call() ?? DateTime.now();
 }
 
 String _fechaLegible(BuildContext context, String iso) {
@@ -2955,7 +3244,7 @@ String _cuando(BuildContext context, EventoShow e) => [
     ].join(' · ');
 
 /// La lista de eventos de la sala.
-class _EventosPantalla extends StatelessWidget {
+class _EventosPantalla extends StatefulWidget {
   final ValueListenable<_DatosShow> datos;
   final Escenario vivo;
   final bool soloLectura;
@@ -2966,6 +3255,18 @@ class _EventosPantalla extends StatelessWidget {
     required this.soloLectura,
     required this.acciones,
   });
+
+  @override
+  State<_EventosPantalla> createState() => _EventosPantallaState();
+}
+
+class _EventosPantallaState extends State<_EventosPantalla> {
+  bool _historial = false;
+
+  ValueListenable<_DatosShow> get datos => widget.datos;
+  Escenario get vivo => widget.vivo;
+  bool get soloLectura => widget.soloLectura;
+  _AccionesEventos get acciones => widget.acciones;
 
   void _abrir(BuildContext context, EventoShow e) {
     Navigator.of(context).push(MaterialPageRoute<void>(
@@ -2989,13 +3290,37 @@ class _EventosPantalla extends StatelessWidget {
         child: ValueListenableBuilder<_DatosShow>(
           valueListenable: datos,
           builder: (context, d, _) {
-            final lista = ordenarEventos(d.eventos);
+            final todos = ordenarEventos(d.eventos);
+            final lista = [
+              for (final e in todos)
+                if (e.estado.activo != _historial) e
+            ];
             return ListView(padding: const EdgeInsets.all(12), children: [
+              SizedBox(
+                width: double.infinity,
+                child: SegmentedButton<bool>(
+                  showSelectedIcon: false,
+                  segments: [
+                    ButtonSegment(
+                        value: false, label: Text(l.eventoTabProximos)),
+                    ButtonSegment(
+                        value: true, label: Text(l.eventoTabHistorial)),
+                  ],
+                  selected: {_historial},
+                  onSelectionChanged: (s) =>
+                      setState(() => _historial = s.first),
+                ),
+              ),
+              const SizedBox(height: 8),
               if (lista.isEmpty)
                 Padding(
                   padding: const EdgeInsets.symmetric(vertical: 12),
                   child: Text(
-                      soloLectura ? l.eventoVacioConsulta : l.eventoVacio,
+                      _historial
+                          ? l.eventoHistorialVacio
+                          : (soloLectura
+                              ? l.eventoVacioConsulta
+                              : l.eventoVacio),
                       textAlign: TextAlign.center,
                       style: tema.textTheme.bodySmall),
                 ),
@@ -3004,16 +3329,25 @@ class _EventosPantalla extends StatelessWidget {
                   margin: const EdgeInsets.only(bottom: 8),
                   child: ListTile(
                     title: Text(e.nombre),
-                    subtitle:
-                        Text('${_cuando(context, e)}\n${e.estado.nombre(l)}'),
+                    subtitle: Text([
+                      _cuando(context, e),
+                      [
+                        e.estado.nombre(l),
+                        if (e.reloj?.terminado == true)
+                          l.eventoDuro(formatoDuracion(
+                              Duration(milliseconds: e.reloj!.acumuladoMs))),
+                      ].join(' · '),
+                      if (_historial && e.observacionesPost.isNotEmpty)
+                        e.observacionesPost,
+                    ].join('\n')),
                     isThreeLine: true,
                     onTap: () => _abrir(context, e),
                   ),
                 ),
-              if (!soloLectura && acciones.alGuardar != null)
+              if (!soloLectura && !_historial && acciones.alGuardar != null)
                 OutlinedButton.icon(
                   onPressed: () {
-                    if (lista.length >= kMaxEventos) {
+                    if (d.eventos.length >= kMaxEventos) {
                       ScaffoldMessenger.of(context).showSnackBar(
                           SnackBar(content: Text(l.eventoMaximo(kMaxEventos))));
                       return;
@@ -3063,6 +3397,9 @@ class _EventoPantallaState extends State<_EventoPantalla> {
       TextEditingController(text: widget.inicial.lugar);
   late final TextEditingController _notas =
       TextEditingController(text: widget.inicial.notas);
+  late final TextEditingController _obsPost =
+      TextEditingController(text: widget.inicial.observacionesPost);
+  late List<BloqueShow> _bloques = List.of(widget.inicial.bloques);
   late String _fecha = widget.inicial.fecha;
   late String _hora = widget.inicial.hora;
   late EstadoEvento _estado = widget.inicial.estado;
@@ -3079,7 +3416,24 @@ class _EventoPantallaState extends State<_EventoPantalla> {
     _nombre.dispose();
     _lugar.dispose();
     _notas.dispose();
+    _obsPost.dispose();
     super.dispose();
+  }
+
+  void _agregarBloque(TipoBloque tipo) {
+    final l = context.l10n;
+    if (_bloques.length >= kMaxBloques) {
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(l.bloqueMaximo(kMaxBloques))));
+      return;
+    }
+    setState(() => _bloques = [..._bloques, bloqueNuevo(tipo, _bloques)]);
+  }
+
+  void _cambiarBloque(BloqueShow nuevo) {
+    final i = _bloques.indexWhere((b) => b.id == nuevo.id);
+    if (i < 0) return;
+    setState(() => _bloques = List.of(_bloques)..[i] = nuevo);
   }
 
   /// Lo último que hay guardado de este evento (o el inicial si es nuevo).
@@ -3121,6 +3475,8 @@ class _EventoPantallaState extends State<_EventoPantalla> {
       estado: _estado,
       grupoId: _grupoId,
       grupoNombre: _grupoId.isEmpty ? '' : _grupoNombre,
+      bloques: _bloques,
+      observacionesPost: _obsPost.text.trim(),
     ));
   }
 
@@ -3302,6 +3658,95 @@ class _EventoPantallaState extends State<_EventoPantalla> {
         maxLines: 3,
         decoration: InputDecoration(labelText: l.eventoNotas, isDense: true),
       ),
+      const SizedBox(height: 12),
+      Text(l.tiemposTitulo, style: Theme.of(context).textTheme.titleSmall),
+      for (final b in _bloques)
+        Card(
+          key: ValueKey('bloque_${b.id}'),
+          margin: const EdgeInsets.only(top: 6),
+          child: Padding(
+            padding: const EdgeInsets.all(8),
+            child:
+                Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Row(children: [
+                Icon(b.tipo.icono),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: TextFormField(
+                    initialValue: b.nombre,
+                    maxLength: kMaxNombreBloque,
+                    decoration: InputDecoration(
+                        labelText: b.tipo.nombre(l),
+                        counterText: '',
+                        isDense: true),
+                    onChanged: (t) {
+                      final i = _bloques.indexWhere((x) => x.id == b.id);
+                      if (i >= 0) _bloques[i] = _bloques[i].copiar(nombre: t);
+                    },
+                  ),
+                ),
+              ]),
+              Wrap(crossAxisAlignment: WrapCrossAlignment.center, children: [
+                IconButton(
+                  tooltip: l.bloqueMinutos,
+                  icon: const Icon(Icons.remove),
+                  onPressed: () =>
+                      _cambiarBloque(b.copiar(minutos: b.minutos - 5)),
+                ),
+                Text('${b.minutos} min'),
+                IconButton(
+                  tooltip: l.bloqueMinutos,
+                  icon: const Icon(Icons.add),
+                  onPressed: () =>
+                      _cambiarBloque(b.copiar(minutos: b.minutos + 5)),
+                ),
+                IconButton(
+                  tooltip: l.bloqueSubir,
+                  icon: const Icon(Icons.arrow_upward),
+                  onPressed: () => setState(
+                      () => _bloques = moverBloque(_bloques, b.id, -1)),
+                ),
+                IconButton(
+                  tooltip: l.bloqueBajar,
+                  icon: const Icon(Icons.arrow_downward),
+                  onPressed: () =>
+                      setState(() => _bloques = moverBloque(_bloques, b.id, 1)),
+                ),
+                IconButton(
+                  tooltip: l.bloqueEliminar,
+                  icon: const Icon(Icons.delete_outline),
+                  onPressed: () => setState(() =>
+                      _bloques = _bloques.where((x) => x.id != b.id).toList()),
+                ),
+              ]),
+            ]),
+          ),
+        ),
+      Wrap(spacing: 8, runSpacing: 4, children: [
+        OutlinedButton.icon(
+          onPressed: () => _agregarBloque(TipoBloque.set),
+          icon: const Icon(Icons.add),
+          label: Text(l.bloqueAgregarSet),
+        ),
+        OutlinedButton.icon(
+          onPressed: () => _agregarBloque(TipoBloque.descanso),
+          icon: const Icon(Icons.add),
+          label: Text(l.bloqueAgregarDescanso),
+        ),
+        OutlinedButton.icon(
+          onPressed: () => _agregarBloque(TipoBloque.cambio),
+          icon: const Icon(Icons.add),
+          label: Text(l.bloqueAgregarCambio),
+        ),
+      ]),
+      const SizedBox(height: 8),
+      TextField(
+        controller: _obsPost,
+        maxLength: kMaxObsPosteriores,
+        minLines: 1,
+        maxLines: 3,
+        decoration: InputDecoration(labelText: l.eventoObsPost, isDense: true),
+      ),
       const SizedBox(height: 8),
       Wrap(spacing: 8, runSpacing: 4, children: [
         OutlinedButton.icon(
@@ -3395,6 +3840,43 @@ class _EventoPantallaState extends State<_EventoPantalla> {
       _bloque(l.monitoreoBoton, [
         Text(l.eventoMonitoreoN(d.musicosConPreferencias)),
       ]),
+      _bloque(l.tiemposTitulo, [
+        if (e.bloques.isEmpty)
+          Text(l.tiemposSinPlan)
+        else ...[
+          Text(l.tiemposTotal(formatoDuracion(duracionEstimada(e.bloques)))),
+          const SizedBox(height: 4),
+          for (var i = 0; i < e.bloques.length; i++)
+            Text(
+                '${e.hora.isEmpty ? '' : '${horaMasDuracion(e.hora, duracionEstimada(e.bloques.take(i).toList()))} · '}'
+                '${e.bloques[i].nombreVisible(l)} · ${e.bloques[i].minutos} min'),
+        ],
+        if (e.reloj?.terminado == true) ...[
+          const SizedBox(height: 4),
+          Text(l.eventoDuro(
+              formatoDuracion(Duration(milliseconds: e.reloj!.acumuladoMs)))),
+        ],
+        if (e.observacionesPost.isNotEmpty) ...[
+          const SizedBox(height: 4),
+          Text(e.observacionesPost,
+              style: Theme.of(context).textTheme.bodySmall),
+        ],
+        const SizedBox(height: 6),
+        OutlinedButton.icon(
+          onPressed: d.eventos.any((x) => x.id == e.id)
+              ? () => Navigator.of(context).push(MaterialPageRoute<void>(
+                    builder: (_) => _RelojPantalla(
+                      eventoId: e.id,
+                      datos: widget.datos,
+                      soloLectura: widget.soloLectura,
+                      acciones: widget.acciones,
+                    ),
+                  ))
+              : null,
+          icon: const Icon(Icons.timer_outlined),
+          label: Text(l.relojBoton),
+        ),
+      ]),
       if (e.grupoId.isNotEmpty)
         _bloque(l.eventoCronograma, [
           FutureBuilder<bool?>(
@@ -3433,6 +3915,245 @@ class _EventoPantallaState extends State<_EventoPantalla> {
               _resumen(e, d),
               Text(l.monitoreoAviso,
                   style: Theme.of(context).textTheme.bodySmall),
+            ]);
+          },
+        ),
+      ),
+    );
+  }
+}
+
+/// El cronómetro compartido del show: todos ven el mismo tiempo y el bloque
+/// en curso; solo quien es dueño del escenario lo controla.
+class _RelojPantalla extends StatefulWidget {
+  final String eventoId;
+  final ValueListenable<_DatosShow> datos;
+  final bool soloLectura;
+  final _AccionesEventos acciones;
+  const _RelojPantalla({
+    required this.eventoId,
+    required this.datos,
+    required this.soloLectura,
+    required this.acciones,
+  });
+
+  @override
+  State<_RelojPantalla> createState() => _RelojPantallaState();
+}
+
+class _RelojPantallaState extends State<_RelojPantalla> {
+  Timer? _tic;
+  int? _ultimoIndice;
+  bool _ocupado = false;
+
+  bool get _controla =>
+      !widget.soloLectura && widget.acciones.alGuardar != null;
+
+  EventoShow? _evento() {
+    for (final e in widget.datos.value.eventos) {
+      if (e.id == widget.eventoId) return e;
+    }
+    return null;
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    _ultimoIndice = _indiceAhora();
+    _tic = Timer.periodic(const Duration(milliseconds: 500), (_) => _latido());
+  }
+
+  @override
+  void dispose() {
+    _tic?.cancel();
+    super.dispose();
+  }
+
+  int? _indiceAhora() {
+    final e = _evento();
+    if (e == null || e.reloj?.estado != EstadoReloj.corriendo) return null;
+    return posicionEnPlan(
+            e.bloques, e.reloj!.transcurrido(widget.acciones.hora()))
+        .indice;
+  }
+
+  /// Cada medio segundo: refresca la pantalla y avisa si se cambió de bloque.
+  void _latido() {
+    if (!mounted) return;
+    final e = _evento();
+    final indice = _indiceAhora();
+    if (e != null &&
+        indice != null &&
+        _ultimoIndice != null &&
+        indice != _ultimoIndice) {
+      final b = e.bloques[indice];
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+          content: Text(
+              context.l10n.relojAvisoCambio(b.nombreVisible(context.l10n)))));
+      HapticFeedback.heavyImpact();
+    }
+    _ultimoIndice = indice;
+    setState(() {});
+  }
+
+  Future<void> _cambiar(
+      EventoShow e, RelojShow Function(RelojShow, DateTime) paso) async {
+    final l = context.l10n;
+    final mensajero = ScaffoldMessenger.of(context);
+    setState(() => _ocupado = true);
+    try {
+      await widget.acciones.alGuardar!(e.copiar(
+          reloj: paso(e.reloj ?? const RelojShow(), widget.acciones.hora())));
+    } catch (_) {
+      mensajero.showSnackBar(SnackBar(content: Text(l.eventoErrorGuardar)));
+    } finally {
+      if (mounted) setState(() => _ocupado = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l = context.l10n;
+    final tema = Theme.of(context);
+    return Scaffold(
+      appBar: AppBar(title: Text(l.relojBoton)),
+      body: SafeArea(
+        child: ValueListenableBuilder<_DatosShow>(
+          valueListenable: widget.datos,
+          builder: (context, _, __) {
+            final e = _evento();
+            if (e == null) return const SizedBox.shrink();
+            final ahora = widget.acciones.hora();
+            final reloj = e.reloj ?? const RelojShow();
+            final tiempo = reloj.transcurrido(ahora);
+            final pos = posicionEnPlan(e.bloques, tiempo);
+            final enMarcha =
+                reloj.estado != EstadoReloj.detenido || reloj.terminado;
+            final estado = switch (reloj.estado) {
+              EstadoReloj.corriendo => l.relojEstadoCorriendo,
+              EstadoReloj.pausado => l.relojEstadoPausado,
+              EstadoReloj.detenido => reloj.terminado
+                  ? l.relojTerminado(formatoDuracion(tiempo))
+                  : l.relojEstadoDetenido,
+            };
+            return ListView(padding: const EdgeInsets.all(12), children: [
+              Text(e.nombre,
+                  textAlign: TextAlign.center,
+                  style: tema.textTheme.titleMedium),
+              const SizedBox(height: 8),
+              Semantics(
+                label: formatoDuracion(tiempo),
+                child: ExcludeSemantics(
+                  child: Text(formatoDuracion(tiempo),
+                      textAlign: TextAlign.center,
+                      style: tema.textTheme.displayMedium?.copyWith(
+                          fontFeatures: const [FontFeature.tabularFigures()])),
+                ),
+              ),
+              Text(estado,
+                  textAlign: TextAlign.center,
+                  style: tema.textTheme.bodyMedium),
+              const SizedBox(height: 12),
+              if (e.bloques.isEmpty)
+                Text(l.relojSinPlan, style: tema.textTheme.bodySmall)
+              else ...[
+                Text(
+                    l.tiemposTotal(
+                        formatoDuracion(duracionEstimada(e.bloques))),
+                    textAlign: TextAlign.center,
+                    style: tema.textTheme.bodySmall),
+                const SizedBox(height: 8),
+                if (enMarcha && pos.actual != null)
+                  Card(
+                    color: tema.colorScheme.primaryContainer,
+                    child: Padding(
+                      padding: const EdgeInsets.all(10),
+                      child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(l.relojAhora(pos.actual!.nombreVisible(l)),
+                                style: tema.textTheme.titleMedium?.copyWith(
+                                    color:
+                                        tema.colorScheme.onPrimaryContainer)),
+                            Text(
+                                [
+                                  l.relojRestan(formatoDuracion(pos.restante)),
+                                  if (reloj.estado == EstadoReloj.corriendo)
+                                    l.relojTermina(DateFormat.Hm()
+                                        .format(ahora.add(pos.restante))),
+                                ].join(' · '),
+                                style: tema.textTheme.bodyMedium?.copyWith(
+                                    color:
+                                        tema.colorScheme.onPrimaryContainer)),
+                          ]),
+                    ),
+                  ),
+                if (enMarcha &&
+                    pos.actual == null &&
+                    pos.excedido > Duration.zero)
+                  Card(
+                    child: Padding(
+                      padding: const EdgeInsets.all(10),
+                      child:
+                          Text(l.relojExcedido(formatoDuracion(pos.excedido))),
+                    ),
+                  ),
+                if (enMarcha && pos.actual != null)
+                  Text(
+                      pos.siguiente == null
+                          ? l.relojUltimo
+                          : l.relojSigue(pos.siguiente!.nombreVisible(l),
+                              pos.siguiente!.minutos),
+                      style: tema.textTheme.bodyMedium),
+              ],
+              const SizedBox(height: 12),
+              if (_controla)
+                Wrap(
+                    spacing: 8,
+                    runSpacing: 4,
+                    alignment: WrapAlignment.center,
+                    children: [
+                      if (reloj.estado != EstadoReloj.corriendo)
+                        OutlinedButton.icon(
+                          onPressed: _ocupado
+                              ? null
+                              : () => _cambiar(e, (r, h) => r.iniciar(h)),
+                          icon: const Icon(Icons.play_arrow),
+                          label: Text(reloj.estado == EstadoReloj.pausado
+                              ? l.relojReanudar
+                              : l.relojIniciar),
+                        ),
+                      if (reloj.estado == EstadoReloj.corriendo)
+                        OutlinedButton.icon(
+                          onPressed: _ocupado
+                              ? null
+                              : () => _cambiar(e, (r, h) => r.pausar(h)),
+                          icon: const Icon(Icons.pause),
+                          label: Text(l.relojPausar),
+                        ),
+                      if (reloj.estado != EstadoReloj.detenido)
+                        OutlinedButton.icon(
+                          onPressed: _ocupado
+                              ? null
+                              : () => _cambiar(e, (r, h) => r.finalizar(h)),
+                          icon: const Icon(Icons.stop),
+                          label: Text(l.relojFinalizar),
+                        ),
+                      if (tiempo > Duration.zero)
+                        OutlinedButton.icon(
+                          onPressed: _ocupado
+                              ? null
+                              : () => _cambiar(e, (r, h) => r.reiniciar()),
+                          icon: const Icon(Icons.restart_alt),
+                          label: Text(l.relojReiniciar),
+                        ),
+                    ])
+              else
+                Text(l.relojSoloDueno,
+                    textAlign: TextAlign.center,
+                    style: tema.textTheme.bodySmall),
+              const SizedBox(height: 12),
+              Text(l.relojAvisoHora, style: tema.textTheme.bodySmall),
             ]);
           },
         ),

@@ -935,6 +935,32 @@ for (const juego of juegos) {
         await assertFails(setDoc(doc(p.usuario, rutaE()), ev({ fijado: 'no es mapa' })));
         await assertSucceeds(setDoc(doc(p.usuario, rutaE()), ev({ fijado: fijado({ elementos: els.slice(0, 40) }) })));
       });
+      it('los bloques de tiempo, las observaciones posteriores y el reloj se validan', async () => {
+        await conEscenario();
+        const bloques = (n) => Array.from({ length: n }, (_, i) => ({ id: `b${i}`, tipo: 'set', nombre: 'Set', minutos: 30 }));
+        await assertSucceeds(setDoc(doc(p.usuario, rutaE()), ev({ bloques: bloques(20) })));
+        await assertFails(setDoc(doc(p.usuario, rutaE()), ev({ bloques: bloques(21) })));
+        await assertFails(setDoc(doc(p.usuario, rutaE()), ev({ bloques: 'no es lista' })));
+        await assertSucceeds(setDoc(doc(p.usuario, rutaE()), ev({ observacionesPost: 'a'.repeat(500) })));
+        await assertFails(setDoc(doc(p.usuario, rutaE()), ev({ observacionesPost: 'a'.repeat(501) })));
+        await assertFails(setDoc(doc(p.usuario, rutaE()), ev({ observacionesPost: 5 })));
+        const ahora = new Date();
+        await assertSucceeds(setDoc(doc(p.usuario, rutaE()), ev({ reloj: { estado: 'corriendo', acumuladoMs: 1000, base: ahora } })));
+        await assertSucceeds(setDoc(doc(p.usuario, rutaE()), ev({ reloj: { estado: 'pausado', acumuladoMs: 0 } })));
+        await assertFails(setDoc(doc(p.usuario, rutaE()), ev({ reloj: { estado: 'volando', acumuladoMs: 0 } })));
+        await assertFails(setDoc(doc(p.usuario, rutaE()), ev({ reloj: { estado: 'pausado', acumuladoMs: -1 } })));
+        await assertFails(setDoc(doc(p.usuario, rutaE()), ev({ reloj: { estado: 'pausado', acumuladoMs: 86400001 } })));
+        await assertFails(setDoc(doc(p.usuario, rutaE()), ev({ reloj: { estado: 'pausado', acumuladoMs: 1.5 } })));
+        await assertFails(setDoc(doc(p.usuario, rutaE()), ev({ reloj: { estado: 'corriendo', acumuladoMs: 0, base: 'ayer' } })));
+        await assertFails(setDoc(doc(p.usuario, rutaE()), ev({ reloj: { estado: 'pausado' } })));
+        await assertFails(setDoc(doc(p.usuario, rutaE()), ev({ reloj: { estado: 'pausado', acumuladoMs: 0, basura: 1 } })));
+        await assertFails(setDoc(doc(p.usuario, rutaE()), ev({ reloj: 'no es mapa' })));
+      });
+      it('quien no es dueño no puede manejar el reloj', async () => {
+        await conEscenario();
+        await assertSucceeds(setDoc(doc(p.usuario, rutaE()), ev()));
+        await assertFails(updateDoc(doc(p.otro, rutaE()), { reloj: { estado: 'corriendo', acumuladoMs: 0, base: new Date() }, actualizadoEn: serverTimestamp() }));
+      });
       it('el id del evento es corto y los eventos de otra sala son aparte', async () => {
         await conEscenario();
         await assertFails(setDoc(doc(p.usuario, rutaE('x'.repeat(21))), ev()));

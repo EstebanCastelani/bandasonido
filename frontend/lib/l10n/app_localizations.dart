@@ -4490,6 +4490,246 @@ abstract class AppLocalizations {
   /// **'{grupo}: sin fecha o sin acceso al Cronograma'**
   String eventoCronogramaSinDato(String grupo);
 
+  /// No description provided for @bloqueSet.
+  ///
+  /// In es, this message translates to:
+  /// **'Set'**
+  String get bloqueSet;
+
+  /// No description provided for @bloqueDescanso.
+  ///
+  /// In es, this message translates to:
+  /// **'Descanso'**
+  String get bloqueDescanso;
+
+  /// No description provided for @bloqueCambio.
+  ///
+  /// In es, this message translates to:
+  /// **'Cambio de escenario'**
+  String get bloqueCambio;
+
+  /// No description provided for @tiemposTitulo.
+  ///
+  /// In es, this message translates to:
+  /// **'Tiempos del show'**
+  String get tiemposTitulo;
+
+  /// No description provided for @bloqueAgregarSet.
+  ///
+  /// In es, this message translates to:
+  /// **'Agregar set'**
+  String get bloqueAgregarSet;
+
+  /// No description provided for @bloqueAgregarDescanso.
+  ///
+  /// In es, this message translates to:
+  /// **'Agregar descanso'**
+  String get bloqueAgregarDescanso;
+
+  /// No description provided for @bloqueAgregarCambio.
+  ///
+  /// In es, this message translates to:
+  /// **'Agregar cambio de escenario'**
+  String get bloqueAgregarCambio;
+
+  /// No description provided for @bloqueNombre.
+  ///
+  /// In es, this message translates to:
+  /// **'Nombre'**
+  String get bloqueNombre;
+
+  /// No description provided for @bloqueMinutos.
+  ///
+  /// In es, this message translates to:
+  /// **'Minutos'**
+  String get bloqueMinutos;
+
+  /// No description provided for @bloqueSubir.
+  ///
+  /// In es, this message translates to:
+  /// **'Subir bloque'**
+  String get bloqueSubir;
+
+  /// No description provided for @bloqueBajar.
+  ///
+  /// In es, this message translates to:
+  /// **'Bajar bloque'**
+  String get bloqueBajar;
+
+  /// No description provided for @bloqueEliminar.
+  ///
+  /// In es, this message translates to:
+  /// **'Eliminar bloque'**
+  String get bloqueEliminar;
+
+  /// No description provided for @bloqueMaximo.
+  ///
+  /// In es, this message translates to:
+  /// **'Llegaste al máximo de {n} bloques por evento.'**
+  String bloqueMaximo(int n);
+
+  /// No description provided for @tiemposTotal.
+  ///
+  /// In es, this message translates to:
+  /// **'Duración estimada: {duracion}'**
+  String tiemposTotal(String duracion);
+
+  /// No description provided for @tiemposSinPlan.
+  ///
+  /// In es, this message translates to:
+  /// **'Sin bloques todavía.'**
+  String get tiemposSinPlan;
+
+  /// No description provided for @eventoObsPost.
+  ///
+  /// In es, this message translates to:
+  /// **'Observaciones posteriores'**
+  String get eventoObsPost;
+
+  /// No description provided for @eventoTabProximos.
+  ///
+  /// In es, this message translates to:
+  /// **'Próximos'**
+  String get eventoTabProximos;
+
+  /// No description provided for @eventoTabHistorial.
+  ///
+  /// In es, this message translates to:
+  /// **'Historial'**
+  String get eventoTabHistorial;
+
+  /// No description provided for @eventoHistorialVacio.
+  ///
+  /// In es, this message translates to:
+  /// **'Todavía no hay shows realizados o cancelados.'**
+  String get eventoHistorialVacio;
+
+  /// No description provided for @eventoDuro.
+  ///
+  /// In es, this message translates to:
+  /// **'Duró {tiempo}'**
+  String eventoDuro(String tiempo);
+
+  /// No description provided for @relojBoton.
+  ///
+  /// In es, this message translates to:
+  /// **'Cronómetro'**
+  String get relojBoton;
+
+  /// No description provided for @relojIniciar.
+  ///
+  /// In es, this message translates to:
+  /// **'Iniciar'**
+  String get relojIniciar;
+
+  /// No description provided for @relojReanudar.
+  ///
+  /// In es, this message translates to:
+  /// **'Reanudar'**
+  String get relojReanudar;
+
+  /// No description provided for @relojPausar.
+  ///
+  /// In es, this message translates to:
+  /// **'Pausar'**
+  String get relojPausar;
+
+  /// No description provided for @relojFinalizar.
+  ///
+  /// In es, this message translates to:
+  /// **'Finalizar'**
+  String get relojFinalizar;
+
+  /// No description provided for @relojReiniciar.
+  ///
+  /// In es, this message translates to:
+  /// **'Reiniciar'**
+  String get relojReiniciar;
+
+  /// No description provided for @relojAhora.
+  ///
+  /// In es, this message translates to:
+  /// **'Ahora: {bloque}'**
+  String relojAhora(String bloque);
+
+  /// No description provided for @relojRestan.
+  ///
+  /// In es, this message translates to:
+  /// **'Restan {tiempo}'**
+  String relojRestan(String tiempo);
+
+  /// No description provided for @relojTermina.
+  ///
+  /// In es, this message translates to:
+  /// **'termina a las {hora}'**
+  String relojTermina(String hora);
+
+  /// No description provided for @relojSigue.
+  ///
+  /// In es, this message translates to:
+  /// **'Sigue: {bloque} · {min} min'**
+  String relojSigue(String bloque, int min);
+
+  /// No description provided for @relojUltimo.
+  ///
+  /// In es, this message translates to:
+  /// **'Es el último bloque.'**
+  String get relojUltimo;
+
+  /// No description provided for @relojExcedido.
+  ///
+  /// In es, this message translates to:
+  /// **'Pasaste el tiempo estimado en {tiempo}'**
+  String relojExcedido(String tiempo);
+
+  /// No description provided for @relojSinPlan.
+  ///
+  /// In es, this message translates to:
+  /// **'No hay bloques cargados: solo se cuenta el tiempo.'**
+  String get relojSinPlan;
+
+  /// No description provided for @relojEstadoDetenido.
+  ///
+  /// In es, this message translates to:
+  /// **'Detenido'**
+  String get relojEstadoDetenido;
+
+  /// No description provided for @relojEstadoPausado.
+  ///
+  /// In es, this message translates to:
+  /// **'En pausa'**
+  String get relojEstadoPausado;
+
+  /// No description provided for @relojEstadoCorriendo.
+  ///
+  /// In es, this message translates to:
+  /// **'En marcha'**
+  String get relojEstadoCorriendo;
+
+  /// No description provided for @relojTerminado.
+  ///
+  /// In es, this message translates to:
+  /// **'Terminó: duró {tiempo}'**
+  String relojTerminado(String tiempo);
+
+  /// No description provided for @relojAvisoCambio.
+  ///
+  /// In es, this message translates to:
+  /// **'Cambio: ahora {bloque}'**
+  String relojAvisoCambio(String bloque);
+
+  /// No description provided for @relojSoloDueno.
+  ///
+  /// In es, this message translates to:
+  /// **'Solo quien es dueño del escenario controla el cronómetro.'**
+  String get relojSoloDueno;
+
+  /// No description provided for @relojAvisoHora.
+  ///
+  /// In es, this message translates to:
+  /// **'Cada dispositivo calcula el tiempo con su propia hora: si la hora está mal puesta, puede haber una pequeña diferencia.'**
+  String get relojAvisoHora;
+
   /// No description provided for @cronoVacioConCuenta.
   ///
   /// In es, this message translates to:

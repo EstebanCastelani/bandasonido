@@ -2616,6 +2616,150 @@ class AppLocalizationsEs extends AppLocalizations {
   }
 
   @override
+  String get bloqueSet => 'Set';
+
+  @override
+  String get bloqueDescanso => 'Descanso';
+
+  @override
+  String get bloqueCambio => 'Cambio de escenario';
+
+  @override
+  String get tiemposTitulo => 'Tiempos del show';
+
+  @override
+  String get bloqueAgregarSet => 'Agregar set';
+
+  @override
+  String get bloqueAgregarDescanso => 'Agregar descanso';
+
+  @override
+  String get bloqueAgregarCambio => 'Agregar cambio de escenario';
+
+  @override
+  String get bloqueNombre => 'Nombre';
+
+  @override
+  String get bloqueMinutos => 'Minutos';
+
+  @override
+  String get bloqueSubir => 'Subir bloque';
+
+  @override
+  String get bloqueBajar => 'Bajar bloque';
+
+  @override
+  String get bloqueEliminar => 'Eliminar bloque';
+
+  @override
+  String bloqueMaximo(int n) {
+    return 'Llegaste al máximo de $n bloques por evento.';
+  }
+
+  @override
+  String tiemposTotal(String duracion) {
+    return 'Duración estimada: $duracion';
+  }
+
+  @override
+  String get tiemposSinPlan => 'Sin bloques todavía.';
+
+  @override
+  String get eventoObsPost => 'Observaciones posteriores';
+
+  @override
+  String get eventoTabProximos => 'Próximos';
+
+  @override
+  String get eventoTabHistorial => 'Historial';
+
+  @override
+  String get eventoHistorialVacio =>
+      'Todavía no hay shows realizados o cancelados.';
+
+  @override
+  String eventoDuro(String tiempo) {
+    return 'Duró $tiempo';
+  }
+
+  @override
+  String get relojBoton => 'Cronómetro';
+
+  @override
+  String get relojIniciar => 'Iniciar';
+
+  @override
+  String get relojReanudar => 'Reanudar';
+
+  @override
+  String get relojPausar => 'Pausar';
+
+  @override
+  String get relojFinalizar => 'Finalizar';
+
+  @override
+  String get relojReiniciar => 'Reiniciar';
+
+  @override
+  String relojAhora(String bloque) {
+    return 'Ahora: $bloque';
+  }
+
+  @override
+  String relojRestan(String tiempo) {
+    return 'Restan $tiempo';
+  }
+
+  @override
+  String relojTermina(String hora) {
+    return 'termina a las $hora';
+  }
+
+  @override
+  String relojSigue(String bloque, int min) {
+    return 'Sigue: $bloque · $min min';
+  }
+
+  @override
+  String get relojUltimo => 'Es el último bloque.';
+
+  @override
+  String relojExcedido(String tiempo) {
+    return 'Pasaste el tiempo estimado en $tiempo';
+  }
+
+  @override
+  String get relojSinPlan =>
+      'No hay bloques cargados: solo se cuenta el tiempo.';
+
+  @override
+  String get relojEstadoDetenido => 'Detenido';
+
+  @override
+  String get relojEstadoPausado => 'En pausa';
+
+  @override
+  String get relojEstadoCorriendo => 'En marcha';
+
+  @override
+  String relojTerminado(String tiempo) {
+    return 'Terminó: duró $tiempo';
+  }
+
+  @override
+  String relojAvisoCambio(String bloque) {
+    return 'Cambio: ahora $bloque';
+  }
+
+  @override
+  String get relojSoloDueno =>
+      'Solo quien es dueño del escenario controla el cronómetro.';
+
+  @override
+  String get relojAvisoHora =>
+      'Cada dispositivo calcula el tiempo con su propia hora: si la hora está mal puesta, puede haber una pequeña diferencia.';
+
+  @override
   String cronoVacioConCuenta(String correo) {
     return 'Todavía no estás en ningún grupo con la cuenta $correo. Si el líder te agregó con otro correo, pedile que use este mismo, o iniciá sesión con el correo con el que te agregó.';
   }
