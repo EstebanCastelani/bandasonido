@@ -60,6 +60,13 @@ Los 5 idiomas incluyen los textos nuevos (46 claves de Escenario + las de Input 
 - **Notificaciones push:** solo se evaluó (`docs/notificaciones-push-evaluacion.md`): costos, permisos, privacidad y recomendación; no se implementó nada ni se pide ningún permiso nuevo.
 - Pruebas: formato de tiempos, bloques, cronómetro (estados, reanudar, límites), posición en el plan, pantallas (plan, historial, control, consulta, error, aviso de cambio), desborde en 320 px y contraste en las 7 paletas.
 
+### Estabilización antes de publicar (Etapa 11, preparación)
+- **Eliminar la cuenta** ahora borra, además del escenario propio, sus eventos y las notas del sonido (antes los eventos quedaban sin que nadie pudiera borrarlos), y las preferencias de monitoreo en las salas del historial.
+- El historial de salas ya no descarta como "caducada" una sala que tiene escenario.
+- **Contrato app–reglas:** `escenario_contrato_test.dart` genera con las funciones de guardado de la app el archivo `rules-tests/contrato-app.json`, y 7 pruebas de reglas comprueban que se aceptan.
+- Política de privacidad (en el repositorio, sin publicar): escenario, monitoreo y eventos.
+- Compilan Web (release) y Android (debug). Plan de pruebas manuales, orden de publicación y vuelta atrás en `docs/etapa-11-estabilizacion.md`.
+
 ## [1.3.3] — 2-dic-2026 (código 8) — armada, sin publicar
 
 _Probada con pruebas automáticas (590 de la app, 70 del Worker, 72 de reglas); **sin probar todavía en celular**: estadísticas opcionales, sala de ejemplo, Acerca de, mensajes como tarjeta, aviso de sin conexión del sonidista y ortografía de acordes. **Para publicarla, en este orden:** (1) publicar las reglas de Firestore (`firebase deploy --only firestore:rules`), (2) desplegar la web en Cloudflare junto con la política de privacidad nueva, (3) subir el .aab a Play (prueba cerrada) y (4) actualizar "Seguridad de los datos" en Play Console (Actividad en la aplicación, opcional, apagada por defecto)._

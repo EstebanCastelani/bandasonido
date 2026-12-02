@@ -3154,7 +3154,7 @@ class MisSalasService {
       if (!salaPudoCaducar(ultimo, DateTime.now())) return false;
       final sala =
           FirebaseFirestore.instance.collection('salas').doc(codigoSala);
-      for (final sub in ['pedidos', 'setlist', 'secuencias']) {
+      for (final sub in ['pedidos', 'setlist', 'secuencias', 'escenario']) {
         final r = await sala.collection(sub).limit(1).get();
         if (r.docs.isNotEmpty) return false;
       }
@@ -3256,8 +3256,14 @@ class CuentaService {
       }
     }
 
-    // Presencia en las salas donde estuvo (para que no quede su nombre).
+    // Presencia y preferencias de monitoreo en las salas donde estuvo (para que
+    // no quede su nombre).
     for (final sala in porColeccion['mis_salas']!.docs) {
+      try {
+        await EscenarioService.eliminarMonitoreo(sala.id, uid);
+      } catch (e) {
+        debugPrint('No se pudo borrar el monitoreo en ${sala.id}: $e');
+      }
       try {
         await fs
             .collection('salas')

@@ -1,0 +1,318 @@
+{
+  "escenarioNuevo": {
+    "nombre": "Escenario",
+    "duenoUid": "u1",
+    "version": 1,
+    "elementos": [],
+    "entradas": [],
+    "actualizadoEn": "__ahora__"
+  },
+  "escenarioCompleto": {
+    "nombre": "Escenario",
+    "duenoUid": "u1",
+    "version": 2,
+    "elementos": [
+      {
+        "id": "vz",
+        "tipo": "voz",
+        "x": 100,
+        "y": 200,
+        "nombre": "Voz",
+        "integrante": "Ana",
+        "canal": 1,
+        "conexion": "XLR",
+        "notas": "n"
+      },
+      {
+        "id": "m1",
+        "tipo": "monitor",
+        "x": 900,
+        "y": 900,
+        "nombre": "",
+        "integrante": "",
+        "conexion": "",
+        "notas": ""
+      }
+    ],
+    "entradas": [
+      {
+        "id": "c1",
+        "canal": 1,
+        "fuente": "Voz",
+        "elementoId": "vz",
+        "integrante": "",
+        "microfono": "SM58",
+        "di": true,
+        "soporte": "boom",
+        "notas": ""
+      },
+      {
+        "id": "c2",
+        "fuente": "Sin canal",
+        "elementoId": "",
+        "integrante": "",
+        "microfono": "",
+        "di": false,
+        "soporte": "ninguno",
+        "notas": ""
+      }
+    ],
+    "observaciones": "Dos monitores",
+    "actualizadoEn": "__ahora__"
+  },
+  "nota": {
+    "texto": "Falta una pinza",
+    "actualizadoEn": "__ahora__"
+  },
+  "monitoreoCompleto": {
+    "nombre": "Ana",
+    "monitorId": "m1",
+    "niveles": {
+      "vz": 3,
+      "click": 0
+    },
+    "nota": "Más grave",
+    "actualizadoEn": "__ahora__"
+  },
+  "monitoreoVacio": {
+    "niveles": {},
+    "actualizadoEn": "__ahora__"
+  },
+  "eventoNuevo": {
+    "nombre": "Nuevo",
+    "fecha": "",
+    "hora": "",
+    "lugar": "",
+    "notas": "",
+    "estado": "preparacion",
+    "duenoUid": "u1",
+    "actualizadoEn": "__ahora__"
+  },
+  "eventoCompleto": {
+    "nombre": "Fiesta",
+    "fecha": "2026-12-12",
+    "hora": "21:00",
+    "lugar": "Club",
+    "notas": "Notas",
+    "estado": "realizado",
+    "grupoId": "g1",
+    "grupoNombre": "Grupo",
+    "fijado": {
+      "nombre": "Escenario",
+      "elementos": [
+        {
+          "id": "vz",
+          "tipo": "voz",
+          "x": 100,
+          "y": 200,
+          "nombre": "Voz",
+          "integrante": "Ana",
+          "canal": 1,
+          "conexion": "XLR",
+          "notas": "n"
+        },
+        {
+          "id": "m1",
+          "tipo": "monitor",
+          "x": 900,
+          "y": 900,
+          "nombre": "",
+          "integrante": "",
+          "conexion": "",
+          "notas": ""
+        }
+      ],
+      "entradas": [
+        {
+          "id": "c1",
+          "canal": 1,
+          "fuente": "Voz",
+          "elementoId": "vz",
+          "integrante": "",
+          "microfono": "SM58",
+          "di": true,
+          "soporte": "boom",
+          "notas": ""
+        },
+        {
+          "id": "c2",
+          "fuente": "Sin canal",
+          "elementoId": "",
+          "integrante": "",
+          "microfono": "",
+          "di": false,
+          "soporte": "ninguno",
+          "notas": ""
+        }
+      ],
+      "observaciones": "Dos monitores",
+      "versionOrigen": 2,
+      "fijadoEn": "__ahora__"
+    },
+    "bloques": [
+      {
+        "id": "b1",
+        "tipo": "set",
+        "nombre": "Set 1",
+        "minutos": 30
+      }
+    ],
+    "observacionesPost": "Bien",
+    "reloj": {
+      "estado": "corriendo",
+      "acumuladoMs": 1000,
+      "base": "__fecha__"
+    },
+    "duenoUid": "u1",
+    "actualizadoEn": "__ahora__"
+  },
+  "eventoReguardado": {
+    "nombre": "Fiesta",
+    "fecha": "2026-12-12",
+    "hora": "21:00",
+    "lugar": "Club",
+    "notas": "Notas",
+    "estado": "realizado",
+    "grupoId": "g1",
+    "grupoNombre": "Grupo",
+    "fijado": {
+      "nombre": "Escenario",
+      "elementos": [
+        {
+          "id": "vz",
+          "tipo": "voz",
+          "x": 100,
+          "y": 200,
+          "nombre": "Voz",
+          "integrante": "Ana",
+          "canal": 1,
+          "conexion": "XLR",
+          "notas": "n"
+        },
+        {
+          "id": "m1",
+          "tipo": "monitor",
+          "x": 900,
+          "y": 900,
+          "nombre": "",
+          "integrante": "",
+          "conexion": "",
+          "notas": ""
+        }
+      ],
+      "entradas": [
+        {
+          "id": "c1",
+          "canal": 1,
+          "fuente": "Voz",
+          "elementoId": "vz",
+          "integrante": "",
+          "microfono": "SM58",
+          "di": true,
+          "soporte": "boom",
+          "notas": ""
+        },
+        {
+          "id": "c2",
+          "fuente": "Sin canal",
+          "elementoId": "",
+          "integrante": "",
+          "microfono": "",
+          "di": false,
+          "soporte": "ninguno",
+          "notas": ""
+        }
+      ],
+      "observaciones": "",
+      "versionOrigen": 2,
+      "fijadoEn": "__fecha__"
+    },
+    "bloques": [
+      {
+        "id": "b1",
+        "tipo": "set",
+        "nombre": "Set 1",
+        "minutos": 30
+      }
+    ],
+    "observacionesPost": "Bien",
+    "reloj": {
+      "estado": "pausado",
+      "acumuladoMs": 5000
+    },
+    "duenoUid": "u1",
+    "actualizadoEn": "__ahora__"
+  },
+  "eventoDuplicado": {
+    "nombre": "Fiesta (copia)",
+    "fecha": "",
+    "hora": "21:00",
+    "lugar": "Club",
+    "notas": "Notas",
+    "estado": "preparacion",
+    "grupoId": "g1",
+    "grupoNombre": "Grupo",
+    "fijado": {
+      "nombre": "Escenario",
+      "elementos": [
+        {
+          "id": "vz",
+          "tipo": "voz",
+          "x": 100,
+          "y": 200,
+          "nombre": "Voz",
+          "integrante": "Ana",
+          "canal": 1,
+          "conexion": "XLR",
+          "notas": "n"
+        },
+        {
+          "id": "m1",
+          "tipo": "monitor",
+          "x": 900,
+          "y": 900,
+          "nombre": "",
+          "integrante": "",
+          "conexion": "",
+          "notas": ""
+        }
+      ],
+      "entradas": [
+        {
+          "id": "c1",
+          "canal": 1,
+          "fuente": "Voz",
+          "elementoId": "vz",
+          "integrante": "",
+          "microfono": "SM58",
+          "di": true,
+          "soporte": "boom",
+          "notas": ""
+        },
+        {
+          "id": "c2",
+          "fuente": "Sin canal",
+          "elementoId": "",
+          "integrante": "",
+          "microfono": "",
+          "di": false,
+          "soporte": "ninguno",
+          "notas": ""
+        }
+      ],
+      "observaciones": "",
+      "versionOrigen": 2,
+      "fijadoEn": "__fecha__"
+    },
+    "bloques": [
+      {
+        "id": "b1",
+        "tipo": "set",
+        "nombre": "Set 1",
+        "minutos": 30
+      }
+    ],
+    "duenoUid": "u1",
+    "actualizadoEn": "__ahora__"
+  }
+}

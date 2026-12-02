@@ -973,6 +973,44 @@ for (const juego of juegos) {
       });
     });
 
+    describe('contrato con la app: lo que escribe la app lo aceptan las reglas', () => {
+      // contrato-app.json lo genera frontend/test/escenario_contrato_test.dart a
+      // partir de las mismas funciones que usa la app para guardar.
+      const contrato = JSON.parse(readFileSync(new URL('./contrato-app.json', import.meta.url), 'utf8'));
+      const revivir = (v) => {
+        if (v === '__ahora__') return serverTimestamp();
+        if (v === '__fecha__') return new Date('2026-12-02T20:00:00Z');
+        if (Array.isArray(v)) return v.map(revivir);
+        if (v && typeof v === 'object') return Object.fromEntries(Object.entries(v).map(([k, x]) => [k, revivir(x)]));
+        return v;
+      };
+      const conEscenario = async () => {
+        await limpiar();
+        await sembrar(entorno, `salas/${SALA}/escenario/principal`, { nombre: 'E', duenoUid: 'u1', version: 1, elementos: [], actualizadoEn: new Date() });
+      };
+
+      it('crear y guardar el escenario', async () => {
+        await limpiar();
+        await assertSucceeds(setDoc(doc(p.usuario, `salas/${SALA}/escenario/principal`), revivir(contrato.escenarioNuevo)));
+        await assertSucceeds(setDoc(doc(p.usuario, `salas/${SALA}/escenario/principal`), revivir(contrato.escenarioCompleto)));
+      });
+      it('una nota de canal', async () => {
+        await conEscenario();
+        await assertSucceeds(setDoc(doc(p.anonimo, `salas/${SALA}/escenario/principal/notas/c1`), revivir(contrato.nota)));
+      });
+      it('preferencias de monitoreo, completas y vacías', async () => {
+        await conEscenario();
+        await assertSucceeds(setDoc(doc(p.usuario, `salas/${SALA}/monitoreo/u1`), revivir(contrato.monitoreoCompleto)));
+        await assertSucceeds(setDoc(doc(p.usuario, `salas/${SALA}/monitoreo/u1`), revivir(contrato.monitoreoVacio)));
+      });
+      for (const nombre of ['eventoNuevo', 'eventoCompleto', 'eventoReguardado', 'eventoDuplicado']) {
+        it(`evento: ${nombre}`, async () => {
+          await conEscenario();
+          await assertSucceeds(setDoc(doc(p.usuario, `salas/${SALA}/eventos/ev1`), revivir(contrato[nombre])));
+        });
+      }
+    });
+
     describe('lo que no está listado', () => {
       it('cualquier otra colección está cerrada', async () => {
         await limpiar();

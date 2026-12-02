@@ -805,11 +805,18 @@ class EscenarioService {
     }
   }
 
-  /// Al eliminar la cuenta: borra el escenario de esa sala solo si es suyo.
+  /// Al eliminar la cuenta: si el escenario de esa sala es suyo, borra sus
+  /// eventos, las notas del sonido y el escenario. El orden importa: las reglas
+  /// solo dejan borrar eventos mientras el escenario existe.
   static Future<void> eliminarSiEsDueno(String codigo, String uid) async {
     try {
       final s = await _ref(codigo).get();
       if (s.exists && s.data()?['duenoUid'] == uid) {
+        for (final c in [_eventos(codigo), _notas(codigo)]) {
+          for (final d in (await c.get()).docs) {
+            await d.reference.delete();
+          }
+        }
         await _ref(codigo).delete();
       }
     } catch (e) {
@@ -887,6 +894,17 @@ class EscenarioService {
                 d.id: _recortar(d.data()['texto'], kMaxNotaDeCanal),
           });
 
+  /// Borra las preferencias de monitoreo de una cuenta en una sala.
+  static Future<void> eliminarMonitoreo(String codigo, String uid) =>
+      _monitoreo(codigo).doc(uid).delete();
+
+  /// Lo que se escribe en Firestore para una nota de canal.
+  @visibleForTesting
+  static Map<String, dynamic> datosNota(String texto) => {
+        'texto': _recortar(texto, kMaxNotaDeCanal),
+        'actualizadoEn': FieldValue.serverTimestamp()
+      };
+
   /// Deja (o cambia) la nota de un canal; un texto vacío la borra. Puede
   /// hacerlo cualquier persona de la sala.
   static Future<void> guardarNota(
@@ -894,7 +912,7 @@ class EscenarioService {
     final t = _recortar(texto, kMaxNotaDeCanal);
     final doc = _notas(codigo).doc(entradaId);
     if (t.isEmpty) return doc.delete();
-    return doc.set({'texto': t, 'actualizadoEn': FieldValue.serverTimestamp()});
+    return doc.set(datosNota(t));
   }
 
   static Future<void> eliminar(String codigo) async {
