@@ -2,9 +2,9 @@
 
 Formato: [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). La versión se escribe en `frontend/pubspec.yaml` (`version: X.Y.Z+N`) y en `kVersionApp` de `frontend/lib/main.dart` (una prueba verifica que coincidan); cada versión publicada lleva un tag `vX.Y.Z` en Git. Para volver a una versión anterior ver `OPERACION.md`.
 
-## [1.3.2] — en preparación, sin armar (1-dic-2026)
+## [1.3.2] — 2-dic-2026 (código 7)
 
-_Borrador de lo que lleva la próxima versión. Todo está hecho en el código y probado con pruebas automáticas (481 de la app, 70 del Worker, 137 de reglas); **falta probarlo en dos celulares/web con Firebase real** (ver `docs/plan-de-pruebas-1.3.2.md`) y **publicar las reglas de Firestore antes de subirla** (sin eso "Unirme a sala" dice que el nombre ya está)._
+_Probado con pruebas automáticas (487 de la app, 70 del Worker, 137 de reglas) y en un celular (Redmi) más la web con dos cuentas reales (ver `docs/plan-de-pruebas-1.3.2.md`). Las reglas de Firestore ya están publicadas (2-dic). **Sin probar todavía en dispositivo:** subida de varios PDF a Mi repertorio, cuenta sin Pro y el aviso de correo sin verificar._
 
 ### Cuentas y entrada
 - **Sala de ejemplo**: práctica guiada en 3 pasos (Más/Menos, qué cambiar, respuesta simulada del sonidista) sin servidor ni salas reales. Está en "¿Qué querés hacer hoy?" de la primera vez y en el menú ☰.

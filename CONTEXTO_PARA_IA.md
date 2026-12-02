@@ -1139,6 +1139,7 @@ registrada sin chequear `esPro` — ver §8 para cómo revertir esto.
     - **Correo**: `sugerirCorreo` (distancia de edición ≤2 contra dominios comunes; solo sugiere). El botón de invitar por WhatsApp se probó y se sacó a pedido del dueño.
     - **Sesión**: `AuthService.esperarSesionRestaurada()` (espera `authStateChanges().first`, 8 s) se usa en la pantalla de carga y en `asegurarSesion`; `IngressMenuScreen` escucha `authStateChanges`. Causa probable del reporte de un Moto E22 (no confirmada en ese celular).
     - **Pruebas en el celular**: instalar la compilación de depuración por USB solo actualiza si ya hay una de depuración (la de Play tiene otra firma: hay que desinstalar). Para manejar la pantalla: `adb shell input tap`, `uiautomator dump` (la app expone `content-desc`) y comprobar la ventana en primer plano (`dumpsys window | grep mCurrentFocus`) antes de tocar: un toque perdido cayó una vez en WhatsApp.
+55. **Versión 1.3.2 (código 7, 2-dic-2026)**: menú y botones del inicio arrastrables, Fuentes de frases, cronograma con mes/fechas solo para participantes, editor de cifrado, cambio de tono reforzado (115 pruebas), Firebase 4 (sin SafetyNet), pantalla Acerca de (soporte tebycastelani@hotmail.com, constante `kCorreoSoporte`), sala de ejemplo, CI también para Worker y reglas (`.github/workflows/pruebas.yml`). Ver CHANGELOG y `docs/plan-de-pruebas-1.3.2.md`.
 
 ## 6. Modelo de seguridad de las salas — trade-off consciente, no bug
 
