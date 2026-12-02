@@ -156,6 +156,72 @@ for (const juego of juegos) {
       });
     });
 
+    describe('presentes y mensajes de la consola', () => {
+      const pres = (uid, nombre, extra = {}) => ({ nombre, rol: 'Guitarra', uid, clave: nombre.trim().toLowerCase(), ultimaConexion: serverTimestamp(), ...extra });
+      it('cada persona (incluso anónima) anota su presencia con su nombre', async () => {
+        await limpiar();
+        await assertSucceeds(setDoc(doc(p.anonimo, `salas/${SALA}/presentes/lu`), pres('anon1', 'Lu')));
+      });
+      it('no se puede anotar con el uid de otro, con otra clave o con campos de más', async () => {
+        await limpiar();
+        await assertFails(setDoc(doc(p.otro, `salas/${SALA}/presentes/lu`), pres('u1', 'Lu')));
+        await assertFails(setDoc(doc(p.anonimo, `salas/${SALA}/presentes/otra`), pres('anon1', 'Lu')));
+        await assertFails(setDoc(doc(p.anonimo, `salas/${SALA}/presentes/lu`), pres('anon1', 'Lu', { esPro: true })));
+        await assertFails(setDoc(doc(p.anonimo, `salas/${SALA}/presentes/x`), pres('anon1', '', { clave: 'x' })));
+      });
+      it('dos personas NO pueden tener el mismo nombre en la sala', async () => {
+        await limpiar();
+        await assertSucceeds(setDoc(doc(p.anonimo, `salas/${SALA}/presentes/lu`), pres('anon1', 'Lu')));
+        await assertFails(setDoc(doc(p.usuario, `salas/${SALA}/presentes/lu`), pres('u1', 'Lu')));
+      });
+      it('quien ya tiene el nombre lo puede refrescar al volver a entrar', async () => {
+        await limpiar();
+        await assertSucceeds(setDoc(doc(p.anonimo, `salas/${SALA}/presentes/lu`), pres('anon1', 'Lu')));
+        await assertSucceeds(setDoc(doc(p.anonimo, `salas/${SALA}/presentes/lu`), pres('anon1', 'Lu')));
+      });
+      it('si el dueño no se conecta hace más de 12 horas, otra persona toma el nombre', async () => {
+        await limpiar();
+        const hace13h = new Date(Date.now() - 13 * 3600 * 1000);
+        await sembrar(entorno, `salas/${SALA}/presentes/lu`, { nombre: 'Lu', rol: 'Guitarra', uid: 'anon1', clave: 'lu', ultimaConexion: hace13h });
+        await assertSucceeds(setDoc(doc(p.usuario, `salas/${SALA}/presentes/lu`), pres('u1', 'Lu')));
+        await limpiar();
+        const hace1h = new Date(Date.now() - 3600 * 1000);
+        await sembrar(entorno, `salas/${SALA}/presentes/lu`, { nombre: 'Lu', rol: 'Guitarra', uid: 'anon1', clave: 'lu', ultimaConexion: hace1h });
+        await assertFails(setDoc(doc(p.usuario, `salas/${SALA}/presentes/lu`), pres('u1', 'Lu')));
+      });
+      it('quien se va libera su nombre; otro no puede borrarlo', async () => {
+        await limpiar();
+        await sembrar(entorno, `salas/${SALA}/presentes/lu`, { nombre: 'Lu', rol: 'Guitarra', uid: 'anon1', clave: 'lu', ultimaConexion: new Date() });
+        await assertFails(deleteDoc(doc(p.otro, `salas/${SALA}/presentes/lu`)));
+        await assertSucceeds(deleteDoc(doc(p.anonimo, `salas/${SALA}/presentes/lu`)));
+      });
+      it('con la sala y sesión se leen los presentes; sin sesión no', async () => {
+        await limpiar();
+        await sembrar(entorno, `salas/${SALA}/presentes/ana`, { nombre: 'Ana', uid: 'u1', clave: 'ana', ultimaConexion: new Date() });
+        await assertSucceeds(getDoc(doc(p.anonimo, `salas/${SALA}/presentes/ana`)));
+        await assertFails(getDoc(doc(p.sinSesion, `salas/${SALA}/presentes/ana`)));
+      });
+      it('la consola escribe un mensaje a todos o a uno', async () => {
+        await limpiar();
+        await assertSucceeds(setDoc(doc(p.anonimo, `salas/${SALA}/mensajes/m1`), { texto: 'Pasamos al tema 3', para: 'todos', createdAt: serverTimestamp() }));
+        await assertSucceeds(setDoc(doc(p.usuario, `salas/${SALA}/mensajes/m2`), { texto: 'Subí la guitarra', para: 'Lu', createdAt: serverTimestamp() }));
+      });
+      it('un mensaje vacío, larguísimo, con campos de más o sin sesión se rechaza', async () => {
+        await limpiar();
+        await assertFails(setDoc(doc(p.anonimo, `salas/${SALA}/mensajes/m1`), { texto: '', para: 'todos', createdAt: serverTimestamp() }));
+        await assertFails(setDoc(doc(p.anonimo, `salas/${SALA}/mensajes/m1`), { texto: 'x'.repeat(301), para: 'todos', createdAt: serverTimestamp() }));
+        await assertFails(setDoc(doc(p.anonimo, `salas/${SALA}/mensajes/m1`), { texto: 'hola', para: 'todos', createdAt: serverTimestamp(), extra: 1 }));
+        await assertFails(setDoc(doc(p.sinSesion, `salas/${SALA}/mensajes/m1`), { texto: 'hola', para: 'todos', createdAt: serverTimestamp() }));
+      });
+      it('los mensajes se leen con sesión y no se pueden editar', async () => {
+        await limpiar();
+        await sembrar(entorno, `salas/${SALA}/mensajes/m1`, { texto: 'hola', para: 'todos', createdAt: new Date() });
+        await assertSucceeds(getDoc(doc(p.anonimo, `salas/${SALA}/mensajes/m1`)));
+        await assertFails(setDoc(doc(p.anonimo, `salas/${SALA}/mensajes/m1`), { texto: 'otro', para: 'todos', createdAt: serverTimestamp() }));
+        await assertFails(getDoc(doc(p.sinSesion, `salas/${SALA}/mensajes/m1`)));
+      });
+    });
+
     describe('perfil de usuario', () => {
       it('solo se lee el propio perfil', async () => {
         await limpiar();
@@ -179,6 +245,26 @@ for (const juego of juegos) {
         const ref = doc(p.usuario, 'usuarios/u1');
         await assertSucceeds(updateDoc(ref, { nombre: 'Ana María' }));
         await assertFails(updateDoc(ref, { esPro: true }));
+      });
+      it('un perfil antiguo sin esPro admite otros updates sin auto-otorgarse Pro', async () => {
+        await limpiar();
+        await sembrar(entorno, 'usuarios/u1', { nombre: 'Ana', rol: 'Vocalista' });
+        const ref = doc(p.usuario, 'usuarios/u1');
+        await assertSucceeds(updateDoc(ref, { guiaVista: true }));
+        await assertFails(updateDoc(ref, { esPro: true }));
+      });
+      it('el dueño guarda el orden de su inicio y su menú; otro no', async () => {
+        await limpiar();
+        await sembrar(entorno, 'usuarios/u1', { nombre: 'Ana', esPro: false });
+        await assertSucceeds(updateDoc(doc(p.usuario, 'usuarios/u1'), { accesosMenu: ['frases'], accesosInicio: ['salas', 'cronograma'] }));
+        await assertFails(updateDoc(doc(p.otro, 'usuarios/u1'), { accesosInicio: ['x'] }));
+      });
+      it('el dueño guarda sus fuentes de pedidos; otro no puede tocarlas', async () => {
+        await limpiar();
+        await sembrar(entorno, 'usuarios/u1', { nombre: 'Ana', esPro: false });
+        await assertSucceeds(updateDoc(doc(p.usuario, 'usuarios/u1'), { fuentesPedido: ['Voz', 'Violín'] }));
+        await assertFails(updateDoc(doc(p.otro, 'usuarios/u1'), { fuentesPedido: ['Hack'] }));
+        await assertFails(updateDoc(doc(p.anonimo, 'usuarios/u1'), { fuentesPedido: ['Hack'] }));
       });
       it('el dueño borra su perfil; otro no', async () => {
         await limpiar();
@@ -486,6 +572,13 @@ for (const juego of juegos) {
         await assertFails(setDoc(doc(editor, `grupos/${GRUPO}/reuniones/r4`), reunion({ filas: new Array(81).fill({}) })));
         await assertSucceeds(deleteDoc(doc(dueno, `grupos/${GRUPO}/reuniones/r2`)));
         await assertFails(deleteDoc(doc(miembro, `grupos/${GRUPO}/reuniones/r1`)));
+      });
+
+      it('reuniones: el editor marca "solo participantes" (una fecha o todo el mes); un miembro no puede', async () => {
+        await preparar();
+        await assertSucceeds(setDoc(doc(editor, `grupos/${GRUPO}/reuniones/r6`), reunion({ fecha: '2026-12-05', soloParticipantes: true })));
+        await assertSucceeds(updateDoc(doc(editor, `grupos/${GRUPO}/reuniones/r6`), { soloParticipantes: false }));
+        await assertFails(updateDoc(doc(miembro, `grupos/${GRUPO}/reuniones/r6`), { soloParticipantes: true }));
       });
 
       it('reuniones: aceptan el campo "expira" (se borran solas con la política de vencimiento)', async () => {
