@@ -1879,6 +1879,74 @@ class AppLocalizationsPt extends AppLocalizations {
   String get cronoPlantillaBlanco => 'Em branco';
 
   @override
+  String get acercaDe => 'Sobre';
+
+  @override
+  String get acercaNovedades => 'Novidades';
+
+  @override
+  String get acercaNovedadesSub => 'O que mudou nesta versão';
+
+  @override
+  String get acercaReportar => 'Relatar um problema';
+
+  @override
+  String get acercaReportarSub =>
+      'Abre seu e-mail com a versão e o dispositivo';
+
+  @override
+  String get acercaSoporte => 'Contato de suporte';
+
+  @override
+  String get acercaSoporteSub => 'Escreva com suas dúvidas';
+
+  @override
+  String get acercaReporteAsunto => 'Problema no Sound Check Pro';
+
+  @override
+  String get acercaReporteIntro => 'Conte o que aconteceu:';
+
+  @override
+  String get acercaReporteTecnico => 'Dados técnicos (não apague):';
+
+  @override
+  String get acercaNovedadesTexto =>
+      '• Botões do início e do menu ☰ do seu jeito: arraste para onde quiser.\n• Cronograma: o líder pode deixar um mês ou uma data só para quem participa.\n• Editor de cifra: corrija acordes e salve para você ou para todos.\n• Troca de tom mais segura com cifras de todo tipo.\n• A mensagem do técnico de som aparece como cartão no topo, sem cobrir os acordes.';
+
+  @override
+  String get ejemploTitulo => 'Sala de exemplo';
+
+  @override
+  String get ejemploTarjetaSub => 'Pratique sem sala: nada é enviado';
+
+  @override
+  String get ejemploAviso =>
+      'É uma prática: nada é enviado a ninguém. Toque nos botões como um músico faria.';
+
+  @override
+  String get ejemploPaso1 => 'Passo 1 de 3: toque em Mais ou Menos';
+
+  @override
+  String get ejemploPaso2 => 'Passo 2 de 3: escolha o que mudar';
+
+  @override
+  String get ejemploPaso3 =>
+      'Passo 3 de 3: veja como o técnico de som responde';
+
+  @override
+  String get ejemploRespuesta => 'Console: Pronto, estou fazendo (simulado)';
+
+  @override
+  String get ejemploFin =>
+      'É só isso! Numa sala real os pedidos funcionam assim.';
+
+  @override
+  String get ejemploBotonReal => 'Entrar numa sala real';
+
+  @override
+  String get ejemploRepetir => 'Tentar de novo';
+
+  @override
   String cronoVacioConCuenta(String correo) {
     return 'Você ainda não está em nenhum grupo com a conta $correo. Se o líder o adicionou com outro e-mail, peça que use este, ou entre com o e-mail que ele usou.';
   }

@@ -497,6 +497,105 @@ Future<void> abrirPoliticaPrivacidad(BuildContext context) async {
   if (!abierto) mensajero.showSnackBar(SnackBar(content: Text(fallo)));
 }
 
+/// Correo de soporte y de reportes de problemas.
+const String kCorreoSoporte = 'tebycastelani@hotmail.com';
+
+/// Datos técnicos que acompañan un reporte (versión, sistema, idioma y cuenta).
+String datosTecnicosDeReporte(BuildContext context) {
+  final sistema = kIsWeb ? 'web' : defaultTargetPlatform.name;
+  final cuenta = AuthService.currentUser?.email ?? '-';
+  return 'Sound Check Pro $kVersionApp\n'
+      'Sistema: $sistema\n'
+      'Idioma: ${Localizations.localeOf(context).languageCode}\n'
+      'Cuenta: $cuenta';
+}
+
+/// Abre el correo del usuario dirigido a soporte. [conReporte] agrega el
+/// asunto y los datos técnicos para reportar un problema.
+Future<void> escribirASoporte(BuildContext context,
+    {required bool conReporte}) async {
+  final l = context.l10n;
+  final mensajero = ScaffoldMessenger.of(context);
+  final fallo = l.noSePudoAbrirElEnlace;
+  var uri = 'mailto:$kCorreoSoporte';
+  if (conReporte) {
+    final cuerpo = '${l.acercaReporteIntro}\n\n\n---\n'
+        '${l.acercaReporteTecnico}\n${datosTecnicosDeReporte(context)}';
+    uri += '?subject=${Uri.encodeComponent(l.acercaReporteAsunto)}'
+        '&body=${Uri.encodeComponent(cuerpo)}';
+  }
+  var abierto = false;
+  try {
+    abierto = await launchUrl(Uri.parse(uri));
+  } catch (_) {}
+  if (!abierto) mensajero.showSnackBar(SnackBar(content: Text(fallo)));
+}
+
+/// Pantalla "Acerca de": versión, novedades, reporte de problemas, soporte y
+/// política de privacidad.
+class AcercaDeScreen extends StatelessWidget {
+  const AcercaDeScreen({super.key});
+
+  Widget _fila(BuildContext context, IconData icono, String titulo,
+      String sub, VoidCallback alTocar) {
+    return Card(
+      child: ListTile(
+        leading: Icon(icono, color: context.acento),
+        title: Text(titulo),
+        subtitle: Text(sub),
+        onTap: alTocar,
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l = context.l10n;
+    return Scaffold(
+      appBar: AppBarAtras(title: Text(l.acercaDe)),
+      body: SafeArea(
+        child: ListView(
+          padding: rellenoFormulario(context),
+          children: [
+            const SizedBox(height: 8),
+            const Center(
+                child: Text('SOUND CHECK PRO',
+                    style: TextStyle(fontSize: 20, letterSpacing: 1))),
+            const SizedBox(height: 4),
+            Center(child: Text(l.versionApp(kVersionApp))),
+            const SizedBox(height: 16),
+            _fila(context, Icons.auto_awesome, l.acercaNovedades,
+                l.acercaNovedadesSub, () {
+              showDialog<void>(
+                context: context,
+                builder: (_) => AlertDialog(
+                  title: Text(l.acercaNovedades),
+                  content: SingleChildScrollView(
+                      child: Text(l.acercaNovedadesTexto)),
+                  actions: [
+                    TextButton(
+                        onPressed: () => Navigator.pop(context),
+                        child: Text(
+                            MaterialLocalizations.of(context).okButtonLabel)),
+                  ],
+                ),
+              );
+            }),
+            _fila(context, Icons.bug_report_outlined, l.acercaReportar,
+                l.acercaReportarSub,
+                () => escribirASoporte(context, conReporte: true)),
+            _fila(context, Icons.mail_outline, l.acercaSoporte,
+                l.acercaSoporteSub,
+                () => escribirASoporte(context, conReporte: false)),
+            _fila(context, Icons.shield_outlined, l.politicaDePrivacidad, '',
+                () => abrirPoliticaPrivacidad(context)),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
 /// Enlace para unirse a una sala desde el navegador.
 String enlaceDeSala(String codigo) => '$kUrlWeb?sala=$codigo';
 
@@ -9240,6 +9339,8 @@ Future<void> mostrarTarjetasDeInicio(BuildContext context) async {
                   l.tarjetaSonidistaSub),
               tarjeta('grupo', Icons.calendar_month, l.tarjetaGrupoTitulo,
                   l.tarjetaGrupoSub),
+              tarjeta('ejemplo', Icons.school_outlined, l.ejemploTitulo,
+                  l.ejemploTarjetaSub),
               TextButton(
                   onPressed: () => Navigator.pop(c),
                   child: Text(l.tarjetasAhoraNo)),
@@ -9253,9 +9354,135 @@ Future<void> mostrarTarjetasDeInicio(BuildContext context) async {
   final Widget destino = switch (eleccion) {
     'musico' => const UnirmeSalaScreen(),
     'sonidista' => const CrearSalaScreen(),
+    'ejemplo' => const SalaEjemploScreen(),
     _ => const GruposScreen(),
   };
   await Navigator.push(context, MaterialPageRoute(builder: (_) => destino));
+}
+
+/// Sala de ejemplo: una práctica guiada para quien recién llega. Funciona toda
+/// en el celular (no usa el servidor): se elige Más o Menos, qué cambiar, y se
+/// ve cómo respondería el sonidista. Nada se envía a nadie.
+class SalaEjemploScreen extends StatefulWidget {
+  const SalaEjemploScreen({super.key});
+
+  @override
+  State<SalaEjemploScreen> createState() => _SalaEjemploScreenState();
+}
+
+class _SalaEjemploScreenState extends State<SalaEjemploScreen> {
+  bool? _mas; // true = Más, false = Menos, null = todavía no eligió
+  String? _pedido; // el pedido ya enviado (simulado)
+  bool _respondido = false;
+  int _tanda = 0; // invalida respuestas pendientes al reiniciar
+
+  void _elegirCosa(String cosa) {
+    final l = context.l10n;
+    final modo = (_mas ?? true) ? l.modoMas : l.modoMenos;
+    final tanda = _tanda;
+    setState(() {
+      _pedido = '$modo ${cosa.toLowerCase()}';
+      _respondido = false;
+    });
+    Future.delayed(const Duration(milliseconds: 1200), () {
+      if (mounted && tanda == _tanda) setState(() => _respondido = true);
+    });
+  }
+
+  void _reiniciar() => setState(() {
+        _tanda++;
+        _mas = null;
+        _pedido = null;
+        _respondido = false;
+      });
+
+  @override
+  Widget build(BuildContext context) {
+    final l = context.l10n;
+    final paso = _pedido != null
+        ? (_respondido ? l.ejemploFin : l.ejemploPaso3)
+        : (_mas == null ? l.ejemploPaso1 : l.ejemploPaso2);
+    final cosas = [l.cronoInstVoz, l.cronoInstGuitarra, l.cronoInstTeclado];
+    return Scaffold(
+      appBar: AppBarAtras(title: Text(l.ejemploTitulo)),
+      body: SafeArea(
+        child: ListView(
+          padding: rellenoFormulario(context),
+          children: [
+            Card(
+              color: context.acento.withValues(alpha: 0.15),
+              child: Padding(
+                padding: const EdgeInsets.all(12),
+                child: Row(children: [
+                  Icon(Icons.info_outline, color: context.acento),
+                  const SizedBox(width: 10),
+                  Expanded(child: Text(l.ejemploAviso)),
+                ]),
+              ),
+            ),
+            const SizedBox(height: 16),
+            Row(children: [
+              Expanded(
+                child: (_mas == true)
+                    ? FilledButton.icon(
+                        onPressed: () => setState(() => _mas = true),
+                        icon: const Icon(Icons.arrow_upward),
+                        label: Text(l.modoMas))
+                    : OutlinedButton.icon(
+                        onPressed: () => setState(() => _mas = true),
+                        icon: const Icon(Icons.arrow_upward),
+                        label: Text(l.modoMas)),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: (_mas == false)
+                    ? FilledButton.icon(
+                        onPressed: () => setState(() => _mas = false),
+                        icon: const Icon(Icons.arrow_downward),
+                        label: Text(l.modoMenos))
+                    : OutlinedButton.icon(
+                        onPressed: () => setState(() => _mas = false),
+                        icon: const Icon(Icons.arrow_downward),
+                        label: Text(l.modoMenos)),
+              ),
+            ]),
+            const SizedBox(height: 12),
+            Wrap(spacing: 8, runSpacing: 8, children: [
+              for (final c in cosas)
+                OutlinedButton(
+                    onPressed: _mas == null ? null : () => _elegirCosa(c),
+                    child: Text(c)),
+            ]),
+            const SizedBox(height: 24),
+            Center(
+                child: Text(l.misUltimosPedidos,
+                    style: Theme.of(context).textTheme.labelMedium)),
+            const SizedBox(height: 8),
+            if (_pedido != null) ...[
+              Text(_pedido!),
+              if (_respondido)
+                Text(l.ejemploRespuesta,
+                    style: TextStyle(
+                        color: context.acento, fontWeight: FontWeight.bold)),
+            ],
+            const SizedBox(height: 24),
+            Center(child: Text(paso, textAlign: TextAlign.center)),
+            if (_respondido) ...[
+              const SizedBox(height: 16),
+              FilledButton(
+                  onPressed: () => Navigator.pushReplacement(
+                      context,
+                      MaterialPageRoute(
+                          builder: (_) => const UnirmeSalaScreen())),
+                  child: Text(l.ejemploBotonReal)),
+              TextButton(
+                  onPressed: _reiniciar, child: Text(l.ejemploRepetir)),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
 }
 
 /// Ayuda de una pantalla: para qué sirve y hasta tres pasos. No se abre sola:
@@ -9648,6 +9875,8 @@ class _MenuHamburguesaState extends State<MenuHamburguesa> {
             'idioma' => const IdiomaPickerScreen(),
             'alertas' => const AlertasScreen(),
             'eliminar' => const EliminarCuentaScreen(),
+            'acerca' => const AcercaDeScreen(),
+            'ejemplo' => const SalaEjemploScreen(),
             _ => null,
           };
     if (pantalla != null) {
@@ -9691,7 +9920,9 @@ class _MenuHamburguesaState extends State<MenuHamburguesa> {
         ],
         _ItemConfiguracion(conCuenta: conCuenta, alElegir: _elegir),
         _item('guia', context.l10n.comoFunciona),
+        _item('ejemplo', context.l10n.ejemploTitulo),
         _item('privacidad', context.l10n.politicaDePrivacidad),
+        _item('acerca', context.l10n.acercaDe),
         if (kIsWeb) _item('instalar', context.l10n.instalarApp),
         if (conCuenta) _item('salir', context.l10n.cerrarSesion),
       ],

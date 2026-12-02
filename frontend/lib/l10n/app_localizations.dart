@@ -3248,6 +3248,132 @@ abstract class AppLocalizations {
   /// **'En blanco'**
   String get cronoPlantillaBlanco;
 
+  /// No description provided for @acercaDe.
+  ///
+  /// In es, this message translates to:
+  /// **'Acerca de'**
+  String get acercaDe;
+
+  /// No description provided for @acercaNovedades.
+  ///
+  /// In es, this message translates to:
+  /// **'Novedades'**
+  String get acercaNovedades;
+
+  /// No description provided for @acercaNovedadesSub.
+  ///
+  /// In es, this message translates to:
+  /// **'Qué cambió en esta versión'**
+  String get acercaNovedadesSub;
+
+  /// No description provided for @acercaReportar.
+  ///
+  /// In es, this message translates to:
+  /// **'Reportar un problema'**
+  String get acercaReportar;
+
+  /// No description provided for @acercaReportarSub.
+  ///
+  /// In es, this message translates to:
+  /// **'Abre tu correo con la versión y el dispositivo'**
+  String get acercaReportarSub;
+
+  /// No description provided for @acercaSoporte.
+  ///
+  /// In es, this message translates to:
+  /// **'Contacto de soporte'**
+  String get acercaSoporte;
+
+  /// No description provided for @acercaSoporteSub.
+  ///
+  /// In es, this message translates to:
+  /// **'Escribinos con tus dudas'**
+  String get acercaSoporteSub;
+
+  /// No description provided for @acercaReporteAsunto.
+  ///
+  /// In es, this message translates to:
+  /// **'Problema en Sound Check Pro'**
+  String get acercaReporteAsunto;
+
+  /// No description provided for @acercaReporteIntro.
+  ///
+  /// In es, this message translates to:
+  /// **'Contanos qué pasó:'**
+  String get acercaReporteIntro;
+
+  /// No description provided for @acercaReporteTecnico.
+  ///
+  /// In es, this message translates to:
+  /// **'Datos técnicos (no los borres):'**
+  String get acercaReporteTecnico;
+
+  /// No description provided for @acercaNovedadesTexto.
+  ///
+  /// In es, this message translates to:
+  /// **'• Botones del inicio y del menú ☰ a tu gusto: arrastralos donde quieras.\n• Cronograma: el líder puede dejar un mes o una fecha solo para quienes participan.\n• Editor de cifrado: corregí acordes y guardalos para vos o para todos.\n• Cambio de tono más seguro con cifrados de todo tipo.\n• Mensaje del sonidista como tarjeta arriba, sin tapar los acordes.'**
+  String get acercaNovedadesTexto;
+
+  /// No description provided for @ejemploTitulo.
+  ///
+  /// In es, this message translates to:
+  /// **'Sala de ejemplo'**
+  String get ejemploTitulo;
+
+  /// No description provided for @ejemploTarjetaSub.
+  ///
+  /// In es, this message translates to:
+  /// **'Practicá sin sala: nada se envía'**
+  String get ejemploTarjetaSub;
+
+  /// No description provided for @ejemploAviso.
+  ///
+  /// In es, this message translates to:
+  /// **'Es una práctica: nada se envía a nadie. Tocá los botones como lo haría un músico.'**
+  String get ejemploAviso;
+
+  /// No description provided for @ejemploPaso1.
+  ///
+  /// In es, this message translates to:
+  /// **'Paso 1 de 3: tocá Más o Menos'**
+  String get ejemploPaso1;
+
+  /// No description provided for @ejemploPaso2.
+  ///
+  /// In es, this message translates to:
+  /// **'Paso 2 de 3: elegí qué querés cambiar'**
+  String get ejemploPaso2;
+
+  /// No description provided for @ejemploPaso3.
+  ///
+  /// In es, this message translates to:
+  /// **'Paso 3 de 3: mirá cómo te responde el sonidista'**
+  String get ejemploPaso3;
+
+  /// No description provided for @ejemploRespuesta.
+  ///
+  /// In es, this message translates to:
+  /// **'Consola: Listo, lo hago (simulado)'**
+  String get ejemploRespuesta;
+
+  /// No description provided for @ejemploFin.
+  ///
+  /// In es, this message translates to:
+  /// **'¡Eso es todo! Así de simple se pide en una sala real.'**
+  String get ejemploFin;
+
+  /// No description provided for @ejemploBotonReal.
+  ///
+  /// In es, this message translates to:
+  /// **'Unirme a una sala real'**
+  String get ejemploBotonReal;
+
+  /// No description provided for @ejemploRepetir.
+  ///
+  /// In es, this message translates to:
+  /// **'Probar de nuevo'**
+  String get ejemploRepetir;
+
   /// No description provided for @cronoVacioConCuenta.
   ///
   /// In es, this message translates to:

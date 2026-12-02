@@ -1889,6 +1889,75 @@ class AppLocalizationsFr extends AppLocalizations {
   String get cronoPlantillaBlanco => 'Vide';
 
   @override
+  String get acercaDe => 'À propos';
+
+  @override
+  String get acercaNovedades => 'Nouveautés';
+
+  @override
+  String get acercaNovedadesSub => 'Ce qui a changé dans cette version';
+
+  @override
+  String get acercaReportar => 'Signaler un problème';
+
+  @override
+  String get acercaReportarSub =>
+      'Ouvre votre e-mail avec la version et l’appareil';
+
+  @override
+  String get acercaSoporte => 'Contacter le support';
+
+  @override
+  String get acercaSoporteSub => 'Écrivez-nous vos questions';
+
+  @override
+  String get acercaReporteAsunto => 'Problème dans Sound Check Pro';
+
+  @override
+  String get acercaReporteIntro => 'Dites-nous ce qui s’est passé :';
+
+  @override
+  String get acercaReporteTecnico => 'Détails techniques (ne pas supprimer) :';
+
+  @override
+  String get acercaNovedadesTexto =>
+      '• Boutons de l’accueil et du menu ☰ à votre façon : faites-les glisser où vous voulez.\n• Planning : le responsable peut réserver un mois ou une date aux seuls participants.\n• Éditeur d’accords : corrigez les accords et enregistrez-les pour vous ou pour tous.\n• Changement de tonalité plus sûr avec tous types de grilles.\n• Le message de l’ingénieur du son s’affiche en carte en haut, sans cacher les accords.';
+
+  @override
+  String get ejemploTitulo => 'Salle d’exemple';
+
+  @override
+  String get ejemploTarjetaSub =>
+      'Entraînez-vous sans salle : rien n’est envoyé';
+
+  @override
+  String get ejemploAviso =>
+      'C’est un entraînement : rien n’est envoyé à personne. Touchez les boutons comme le ferait un musicien.';
+
+  @override
+  String get ejemploPaso1 => 'Étape 1 sur 3 : touchez Plus ou Moins';
+
+  @override
+  String get ejemploPaso2 => 'Étape 2 sur 3 : choisissez quoi changer';
+
+  @override
+  String get ejemploPaso3 =>
+      'Étape 3 sur 3 : voyez la réponse de l’ingénieur du son';
+
+  @override
+  String get ejemploRespuesta => 'Console : C’est fait (simulé)';
+
+  @override
+  String get ejemploFin =>
+      'Voilà ! Dans une vraie salle, les demandes fonctionnent ainsi.';
+
+  @override
+  String get ejemploBotonReal => 'Rejoindre une vraie salle';
+
+  @override
+  String get ejemploRepetir => 'Réessayer';
+
+  @override
   String cronoVacioConCuenta(String correo) {
     return 'Vous n’êtes dans aucun groupe avec le compte $correo. Si le responsable vous a ajouté avec un autre e-mail, demandez-lui d’utiliser celui-ci, ou connectez-vous avec l’e-mail qu’il a utilisé.';
   }

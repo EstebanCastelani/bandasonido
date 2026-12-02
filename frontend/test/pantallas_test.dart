@@ -469,6 +469,51 @@ void main() {
     AvisoSuperior.quitar();
   });
 
+  testWidgets('"Acerca de" muestra versión, soporte y novedades', (tester) async {
+    await tester.pumpWidget(conApp((context) => const AcercaDeScreen()));
+    await tester.pumpAndSettle();
+    final l = AppLocalizationsEs();
+
+    expect(find.text(l.versionApp(kVersionApp)), findsOneWidget);
+    expect(find.text(l.acercaReportar), findsOneWidget);
+    expect(find.text(l.acercaSoporte), findsOneWidget);
+    expect(find.text(l.politicaDePrivacidad), findsOneWidget);
+
+    await tester.tap(find.text(l.acercaNovedades));
+    await tester.pumpAndSettle();
+    expect(find.text(l.acercaNovedadesTexto), findsOneWidget);
+  });
+
+  testWidgets('la sala de ejemplo guía en 3 pasos y no usa el servidor',
+      (tester) async {
+    await tester.pumpWidget(conApp((context) => const SalaEjemploScreen()));
+    await tester.pumpAndSettle();
+    final l = AppLocalizationsEs();
+
+    expect(find.text(l.ejemploPaso1), findsOneWidget);
+    await tester.tap(find.text(l.modoMas));
+    await tester.pumpAndSettle();
+    expect(find.text(l.ejemploPaso2), findsOneWidget);
+
+    await tester.tap(find.text(l.cronoInstVoz));
+    await tester.pump();
+    expect(find.text(l.ejemploPaso3), findsOneWidget);
+    expect(find.text('Más voz'), findsOneWidget);
+
+    await tester.pump(const Duration(milliseconds: 1300));
+    expect(find.text(l.ejemploRespuesta), findsOneWidget);
+    expect(find.text(l.ejemploFin), findsOneWidget);
+
+    await tester.tap(find.text(l.ejemploRepetir));
+    await tester.pumpAndSettle();
+    expect(find.text(l.ejemploPaso1), findsOneWidget);
+    expect(find.text('Más voz'), findsNothing);
+  });
+
+  test('el correo de soporte es una dirección válida', () {
+    expect(normalizarCorreo(kCorreoSoporte), kCorreoSoporte);
+  });
+
   testWidgets('el menú ☰ de la app abre, muestra sus opciones y se cierra',
       (tester) async {
     await tester.pumpWidget(conApp((context) => const Align(
@@ -481,6 +526,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text(l.comoFunciona), findsOneWidget);
     expect(find.text(l.politicaDePrivacidad), findsOneWidget);
+    expect(find.text(l.acercaDe), findsOneWidget);
     expect(find.text(l.configuracion), findsOneWidget);
 
     // Configuración se despliega con sus opciones.
