@@ -6,8 +6,34 @@
 import 'package:appsonido_frontend/main.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-const _sostenidos = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
-const _bemoles = ['C', 'Db', 'D', 'Eb', 'E', 'F', 'Gb', 'G', 'Ab', 'A', 'Bb', 'B'];
+const _sostenidos = [
+  'C',
+  'C#',
+  'D',
+  'D#',
+  'E',
+  'F',
+  'F#',
+  'G',
+  'G#',
+  'A',
+  'A#',
+  'B'
+];
+const _bemoles = [
+  'C',
+  'Db',
+  'D',
+  'Eb',
+  'E',
+  'F',
+  'Gb',
+  'G',
+  'Ab',
+  'A',
+  'Bb',
+  'B'
+];
 
 /// La nota [raiz] movida [n] semitonos, según la tabla de sostenidos o bemoles.
 String _nota(String raiz, int n, {bool bemoles = false}) {
@@ -40,8 +66,10 @@ void main() {
     test('C +13 = C#', () => expect(sube('C', 13), 'C#'));
     test('C -13 = B', () => expect(sube('C', -13), 'B'));
     test('C +24 = C (dos octavas)', () => expect(sube('C', 24), 'C'));
-    test('A +3 = C (cruza al otro lado del círculo)', () => expect(sube('A', 3), 'C'));
-    test('B +1 = C (de la última a la primera)', () => expect(sube('B', 1), 'C'));
+    test('A +3 = C (cruza al otro lado del círculo)',
+        () => expect(sube('A', 3), 'C'));
+    test('B +1 = C (de la última a la primera)',
+        () => expect(sube('B', 1), 'C'));
   });
 
   group('Bemoles: si el acorde viene con b, el resultado también', () {
@@ -52,7 +80,8 @@ void main() {
     test('Bb +4 = D', () => expect(sube('Bb', 4), 'D'));
     test('Eb +6 = A', () => expect(sube('Eb', 6), 'A'));
     test('Gb +1 = G', () => expect(sube('Gb', 1), 'G'));
-    test('Bbm7 +3 = Dbm7 (sigue en bemoles)', () => expect(sube('Bbm7', 3), 'Dbm7'));
+    test('Bbm7 +3 = Dbm7 (sigue en bemoles)',
+        () => expect(sube('Bbm7', 3), 'Dbm7'));
     test('Un acorde sin alteración sube en sostenidos: F +1 = F#', () {
       expect(sube('F', 1), 'F#');
     });
@@ -89,7 +118,8 @@ void main() {
       final r = sube('C G', 1);
       expect(r.split(RegExp(r' +')), ['C#', 'G#']);
     });
-    test('un acorde que crece mantiene al menos un espacio con el siguiente', () {
+    test('un acorde que crece mantiene al menos un espacio con el siguiente',
+        () {
       final r = sube('C#m D', 1);
       expect(r.contains(' '), isTrue);
       expect(r.startsWith('Dm'), isTrue);
@@ -97,7 +127,8 @@ void main() {
     test('los espacios del comienzo se conservan', () {
       expect(sube('      C       G', 2), '      D       A');
     });
-    test('con cero semitonos devuelve el texto idéntico, rarezas incluidas', () {
+    test('con cero semitonos devuelve el texto idéntico, rarezas incluidas',
+        () {
       const raro = '  C    G \n\n   Hola\t mundo  \n';
       expect(sube(raro, 0), raro);
     });
@@ -114,7 +145,8 @@ void main() {
     test('una línea de letra queda igual', () {
       expect(sube('Abre mis ojos oh Cristo', 3), 'Abre mis ojos oh Cristo');
     });
-    test('letra con palabras que empiezan como notas (Dios, Cielo, Gloria)', () {
+    test('letra con palabras que empiezan como notas (Dios, Cielo, Gloria)',
+        () {
       const l = 'Dios es grande y Gloria al Cielo';
       expect(sube(l, 4), l);
     });
@@ -129,7 +161,8 @@ void main() {
       expect(sube('Mi canción\n\nOtra', 5), 'Mi canción\n\nOtra');
     });
     test('un texto vacío queda vacío', () => expect(sube('', 3), ''));
-    test('solo saltos de línea quedan iguales', () => expect(sube('\n\n\n', 3), '\n\n\n'));
+    test('solo saltos de línea quedan iguales',
+        () => expect(sube('\n\n\n', 3), '\n\n\n'));
     test('N.C. (sin acorde) no se transforma', () {
       expect(sube('N.C. C G', 2), 'N.C. D A');
     });
@@ -139,7 +172,8 @@ void main() {
     test('Do Sol Lam Fa +2 = Re La Sim Sol', () {
       expect(_compacto(sube('Do Sol Lam Fa', 2)), 'Re La Sim Sol');
     });
-    test('Do# Fa +1 = Re Fa#', () => expect(_compacto(sube('Do# Fa', 1)), 'Re Fa#'));
+    test('Do# Fa +1 = Re Fa#',
+        () => expect(_compacto(sube('Do# Fa', 1)), 'Re Fa#'));
     test('Mi7 Si +1 = Fa7 Do', () => expect(sube('Mi7 Si', 1), 'Fa7 Do'));
     test('Sol/Si +2 = La/Do#', () => expect(sube('Sol/Si Re', 2), 'La/Do# Mi'));
     test('Reb Mib +2 = Mib Fa', () => expect(sube('Reb Mib', 2), 'Mib Fa'));
@@ -190,7 +224,8 @@ void main() {
 
   group('Símbolos ♯ ♭ y equivalencias raras', () {
     test('C♯ +1 = D', () => expect(_compacto(sube('C♯ G', 1)), 'D G#'));
-    test('F♯m +2 = G♯m', () => expect(sube('F♯m A', 2), 'G♯m B'.replaceAll('♯', '#')));
+    test('F♯m +2 = G♯m',
+        () => expect(sube('F♯m A', 2), 'G♯m B'.replaceAll('♯', '#')));
     test('B♭ +2 = C', () => expect(_compacto(sube('B♭ F', 2)), 'C G'));
     test('E# +1 = F#', () => expect(sube('E# G', 1), 'F# G#'));
     test('Cb +1 = C', () => expect(_compacto(sube('Cb G', 1)), 'C G#'));
@@ -243,7 +278,8 @@ void main() {
       expect(ChordTransposer.hayAcordes(cancion), isTrue);
     });
     test('hayAcordes dice que no a una letra sin acordes', () {
-      expect(ChordTransposer.hayAcordes('Solo letra\nOtra línea sin nada'), isFalse);
+      expect(ChordTransposer.hayAcordes('Solo letra\nOtra línea sin nada'),
+          isFalse);
     });
   });
 
@@ -256,7 +292,8 @@ void main() {
 
     test('subir n y bajar n devuelve el texto original (n de 1 a 11)', () {
       for (var n = 1; n <= 11; n++) {
-        expect(_compacto(sube(sube(base, n), -n)), _compacto(base), reason: 'n=$n');
+        expect(_compacto(sube(sube(base, n), -n)), _compacto(base),
+            reason: 'n=$n');
       }
     });
     test('subir 12 devuelve los mismos acordes', () {
@@ -265,7 +302,8 @@ void main() {
     test('subir a y luego b es lo mismo que subir a+b', () {
       for (var a = -6; a <= 6; a++) {
         for (var b = -6; b <= 6; b++) {
-          expect(_compacto(sube(sube(base, a), b)), _compacto(sube(base, a + b)),
+          expect(
+              _compacto(sube(sube(base, a), b)), _compacto(sube(base, a + b)),
               reason: 'a=$a b=$b');
         }
       }
@@ -283,12 +321,26 @@ void main() {
   });
 
   group('Todas las raíces por tipo de acorde (contra la tabla aparte)', () {
-    const sufijos = ['', 'm', '7', 'maj7', 'm7', 'sus4', 'dim', 'aug', '6', 'add9'];
+    const sufijos = [
+      '',
+      'm',
+      '7',
+      'maj7',
+      'm7',
+      'sus4',
+      'dim',
+      'aug',
+      '6',
+      'add9'
+    ];
     for (final s in sufijos) {
-      test('sufijo "${s.isEmpty ? "mayor" : s}": 12 raíces x 23 desplazamientos', () {
+      test(
+          'sufijo "${s.isEmpty ? "mayor" : s}": 12 raíces x 23 desplazamientos',
+          () {
         for (final raiz in _sostenidos) {
           for (var n = -11; n <= 11; n++) {
-            expect(sube('$raiz$s', n), '${_nota(raiz, n)}$s', reason: '$raiz$s $n');
+            expect(sube('$raiz$s', n), '${_nota(raiz, n)}$s',
+                reason: '$raiz$s $n');
           }
         }
       });
@@ -296,7 +348,8 @@ void main() {
     test('con bemoles: 12 raíces x 23 desplazamientos', () {
       for (final raiz in _bemoles.where((r) => r.contains('b'))) {
         for (var n = -11; n <= 11; n++) {
-          expect(sube(raiz, n), _nota(raiz, n, bemoles: true), reason: '$raiz $n');
+          expect(sube(raiz, n), _nota(raiz, n, bemoles: true),
+              reason: '$raiz $n');
         }
       }
     });
@@ -304,7 +357,8 @@ void main() {
       for (final raiz in _sostenidos) {
         for (final bajo in _sostenidos) {
           for (final n in [-7, -2, 1, 5, 11]) {
-            expect(sube('$raiz/$bajo', n), '${_nota(raiz, n)}/${_nota(bajo, n)}',
+            expect(
+                sube('$raiz/$bajo', n), '${_nota(raiz, n)}/${_nota(bajo, n)}',
                 reason: '$raiz/$bajo $n');
           }
         }
@@ -320,8 +374,9 @@ void main() {
       expect(r.split(' ').every((a) => a == 'Bm'), isTrue);
     });
     test('1000 líneas de acordes y letra se transponen rápido', () {
-      final texto = List.generate(1000, (i) => i.isEven ? 'C   G   Am  F' : 'Letra $i')
-          .join('\n');
+      final texto =
+          List.generate(1000, (i) => i.isEven ? 'C   G   Am  F' : 'Letra $i')
+              .join('\n');
       final sw = Stopwatch()..start();
       final r = sube(texto, 3);
       sw.stop();

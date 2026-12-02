@@ -152,7 +152,11 @@ void main() {
 
     expect(find.text('Para bandas en vivo'), findsOneWidget);
     expect(find.text('Saltar'), findsOneWidget);
-    for (final titulo in ['Si sos músico', 'Si sos sonidista', 'Tu repertorio y tu grupo']) {
+    for (final titulo in [
+      'Si sos músico',
+      'Si sos sonidista',
+      'Tu repertorio y tu grupo'
+    ]) {
       await tester.tap(find.text('Siguiente'));
       await tester.pumpAndSettle();
       expect(find.text(titulo), findsOneWidget);
@@ -225,7 +229,8 @@ void main() {
 
   testWidgets(
       'un menú que no es una ruta: arrastrar un botón afuera lo cierra, el '
-      'arrastre sigue y se puede soltar en la pantalla de atrás', (tester) async {
+      'arrastre sigue y se puede soltar en la pantalla de atrás',
+      (tester) async {
     final soltados = <String>[];
     final controlador = MenuController();
     await tester.pumpWidget(MaterialApp(
@@ -291,7 +296,8 @@ void main() {
     expect(soltados, ['repertorio']);
   });
 
-  testWidgets('el botón de volver dice "Atrás", vuelve, y no aparece en la primera pantalla',
+  testWidgets(
+      'el botón de volver dice "Atrás", vuelve, y no aparece en la primera pantalla',
       (tester) async {
     await tester.pumpWidget(MaterialApp(
       localizationsDelegates: const [
@@ -353,7 +359,8 @@ void main() {
           }),
         );
 
-    Color fondo() => tester.widget<Scaffold>(find.byType(Scaffold)).backgroundColor!;
+    Color fondo() =>
+        tester.widget<Scaffold>(find.byType(Scaffold)).backgroundColor!;
     Color? tinta() =>
         tester.widget<SelectableText>(find.byType(SelectableText)).style?.color;
 
@@ -378,7 +385,8 @@ void main() {
     expect(fondo(), Colors.white);
   });
 
-  testWidgets('la barra del visor de cifrado entra en un celular angosto (360 dp)',
+  testWidgets(
+      'la barra del visor de cifrado entra en un celular angosto (360 dp)',
       (tester) async {
     SharedPreferences.setMockInitialValues({});
     tester.view.physicalSize = const Size(720, 1600);
@@ -447,8 +455,10 @@ void main() {
     expect(find.text('Consola · te respondió'), findsOneWidget);
 
     // Está pegada arriba y su borde de abajo queda por encima de la letra.
-    final tarjeta = tester.getRect(find.ancestor(
-        of: find.text('Volumen al 2'), matching: find.byType(Material)).first);
+    final tarjeta = tester.getRect(find
+        .ancestor(
+            of: find.text('Volumen al 2'), matching: find.byType(Material))
+        .first);
     final letra = tester.getTopLeft(find.textContaining('Intro con coro'));
     expect(tarjeta.top, lessThan(10));
     expect(tarjeta.bottom, lessThanOrEqualTo(letra.dy));
@@ -469,7 +479,8 @@ void main() {
     AvisoSuperior.quitar();
   });
 
-  testWidgets('"Acerca de" muestra versión, soporte y novedades', (tester) async {
+  testWidgets('"Acerca de" muestra versión, soporte y novedades',
+      (tester) async {
     await tester.pumpWidget(conApp((context) => const AcercaDeScreen()));
     await tester.pumpAndSettle();
     final l = AppLocalizationsEs();
@@ -516,8 +527,8 @@ void main() {
 
   testWidgets('el menú ☰ de la app abre, muestra sus opciones y se cierra',
       (tester) async {
-    await tester.pumpWidget(conApp((context) => const Align(
-        alignment: Alignment.topRight, child: MenuHamburguesa())));
+    await tester.pumpWidget(conApp((context) =>
+        const Align(alignment: Alignment.topRight, child: MenuHamburguesa())));
     await tester.pumpAndSettle();
     final l = AppLocalizationsEs();
 
@@ -558,7 +569,8 @@ void main() {
       expect(accesosEnInicio(AccesosPersonales.menu.value), kAccesosDelInicio);
     });
 
-    test('lo que se manda al menú se recuerda y deja de estar en el inicio', () async {
+    test('lo que se manda al menú se recuerda y deja de estar en el inicio',
+        () async {
       SharedPreferences.setMockInitialValues({});
       AccesosPersonales.menu.value = const [];
       await AccesosPersonales.alMenu('frases');
@@ -578,14 +590,19 @@ void main() {
       expect(AccesosPersonales.menu.value, isEmpty);
     });
 
-    test('quien sacó los tres accesos con el interruptor anterior los conserva en el menú', () async {
+    test(
+        'quien sacó los tres accesos con el interruptor anterior los conserva en el menú',
+        () async {
       SharedPreferences.setMockInitialValues({'accesos_en_inicio': false});
       AccesosPersonales.menu.value = const [];
       await AccesosPersonales.cargar();
-      expect(AccesosPersonales.menu.value, ['frases', 'repertorio', 'secuencias']);
+      expect(
+          AccesosPersonales.menu.value, ['frases', 'repertorio', 'secuencias']);
     });
 
-    test('lo de la cuenta manda sobre el dispositivo; sin dato en la cuenta no se toca', () async {
+    test(
+        'lo de la cuenta manda sobre el dispositivo; sin dato en la cuenta no se toca',
+        () async {
       SharedPreferences.setMockInitialValues({});
       AccesosPersonales.menu.value = const ['salas'];
       AccesosPersonales.aplicarDeLaCuenta(null);
@@ -621,29 +638,49 @@ void main() {
 
       test('ordenar dentro del inicio: de arriba hacia abajo', () {
         final r = colocarAcceso(
-            inicio: inicio, menu: menu, id: 'salas', enMenu: false, posicion: 3);
+            inicio: inicio,
+            menu: menu,
+            id: 'salas',
+            enMenu: false,
+            posicion: 3);
         expect(r.inicio, ['cronograma', 'frases', 'salas']);
         expect(r.menu, menu);
       });
 
       test('ordenar dentro del inicio: de abajo hacia arriba', () {
         final r = colocarAcceso(
-            inicio: inicio, menu: menu, id: 'frases', enMenu: false, posicion: 0);
+            inicio: inicio,
+            menu: menu,
+            id: 'frases',
+            enMenu: false,
+            posicion: 0);
         expect(r.inicio, ['frases', 'salas', 'cronograma']);
       });
 
       test('soltar justo antes de sí mismo no cambia nada', () {
         final r = colocarAcceso(
-            inicio: inicio, menu: menu, id: 'cronograma', enMenu: false, posicion: 1);
+            inicio: inicio,
+            menu: menu,
+            id: 'cronograma',
+            enMenu: false,
+            posicion: 1);
         expect(r.inicio, inicio);
         final r2 = colocarAcceso(
-            inicio: inicio, menu: menu, id: 'cronograma', enMenu: false, posicion: 2);
+            inicio: inicio,
+            menu: menu,
+            id: 'cronograma',
+            enMenu: false,
+            posicion: 2);
         expect(r2.inicio, inicio);
       });
 
       test('del inicio al menú, en el medio', () {
         final r = colocarAcceso(
-            inicio: inicio, menu: menu, id: 'cronograma', enMenu: true, posicion: 1);
+            inicio: inicio,
+            menu: menu,
+            id: 'cronograma',
+            enMenu: true,
+            posicion: 1);
         expect(r.inicio, ['salas', 'frases']);
         expect(r.menu, ['repertorio', 'cronograma', 'secuencias']);
       });
@@ -657,21 +694,33 @@ void main() {
 
       test('del menú al inicio, arriba de todo', () {
         final r = colocarAcceso(
-            inicio: inicio, menu: menu, id: 'secuencias', enMenu: false, posicion: 0);
+            inicio: inicio,
+            menu: menu,
+            id: 'secuencias',
+            enMenu: false,
+            posicion: 0);
         expect(r.inicio, ['secuencias', 'salas', 'cronograma', 'frases']);
         expect(r.menu, ['repertorio']);
       });
 
       test('del menú al inicio, entre medio de dos botones', () {
         final r = colocarAcceso(
-            inicio: inicio, menu: menu, id: 'repertorio', enMenu: false, posicion: 2);
+            inicio: inicio,
+            menu: menu,
+            id: 'repertorio',
+            enMenu: false,
+            posicion: 2);
         expect(r.inicio, ['salas', 'cronograma', 'repertorio', 'frases']);
         expect(r.menu, ['secuencias']);
       });
 
       test('ordenar dentro del menú', () {
         final r = colocarAcceso(
-            inicio: inicio, menu: menu, id: 'repertorio', enMenu: true, posicion: 2);
+            inicio: inicio,
+            menu: menu,
+            id: 'repertorio',
+            enMenu: true,
+            posicion: 2);
         expect(r.menu, ['secuencias', 'repertorio']);
       });
 
@@ -687,7 +736,11 @@ void main() {
         expect(inicioA, isEmpty);
         expect(menuA.length, 5);
         final r = colocarAcceso(
-            inicio: inicioA, menu: menuA, id: 'frases', enMenu: false, posicion: 0);
+            inicio: inicioA,
+            menu: menuA,
+            id: 'frases',
+            enMenu: false,
+            posicion: 0);
         expect(r.inicio, ['frases']);
         expect(r.menu.contains('frases'), isFalse);
       });
@@ -698,9 +751,14 @@ void main() {
           for (final enMenu in [false, true]) {
             for (var p = 0; p <= 6; p++) {
               final r = colocarAcceso(
-                  inicio: inicio, menu: menu, id: id, enMenu: enMenu, posicion: p);
+                  inicio: inicio,
+                  menu: menu,
+                  id: id,
+                  enMenu: enMenu,
+                  posicion: p);
               final juntos = [...r.inicio, ...r.menu];
-              expect(juntos.toSet().length, juntos.length, reason: '$id $enMenu $p');
+              expect(juntos.toSet().length, juntos.length,
+                  reason: '$id $enMenu $p');
               expect(juntos.toSet(), todos.toSet(), reason: '$id $enMenu $p');
               expect((enMenu ? r.menu : r.inicio).contains(id), isTrue);
             }
@@ -715,9 +773,11 @@ void main() {
       AccesosPersonales.menu.value = const [];
       AccesosPersonales.inicioOrden.value = const [];
       await AccesosPersonales.colocar('secuencias', enMenu: false, posicion: 0);
-      expect(accesosEnInicio(AccesosPersonales.menu.value,
-              AccesosPersonales.inicioOrden.value)
-          .first, 'secuencias');
+      expect(
+          accesosEnInicio(AccesosPersonales.menu.value,
+                  AccesosPersonales.inicioOrden.value)
+              .first,
+          'secuencias');
       await AccesosPersonales.colocar('frases', enMenu: true, posicion: 0);
       expect(AccesosPersonales.menu.value, ['frases']);
 
@@ -755,7 +815,8 @@ void main() {
     });
 
     test('accesosMenuValidos descarta lo desconocido y los repetidos', () {
-      expect(accesosMenuValidos(['frases', 'xx', 'frases', 3, 'salas']), ['frases', 'salas']);
+      expect(accesosMenuValidos(['frases', 'xx', 'frases', 3, 'salas']),
+          ['frases', 'salas']);
       expect(accesosMenuValidos(null), isEmpty);
       expect(accesosMenuValidos('frases'), isEmpty);
     });
@@ -950,7 +1011,8 @@ void main() {
   });
 
   group('tarjetas de inicio (primera vez)', () {
-    testWidgets('muestran las tres opciones y se cierran con "Ahora no"', (tester) async {
+    testWidgets('muestran las tres opciones y se cierran con "Ahora no"',
+        (tester) async {
       await tester.pumpWidget(conApp((context) => Center(
           child: ElevatedButton(
               onPressed: () => mostrarTarjetasDeInicio(context),
@@ -966,7 +1028,8 @@ void main() {
       expect(find.text('¿Qué querés hacer hoy?'), findsNothing);
     });
 
-    testWidgets('con letra muy grande se pueden desplazar y no se desbordan', (tester) async {
+    testWidgets('con letra muy grande se pueden desplazar y no se desbordan',
+        (tester) async {
       tester.view.physicalSize = const Size(540, 900);
       tester.view.devicePixelRatio = 1;
       addTearDown(tester.view.reset);
@@ -983,26 +1046,38 @@ void main() {
   });
 
   group('ayuda de cada pantalla (el "?")', () {
-    testWidgets('el botón abre la ayuda con sus tres pasos y se cierra', (tester) async {
-      await tester.pumpWidget(conApp((context) => const Center(child: BotonAyuda(ayudaRepertorio))));
+    testWidgets('el botón abre la ayuda con sus tres pasos y se cierra',
+        (tester) async {
+      await tester.pumpWidget(conApp(
+          (context) => const Center(child: BotonAyuda(ayudaRepertorio))));
       expect(find.byIcon(Icons.help_outline), findsOneWidget);
       // no se abre sola
       expect(find.text('Mi repertorio'), findsNothing);
       await tester.tap(find.byIcon(Icons.help_outline));
       await tester.pumpAndSettle();
       expect(find.text('Mi repertorio'), findsOneWidget);
-      expect(find.text('Subí un PDF con el botón de abajo a la derecha.'), findsOneWidget);
+      expect(find.text('Subí un PDF con el botón de abajo a la derecha.'),
+          findsOneWidget);
       expect(find.text('1'), findsOneWidget);
       expect(find.text('3'), findsOneWidget);
       await tester.tap(find.text('Entendido'));
       await tester.pumpAndSettle();
-      expect(find.text('Subí un PDF con el botón de abajo a la derecha.'), findsNothing);
+      expect(find.text('Subí un PDF con el botón de abajo a la derecha.'),
+          findsNothing);
     });
 
-    testWidgets('todas las ayudas tienen título, introducción y tres pasos', (tester) async {
+    testWidgets('todas las ayudas tienen título, introducción y tres pasos',
+        (tester) async {
       await tester.pumpWidget(conApp((context) => const SizedBox()));
       final l = AppLocalizationsEs();
-      for (final f in [ayudaSala, ayudaConsola, ayudaRepertorio, ayudaSecuencias, ayudaCronogramaLista, ayudaGrupo]) {
+      for (final f in [
+        ayudaSala,
+        ayudaConsola,
+        ayudaRepertorio,
+        ayudaSecuencias,
+        ayudaCronogramaLista,
+        ayudaGrupo
+      ]) {
         final a = f(l);
         expect(a.titulo, isNotEmpty);
         expect(a.intro, isNotEmpty);
@@ -1013,14 +1088,17 @@ void main() {
   });
 
   group('mensajes de la consola a la sala', () {
-    test('claveDeNombre: sin mayúsculas ni espacios de los lados, y sin barras', () {
+    test('claveDeNombre: sin mayúsculas ni espacios de los lados, y sin barras',
+        () {
       expect(MensajesSalaService.claveDeNombre('  Lu '), 'lu');
-      expect(MensajesSalaService.claveDeNombre('LU'), MensajesSalaService.claveDeNombre('lu'));
+      expect(MensajesSalaService.claveDeNombre('LU'),
+          MensajesSalaService.claveDeNombre('lu'));
       expect(MensajesSalaService.claveDeNombre('a/b'), 'a-b');
       expect(MensajesSalaService.claveDeNombre('José'), 'josé');
     });
 
-    test('esParaMi: a todos, o a mi nombre sin importar mayúsculas ni espacios', () {
+    test('esParaMi: a todos, o a mi nombre sin importar mayúsculas ni espacios',
+        () {
       expect(MensajesSalaService.esParaMi('todos', 'Lu'), isTrue);
       expect(MensajesSalaService.esParaMi('Lu', 'Lu'), isTrue);
       expect(MensajesSalaService.esParaMi(' lu ', 'LU'), isTrue);
@@ -1030,7 +1108,9 @@ void main() {
   });
 
   group('rol por fichas y código propio', () {
-    test('fichaDeRol reconoce sonidista, músico, cantante y deja el resto como instrumento', () {
+    test(
+        'fichaDeRol reconoce sonidista, músico, cantante y deja el resto como instrumento',
+        () {
       expect(fichaDeRol('').tipo, isNull);
       expect(fichaDeRol('Sonidista').tipo, TipoRolSala.sonidista);
       expect(fichaDeRol('técnico de sonido').tipo, TipoRolSala.sonidista);
@@ -1063,15 +1143,19 @@ void main() {
       }
     });
 
-    testWidgets('las fichas escriben el rol y se reflejan al cargar uno', (tester) async {
+    testWidgets('las fichas escriben el rol y se reflejan al cargar uno',
+        (tester) async {
       final c = TextEditingController(text: 'Guitarra');
-      await tester.pumpWidget(conApp((context) => SingleChildScrollView(child: SelectorDeRol(controller: c))));
+      await tester.pumpWidget(conApp((context) =>
+          SingleChildScrollView(child: SelectorDeRol(controller: c))));
       expect(find.text('Sonidista'), findsOneWidget);
       expect(find.text('Entrás a la pantalla de pedidos.'), findsOneWidget);
       await tester.tap(find.text('Sonidista'));
       await tester.pump();
       expect(c.text, 'Sonidista');
-      expect(find.text('Entrás a la consola y recibís los pedidos de la banda.'), findsOneWidget);
+      expect(
+          find.text('Entrás a la consola y recibís los pedidos de la banda.'),
+          findsOneWidget);
       await tester.tap(find.text('Cantante'));
       await tester.pump();
       expect(c.text, 'Cantante');

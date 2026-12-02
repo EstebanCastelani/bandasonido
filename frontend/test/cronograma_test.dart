@@ -22,7 +22,8 @@ void main() {
       expect(fechaDesdeIso(''), isNull);
     });
 
-    test('limitesDelMes sirve para consultar por mes, también en diciembre', () {
+    test('limitesDelMes sirve para consultar por mes, también en diciembre',
+        () {
       final nov = limitesDelMes(2026, 11);
       expect(nov.desde, '2026-11-01');
       expect(nov.hasta, '2026-12-01');
@@ -99,8 +100,10 @@ void main() {
       expect(otra.opciones, ['Bajo', 'Voz']);
     });
 
-    test('un tipo desconocido se lee como texto y falta "visible" = visible', () {
-      final c = ColumnaCronograma.deMapa({'id': 'x', 'nombre': 'a', 'tipo': 'inventado'});
+    test('un tipo desconocido se lee como texto y falta "visible" = visible',
+        () {
+      final c = ColumnaCronograma.deMapa(
+          {'id': 'x', 'nombre': 'a', 'tipo': 'inventado'});
       expect(c.tipo, TipoColumna.texto);
       expect(c.visible, isTrue);
     });
@@ -114,7 +117,9 @@ void main() {
       }
     });
 
-    test('la plantilla de banda trae dirige, canal con instrumentos y una nota privada', () {
+    test(
+        'la plantilla de banda trae dirige, canal con instrumentos y una nota privada',
+        () {
       final cols = plantillaColumnas('banda', l);
       expect(cols.map((c) => c.tipo), [
         TipoColumna.persona,
@@ -148,7 +153,9 @@ void main() {
   });
 
   group('canales con número e instrumento', () {
-    test('normalizarCanales descarta filas sin número y ordena, sin perder repetidos', () {
+    test(
+        'normalizarCanales descarta filas sin número y ordena, sin perder repetidos',
+        () {
       final r = normalizarCanales([
         {'n': 6, 'e': ' Talkback '},
         {'n': null, 'e': 'Voz'},
@@ -167,11 +174,13 @@ void main() {
     test('los instrumentos salen del canal o, si no, de la primera lista', () {
       final lista = ColumnaCronograma.nueva('Instrumento', TipoColumna.lista,
           opciones: ['Bajo', 'Voz']);
-      final conOpciones =
-          ColumnaCronograma.nueva('Canal', TipoColumna.canal, opciones: ['Teclado']);
+      final conOpciones = ColumnaCronograma.nueva('Canal', TipoColumna.canal,
+          opciones: ['Teclado']);
       final sinOpciones = ColumnaCronograma.nueva('Canal', TipoColumna.canal);
-      expect(instrumentosParaCanal(conOpciones, [conOpciones, lista]), ['Teclado']);
-      expect(instrumentosParaCanal(sinOpciones, [sinOpciones, lista]), ['Bajo', 'Voz']);
+      expect(instrumentosParaCanal(conOpciones, [conOpciones, lista]),
+          ['Teclado']);
+      expect(instrumentosParaCanal(sinOpciones, [sinOpciones, lista]),
+          ['Bajo', 'Voz']);
       expect(instrumentosParaCanal(sinOpciones, [sinOpciones]), isEmpty);
     });
 
@@ -187,7 +196,10 @@ void main() {
 
   group('grupo y permisos', () {
     final g = GrupoCronograma(
-        id: 'g', nombre: 'Alabanza', duenoUid: 'u1', editores: ['ed@gmail.com']);
+        id: 'g',
+        nombre: 'Alabanza',
+        duenoUid: 'u1',
+        editores: ['ed@gmail.com']);
 
     test('el dueño y los editores (por correo) pueden editar', () {
       expect(g.puedeEditar('u1', null), isTrue);
@@ -228,9 +240,12 @@ void main() {
   });
 
   group('avisos al armar una fecha', () {
-    final persona = ColumnaCronograma(id: 'p', nombre: 'Integrante', tipo: TipoColumna.persona);
-    final canal = ColumnaCronograma(id: 'c', nombre: 'Canal', tipo: TipoColumna.canal);
-    final dirige = ColumnaCronograma(id: 'd', nombre: 'Dirige', tipo: TipoColumna.siNo);
+    final persona = ColumnaCronograma(
+        id: 'p', nombre: 'Integrante', tipo: TipoColumna.persona);
+    final canal =
+        ColumnaCronograma(id: 'c', nombre: 'Canal', tipo: TipoColumna.canal);
+    final dirige =
+        ColumnaCronograma(id: 'd', nombre: 'Dirige', tipo: TipoColumna.siNo);
     final cols = [persona, dirige, canal];
     final nombres = {'i1': 'Ana', 'i2': 'Beto', 'i3': 'Caro'};
 
@@ -245,7 +260,11 @@ void main() {
     });
 
     test('avisa de la misma persona dos veces (una sola vez por persona)', () {
-      final filas = [fila({'p': 'i1'}), fila({'p': 'i1'}), fila({'p': 'i1'})];
+      final filas = [
+        fila({'p': 'i1'}),
+        fila({'p': 'i1'}),
+        fila({'p': 'i1'})
+      ];
       final a = avisosDeFilas(cols, filas, nombres);
       expect(a.length, 1);
       expect(a.single.tipo, TipoAviso.personaRepetida);
@@ -274,18 +293,24 @@ void main() {
     });
 
     test('sin columna de persona no avisa de personas', () {
-      final filas = [fila({'x': 'a'}), fila({'x': 'a'})];
+      final filas = [
+        fila({'x': 'a'}),
+        fila({'x': 'a'})
+      ];
       expect(avisosDeFilas([canal], filas, nombres), isEmpty);
     });
   });
 
   group('"solo lo mío" y orden', () {
-    final persona = ColumnaCronograma(id: 'p', nombre: 'Integrante', tipo: TipoColumna.persona);
+    final persona = ColumnaCronograma(
+        id: 'p', nombre: 'Integrante', tipo: TipoColumna.persona);
     ReunionCronograma r(String id, String fecha, List<String> personas) =>
         ReunionCronograma(
           id: id,
           fecha: fecha,
-          filas: [for (final p in personas) FilaCronograma(valores: {'p': p})],
+          filas: [
+            for (final p in personas) FilaCronograma(valores: {'p': p})
+          ],
         );
 
     test('soloLasDe deja las reuniones donde figura la persona', () {
@@ -299,7 +324,9 @@ void main() {
     });
 
     test('sin columna de persona no hay "solo lo mío"', () {
-      final rs = [r('a', '2026-11-04', ['i1'])];
+      final rs = [
+        r('a', '2026-11-04', ['i1'])
+      ];
       expect(soloLasDe(rs, const [], 'i1'), isEmpty);
     });
 
@@ -318,7 +345,10 @@ void main() {
         'tipoId': 't1',
         'nota': 'Ensayo general',
         'filas': [
-          {'id': 'f1', 'v': {'p': 'i1', 'd': true}},
+          {
+            'id': 'f1',
+            'v': {'p': 'i1', 'd': true}
+          },
         ],
       });
       expect(reu.fecha, '2026-11-21');
@@ -329,10 +359,14 @@ void main() {
 
   group('valorComoTexto', () {
     test('cada tipo se muestra como corresponde', () {
-      final canal = ColumnaCronograma(id: 'c', nombre: 'Canal', tipo: TipoColumna.canal);
-      final siNo = ColumnaCronograma(id: 's', nombre: 'Dirige', tipo: TipoColumna.siNo);
-      final num = ColumnaCronograma(id: 'n', nombre: 'Orden', tipo: TipoColumna.numero);
-      final txt = ColumnaCronograma(id: 't', nombre: 'Rol', tipo: TipoColumna.texto);
+      final canal =
+          ColumnaCronograma(id: 'c', nombre: 'Canal', tipo: TipoColumna.canal);
+      final siNo =
+          ColumnaCronograma(id: 's', nombre: 'Dirige', tipo: TipoColumna.siNo);
+      final num =
+          ColumnaCronograma(id: 'n', nombre: 'Orden', tipo: TipoColumna.numero);
+      final txt =
+          ColumnaCronograma(id: 't', nombre: 'Rol', tipo: TipoColumna.texto);
       expect(valorComoTexto(canal, parsearCanales('5 guitarra')), '5 guitarra');
       expect(valorComoTexto(siNo, true), 'Dirige');
       expect(valorComoTexto(siNo, false), '');
@@ -353,8 +387,10 @@ void main() {
     test('tipoParaDia elige el tipo que lleva el nombre del día', () {
       expect(tipoParaDia('miércoles', tipos), 'a');
       expect(tipoParaDia('Miercoles', tipos), 'a');
-      expect(tipoParaDia('sábado', tipos), 'b'); // "Sáb" es el comienzo de "sábado"
-      expect(tipoParaDia('domingo', tipos), 'c'); // "Domingo noche" contiene "domingo"
+      expect(tipoParaDia('sábado', tipos),
+          'b'); // "Sáb" es el comienzo de "sábado"
+      expect(tipoParaDia('domingo', tipos),
+          'c'); // "Domingo noche" contiene "domingo"
     });
 
     test('tipoParaDia no inventa: sin coincidencia devuelve vacío', () {
@@ -368,32 +404,44 @@ void main() {
       expect(colorDeTipo(6), colorDeTipo(0));
     });
 
-    test('resumenFila: persona, estrella de "dirige" y canales en una línea', () {
-      final persona = ColumnaCronograma(id: 'p', nombre: 'Integrante', tipo: TipoColumna.persona);
-      final dirige = ColumnaCronograma(id: 'd', nombre: 'Dirige', tipo: TipoColumna.siNo);
-      final canal = ColumnaCronograma(id: 'c', nombre: 'Canal', tipo: TipoColumna.canal);
+    test('resumenFila: persona, estrella de "dirige" y canales en una línea',
+        () {
+      final persona = ColumnaCronograma(
+          id: 'p', nombre: 'Integrante', tipo: TipoColumna.persona);
+      final dirige =
+          ColumnaCronograma(id: 'd', nombre: 'Dirige', tipo: TipoColumna.siNo);
+      final canal =
+          ColumnaCronograma(id: 'c', nombre: 'Canal', tipo: TipoColumna.canal);
       final cols = [persona, dirige, canal];
       final nombres = {'r': 'Rocío', 's': 'Saúl', 'm': 'Marce'};
       expect(
-          resumenFila(cols, nombres, FilaCronograma(valores: {
-            'p': 'r',
-            'd': true,
-            'c': [
-              {'n': 1, 'e': ''}
-            ],
-          })),
+          resumenFila(
+              cols,
+              nombres,
+              FilaCronograma(valores: {
+                'p': 'r',
+                'd': true,
+                'c': [
+                  {'n': 1, 'e': ''}
+                ],
+              })),
           'Rocío ★ · 1');
       expect(
-          resumenFila(cols, nombres, FilaCronograma(valores: {
-            'p': 's',
-            'c': [
-              {'n': 5, 'e': ''},
-              {'n': 6, 'e': ''}
-            ],
-          })),
+          resumenFila(
+              cols,
+              nombres,
+              FilaCronograma(valores: {
+                'p': 's',
+                'c': [
+                  {'n': 5, 'e': ''},
+                  {'n': 6, 'e': ''}
+                ],
+              })),
           'Saúl · 5, 6');
-      expect(resumenFila(cols, nombres, FilaCronograma(valores: {'p': 'm'})), 'Marce');
-      expect(resumenFila(cols, nombres, FilaCronograma(valores: {'p': 'x'})), '—');
+      expect(resumenFila(cols, nombres, FilaCronograma(valores: {'p': 'm'})),
+          'Marce');
+      expect(
+          resumenFila(cols, nombres, FilaCronograma(valores: {'p': 'x'})), '—');
     });
   });
 
@@ -404,9 +452,11 @@ void main() {
       expect(fechaMasMeses(DateTime(2026, 8, 15), 4), DateTime(2026, 12, 15));
     });
 
-    test('fechaMasMeses no se pasa al mes siguiente cuando el día no existe', () {
+    test('fechaMasMeses no se pasa al mes siguiente cuando el día no existe',
+        () {
       expect(fechaMasMeses(DateTime(2026, 10, 31), 4), DateTime(2027, 2, 28));
-      expect(fechaMasMeses(DateTime(2027, 10, 31), 4), DateTime(2028, 2, 29)); // bisiesto
+      expect(fechaMasMeses(DateTime(2027, 10, 31), 4),
+          DateTime(2028, 2, 29)); // bisiesto
       expect(fechaMasMeses(DateTime(2026, 1, 31), 1), DateTime(2026, 2, 28));
     });
 
@@ -431,7 +481,8 @@ void main() {
     });
     test('fechasSemanales cruza el fin de mes y de año', () {
       final f = fechasSemanales(DateTime(2026, 12, 25), 2);
-      expect(f.map(fechaIso).toList(), ['2026-12-25', '2027-01-01', '2027-01-08']);
+      expect(
+          f.map(fechaIso).toList(), ['2026-12-25', '2027-01-01', '2027-01-08']);
     });
     test('fechasSemanales con 0 semanas más es solo la inicial', () {
       expect(fechasSemanales(DateTime(2026, 11, 19), 0).length, 1);
@@ -444,7 +495,9 @@ void main() {
       expect(l.cronoCopiarPersonas(1), '1 persona');
       expect(l.cronoCopiarPersonas(3), '3 personas');
     });
-    test('copiarFilas da identificadores nuevos y valores iguales pero independientes', () {
+    test(
+        'copiarFilas da identificadores nuevos y valores iguales pero independientes',
+        () {
       final a = FilaCronograma(id: 'x1', valores: {'c': 'Ana', 'd': true});
       final copia = copiarFilas([a]);
       expect(copia.single.id, isNot('x1'));

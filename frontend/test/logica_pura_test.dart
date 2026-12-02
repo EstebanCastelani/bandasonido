@@ -889,7 +889,8 @@ Tu gloria llena la tierra///
     });
   });
 
-  group('Cola de subida de varios PDF (primero confirmar todos, después subir)', () {
+  group('Cola de subida de varios PDF (primero confirmar todos, después subir)',
+      () {
     Future<ResumenCola> correr(
       List<String> archivos, {
       required Map<String, AccionCola> decisiones,
@@ -930,7 +931,8 @@ Tu gloria llena la tierra///
       expect((r.subidos, r.omitidos, r.sinProcesar), (3, 0, 0));
     });
 
-    test('primero se confirman todos y después se sube, sin esperar entre medio',
+    test(
+        'primero se confirman todos y después se sube, sin esperar entre medio',
         () async {
       final eventos = <String>[];
       await procesarColaDeSubida<String>(
@@ -1616,7 +1618,8 @@ Tu gloria llena la tierra///
   });
 
   group('Cronograma: fechas solo para participantes', () {
-    ReunionCronograma fecha({bool solo = false, List<String> personas = const []}) =>
+    ReunionCronograma fecha(
+            {bool solo = false, List<String> personas = const []}) =>
         ReunionCronograma(
           id: 'r',
           fecha: '2026-12-05',
@@ -1680,11 +1683,22 @@ Tu gloria llena la tierra///
 
     test('mesSoloDelMes: todas las fechas marcadas, y al menos una', () {
       expect(mesSoloDelMes([]), isFalse);
-      expect(mesSoloDelMes([deMes(['a']), deMes(['b'])]), isTrue);
-      expect(mesSoloDelMes([deMes(['a']), deMes(['b'], mes: false)]), isFalse);
+      expect(
+          mesSoloDelMes([
+            deMes(['a']),
+            deMes(['b'])
+          ]),
+          isTrue);
+      expect(
+          mesSoloDelMes([
+            deMes(['a']),
+            deMes(['b'], mes: false)
+          ]),
+          isFalse);
     });
 
-    test('el mes se cierra a quien no figura en ninguna fecha (el ejemplo de 30 y 25)',
+    test(
+        'el mes se cierra a quien no figura en ninguna fecha (el ejemplo de 30 y 25)',
         () {
       // 25 personas figuran repartidas en las fechas; 5 no figuran en ninguna.
       final figuran = [for (var i = 1; i <= 25; i++) 'p$i'];
@@ -1701,8 +1715,12 @@ Tu gloria llena la tierra///
       expect((abiertos, cerrados), (25, 5));
     });
 
-    test('quien figura en una sola fecha ve todo el mes, incluidas las otras', () {
-      final mes = [deMes(['ana']), deMes(['beto'])];
+    test('quien figura en una sola fecha ve todo el mes, incluidas las otras',
+        () {
+      final mes = [
+        deMes(['ana']),
+        deMes(['beto'])
+      ];
       expect(
           mesBloqueadoPara(mes,
               puedeEditar: false, colPersona: 'quien', miIntegrante: 'ana'),
@@ -1711,24 +1729,29 @@ Tu gloria llena la tierra///
 
     test('el mes no se cierra si no está marcado, ni a quien edita', () {
       expect(
-          mesBloqueadoPara([deMes(['ana'], mes: false)],
-              puedeEditar: false, colPersona: 'quien', miIntegrante: 'carlos'),
+          mesBloqueadoPara([
+            deMes(['ana'], mes: false)
+          ], puedeEditar: false, colPersona: 'quien', miIntegrante: 'carlos'),
           isFalse);
       expect(
-          mesBloqueadoPara([deMes(['ana'])],
-              puedeEditar: true, colPersona: 'quien', miIntegrante: null),
+          mesBloqueadoPara([
+            deMes(['ana'])
+          ], puedeEditar: true, colPersona: 'quien', miIntegrante: null),
           isFalse);
     });
 
     test('sin figurar como integrante, un mes marcado queda cerrado', () {
       expect(
-          mesBloqueadoPara([deMes(['ana'])],
-              puedeEditar: false, colPersona: 'quien', miIntegrante: null),
+          mesBloqueadoPara([
+            deMes(['ana'])
+          ], puedeEditar: false, colPersona: 'quien', miIntegrante: null),
           isTrue);
     });
 
     test('la marca se lee de los datos y por defecto está apagada', () {
-      expect(ReunionCronograma.deDatos('a', {'fecha': '2026-12-05'}).soloParticipantes,
+      expect(
+          ReunionCronograma.deDatos('a', {'fecha': '2026-12-05'})
+              .soloParticipantes,
           isFalse);
       expect(
           ReunionCronograma.deDatos(
@@ -1749,8 +1772,8 @@ Tu gloria llena la tierra///
     test('respeta el largo máximo de cada nombre y de la lista', () {
       final largo = FuentesService.limpiarFuentes(['a' * 50]).single;
       expect(largo.length, kMaxCaracteresFuente);
-      final muchas = FuentesService.limpiarFuentes(
-          [for (var i = 0; i < 80; i++) 'f$i']);
+      final muchas =
+          FuentesService.limpiarFuentes([for (var i = 0; i < 80; i++) 'f$i']);
       expect(muchas.length, kMaximoFuentes);
     });
 
@@ -1758,7 +1781,10 @@ Tu gloria llena la tierra///
         () {
       expect(FuentesService.fuentesDeDatos({}), isNull);
       expect(FuentesService.fuentesDeDatos(null), isNull);
-      expect(FuentesService.fuentesDeDatos({'fuentesPedido': ['Voz', 'Coro']}),
+      expect(
+          FuentesService.fuentesDeDatos({
+            'fuentesPedido': ['Voz', 'Coro']
+          }),
           ['Voz', 'Coro']);
       expect(FuentesService.fuentesDeDatos({'fuentesPedido': []}), isEmpty);
     });
@@ -1806,8 +1832,8 @@ Tu gloria llena la tierra///
       l[0].acordes.add(AcordeEnLinea('G', 5));
       final texto = CifradoEditable.armar(l);
       expect(texto, 'C    G\nHola mundo');
-      expect(ChordTransposer.transponerTexto(texto, 2).split('\n')[0],
-          'D    A');
+      expect(
+          ChordTransposer.transponerTexto(texto, 2).split('\n')[0], 'D    A');
       l[0].acordes.removeAt(0);
       expect(CifradoEditable.armar(l), '     G\nHola mundo');
     });
@@ -1823,8 +1849,7 @@ Tu gloria llena la tierra///
     });
 
     test('mismo título y mismo tono: apagada, sin importar mayúsculas', () {
-      final r = repetidaEnSetlist(
-          c('Yahweh se manifestará', 'D', 'u2'),
+      final r = repetidaEnSetlist(c('Yahweh se manifestará', 'D', 'u2'),
           [c('yahweh se manifestara', 'd', 'u1')]);
       expect(r.apagada, isTrue);
     });
@@ -1838,8 +1863,8 @@ Tu gloria llena la tierra///
 
     test('sin tono de un lado no se puede distinguir: apagada', () {
       expect(
-          repetidaEnSetlist(c('Vencedor', 'Em', 'u2'), [c('Vencedor', '', 'u1')])
-              .apagada,
+          repetidaEnSetlist(
+              c('Vencedor', 'Em', 'u2'), [c('Vencedor', '', 'u1')]).apagada,
           isTrue);
     });
 
@@ -1898,7 +1923,8 @@ Tu gloria llena la tierra///
     String sube(String t, [int n = 2]) =>
         ChordTransposer.transponerTexto(t, n).replaceAll(RegExp(r' +'), ' ');
 
-    test('etiqueta de sección + un solo acorde: "Intro E", "Instrumental D"', () {
+    test('etiqueta de sección + un solo acorde: "Intro E", "Instrumental D"',
+        () {
       expect(sube('Intro E'), 'Intro F#');
       expect(sube('Instrumental D'), 'Instrumental E');
       expect(sube('Intro ////G#m7/////'), 'Intro ////A#m7/////');
@@ -1918,21 +1944,21 @@ Tu gloria llena la tierra///
       }
     });
 
-    test('etiqueta + aclaración + acordes: "Intro violín ///Am///" (Baruj Hashem)',
+    test(
+        'etiqueta + aclaración + acordes: "Intro violín ///Am///" (Baruj Hashem)',
         () {
       expect(sube('Intro violín ///Am///', 2), 'Intro violín ///Bm///');
       expect(sube('Intro //Am x2 F E//', 2), 'Intro //Bm x2 G F#//');
       expect(sube('Puente guitarra solo D', 2), 'Puente guitarra solo E');
       // Con más palabras sueltas ya es letra y no se toca.
-      expect(sube('Intro la casa de mi Dios E', 2),
-          'Intro la casa de mi Dios E');
+      expect(
+          sube('Intro la casa de mi Dios E', 2), 'Intro la casa de mi Dios E');
     });
 
     test('Yahweh se manifestará: "Em x2" y "//Em D C Am//" cambian', () {
       expect(sube('            Em x2\nSe manifestará//'),
           ' F#m x2\nSe manifestará//'.replaceFirst(' F#m', ' F#m'));
-      expect(sube('Instrumental //Em D C Am//'),
-          'Instrumental //F#m E D Bm//');
+      expect(sube('Instrumental //Em D C Am//'), 'Instrumental //F#m E D Bm//');
       expect(sube('      D x2'), ' E x2');
     });
 
