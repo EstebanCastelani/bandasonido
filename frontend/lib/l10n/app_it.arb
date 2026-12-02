@@ -702,6 +702,7 @@
   "cronoPlantillaIglesia": "Chiesa",
   "cronoPlantillaEquipo": "Squadra semplice",
   "cronoPlantillaBlanco": "Vuoto",
+  "cronoVacioConCuenta": "Non fai ancora parte di nessun gruppo con l’account {correo}. Se il responsabile ti ha aggiunto con un’altra email, chiedigli di usare questa, oppure accedi con l’email che ha usato.",
   "cronoVacio": "Non fai ancora parte di nessun gruppo. Creane uno o chiedi al responsabile di aggiungerti con la tua email.",
   "cronoSoloCuentaReal": "Per usare il programma, accedi con il tuo account.",
   "cronoRolDueno": "Responsabile",

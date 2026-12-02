@@ -1883,6 +1883,11 @@ class AppLocalizationsEs extends AppLocalizations {
   String get cronoPlantillaBlanco => 'En blanco';
 
   @override
+  String cronoVacioConCuenta(String correo) {
+    return 'Todavía no estás en ningún grupo con la cuenta $correo. Si el líder te agregó con otro correo, pedile que use este mismo, o iniciá sesión con el correo con el que te agregó.';
+  }
+
+  @override
   String get cronoVacio =>
       'Todavía no estás en ningún grupo. Creá uno o pedile al líder que te agregue con tu correo.';
 

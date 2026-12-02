@@ -1105,6 +1105,8 @@
   "cronoPlantillaIglesia": "Iglesia",
   "cronoPlantillaEquipo": "Equipo simple",
   "cronoPlantillaBlanco": "En blanco",
+  "cronoVacioConCuenta": "Todavía no estás en ningún grupo con la cuenta {correo}. Si el líder te agregó con otro correo, pedile que use este mismo, o iniciá sesión con el correo con el que te agregó.",
+  "@cronoVacioConCuenta": {"placeholders": {"correo": {"type": "String"}}},
   "cronoVacio": "Todavía no estás en ningún grupo. Creá uno o pedile al líder que te agregue con tu correo.",
   "cronoSoloCuentaReal": "Para usar el cronograma, iniciá sesión con tu cuenta.",
   "cronoRolDueno": "Líder",

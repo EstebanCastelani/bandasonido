@@ -18869,6 +18869,9 @@ class GruposService {
       porId[d.id] = GrupoCronograma.deDatos(d.id, d.data());
     }
     final correo = correoActual;
+    // Si falla la lectura de editor/miembro y no hay nada que mostrar, se avisa
+    // con error y "Reintentar" en vez de dejar una lista vacía engañosa.
+    var fallos = 0;
     if (correo != null) {
       try {
         final comoEditor =
@@ -18877,6 +18880,7 @@ class GruposService {
           porId[d.id] = GrupoCronograma.deDatos(d.id, d.data());
         }
       } catch (e) {
+        fallos++;
         debugPrint('No se pudieron leer los grupos como editor: $e');
       }
       try {
@@ -18893,12 +18897,17 @@ class GruposService {
               porId[a.id] = GrupoCronograma.deDatos(g.id, g.data()!);
             }
           } catch (e) {
+            fallos++;
             debugPrint('No se pudo leer el grupo ${a.id}: $e');
           }
         }
       } catch (e) {
+        fallos++;
         debugPrint('No se pudo leer el acceso a grupos: $e');
       }
+    }
+    if (fallos > 0 && porId.isEmpty) {
+      throw StateError('No se pudieron leer los grupos');
     }
     final lista = porId.values.toList()
       ..sort((a, b) => a.nombre.toLowerCase().compareTo(b.nombre.toLowerCase()));
@@ -19408,7 +19417,10 @@ class _GruposScreenState extends State<GruposScreen> {
                     return Center(
                         child: Padding(
                             padding: const EdgeInsets.all(24),
-                            child: Text(l.cronoVacio,
+                            child: Text(
+                                correo == null
+                                    ? l.cronoVacio
+                                    : l.cronoVacioConCuenta(correo),
                                 textAlign: TextAlign.center)));
                   }
                   final lista = RefreshIndicator(

@@ -3248,6 +3248,12 @@ abstract class AppLocalizations {
   /// **'En blanco'**
   String get cronoPlantillaBlanco;
 
+  /// No description provided for @cronoVacioConCuenta.
+  ///
+  /// In es, this message translates to:
+  /// **'Todavía no estás en ningún grupo con la cuenta {correo}. Si el líder te agregó con otro correo, pedile que use este mismo, o iniciá sesión con el correo con el que te agregó.'**
+  String cronoVacioConCuenta(String correo);
+
   /// No description provided for @cronoVacio.
   ///
   /// In es, this message translates to:

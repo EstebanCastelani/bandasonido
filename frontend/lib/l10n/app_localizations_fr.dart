@@ -1889,6 +1889,11 @@ class AppLocalizationsFr extends AppLocalizations {
   String get cronoPlantillaBlanco => 'Vide';
 
   @override
+  String cronoVacioConCuenta(String correo) {
+    return 'Vous n’êtes dans aucun groupe avec le compte $correo. Si le responsable vous a ajouté avec un autre e-mail, demandez-lui d’utiliser celui-ci, ou connectez-vous avec l’e-mail qu’il a utilisé.';
+  }
+
+  @override
   String get cronoVacio =>
       'Vous n’êtes dans aucun groupe pour l’instant. Créez-en un ou demandez au responsable de vous ajouter avec votre e-mail.';
 
