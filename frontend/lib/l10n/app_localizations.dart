@@ -3944,6 +3944,144 @@ abstract class AppLocalizations {
   /// **'Tocá un canal para ver sus datos.'**
   String get inputTocaUnCanal;
 
+  /// No description provided for @riderBoton.
+  ///
+  /// In es, this message translates to:
+  /// **'Rider PDF'**
+  String get riderBoton;
+
+  /// No description provided for @riderTitulo.
+  ///
+  /// In es, this message translates to:
+  /// **'Rider técnico'**
+  String get riderTitulo;
+
+  /// No description provided for @riderPlano.
+  ///
+  /// In es, this message translates to:
+  /// **'Plano de escenario'**
+  String get riderPlano;
+
+  /// No description provided for @riderIntegrantes.
+  ///
+  /// In es, this message translates to:
+  /// **'Integrantes e instrumentos'**
+  String get riderIntegrantes;
+
+  /// No description provided for @riderObservaciones.
+  ///
+  /// In es, this message translates to:
+  /// **'Observaciones'**
+  String get riderObservaciones;
+
+  /// No description provided for @riderPublico.
+  ///
+  /// In es, this message translates to:
+  /// **'Público'**
+  String get riderPublico;
+
+  /// No description provided for @riderSinDatos.
+  ///
+  /// In es, this message translates to:
+  /// **'Sin datos todavía.'**
+  String get riderSinDatos;
+
+  /// No description provided for @riderColElemento.
+  ///
+  /// In es, this message translates to:
+  /// **'Elemento'**
+  String get riderColElemento;
+
+  /// No description provided for @riderColIntegrante.
+  ///
+  /// In es, this message translates to:
+  /// **'Integrante'**
+  String get riderColIntegrante;
+
+  /// No description provided for @riderColConexion.
+  ///
+  /// In es, this message translates to:
+  /// **'Conexión'**
+  String get riderColConexion;
+
+  /// No description provided for @riderColNotas.
+  ///
+  /// In es, this message translates to:
+  /// **'Notas'**
+  String get riderColNotas;
+
+  /// No description provided for @riderColCanal.
+  ///
+  /// In es, this message translates to:
+  /// **'Canal'**
+  String get riderColCanal;
+
+  /// No description provided for @riderColFuente.
+  ///
+  /// In es, this message translates to:
+  /// **'Fuente'**
+  String get riderColFuente;
+
+  /// No description provided for @riderColMicrofono.
+  ///
+  /// In es, this message translates to:
+  /// **'Micrófono'**
+  String get riderColMicrofono;
+
+  /// No description provided for @riderColSoporte.
+  ///
+  /// In es, this message translates to:
+  /// **'Soporte'**
+  String get riderColSoporte;
+
+  /// No description provided for @riderGeneradoCon.
+  ///
+  /// In es, this message translates to:
+  /// **'Generado con Sound Check Pro · {fecha}'**
+  String riderGeneradoCon(String fecha);
+
+  /// No description provided for @riderPagina.
+  ///
+  /// In es, this message translates to:
+  /// **'Página {n} de {total}'**
+  String riderPagina(int n, int total);
+
+  /// No description provided for @riderCompartir.
+  ///
+  /// In es, this message translates to:
+  /// **'Compartir'**
+  String get riderCompartir;
+
+  /// No description provided for @riderGenerando.
+  ///
+  /// In es, this message translates to:
+  /// **'Armando el PDF…'**
+  String get riderGenerando;
+
+  /// No description provided for @riderError.
+  ///
+  /// In es, this message translates to:
+  /// **'No se pudo armar el PDF. Probá de nuevo.'**
+  String get riderError;
+
+  /// No description provided for @riderErrorCompartir.
+  ///
+  /// In es, this message translates to:
+  /// **'No se pudo compartir el PDF.'**
+  String get riderErrorCompartir;
+
+  /// No description provided for @riderObsCampo.
+  ///
+  /// In es, this message translates to:
+  /// **'Observaciones del Rider'**
+  String get riderObsCampo;
+
+  /// No description provided for @riderObsAyuda.
+  ///
+  /// In es, this message translates to:
+  /// **'Salen en el PDF. No pongas teléfonos ni correos.'**
+  String get riderObsAyuda;
+
   /// No description provided for @cronoVacioConCuenta.
   ///
   /// In es, this message translates to:

@@ -21,6 +21,9 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
+import 'package:share_plus/share_plus.dart';
+import 'package:syncfusion_flutter_pdf/pdf.dart' as sf_pdf;
+import 'package:syncfusion_flutter_pdfviewer/pdfviewer.dart' show SfPdfViewer;
 
 // --- LÍMITES (los mismos que firestore.rules y docs/escenario-etapa-2.md) ---
 
@@ -31,6 +34,9 @@ const int kMaxIntegrante = 40;
 const int kMaxConexion = 40;
 const int kMaxNotasElemento = 200;
 const int kMaxCanal = 99;
+
+/// Largo máximo de las observaciones del Rider (igual que firestore.rules).
+const int kMaxObservaciones = 500;
 
 /// El plano se mide de 0 a [kPosMax] en cada eje (proporción del ancho y del
 /// alto), así se ve igual en cualquier pantalla.
@@ -220,6 +226,9 @@ class Escenario {
   /// elemento del plano. Se guarda en el mismo documento que el plano.
   final List<EntradaEscenario> entradas;
 
+  /// Observaciones libres para el Rider técnico (sin datos de contacto).
+  final String observaciones;
+
   /// Cuándo se guardó por última vez (la fecha la pone el servidor); null si
   /// todavía no la tiene.
   final DateTime? actualizadoEn;
@@ -230,6 +239,7 @@ class Escenario {
     required this.version,
     this.elementos = const [],
     this.entradas = const [],
+    this.observaciones = '',
     this.actualizadoEn,
   });
 
@@ -270,6 +280,7 @@ class Escenario {
       version: version,
       elementos: elementos,
       entradas: entradas,
+      observaciones: _recortar(d['observaciones'], kMaxObservaciones),
       actualizadoEn: fecha is Timestamp ? fecha.toDate() : null,
     );
   }
@@ -278,6 +289,7 @@ class Escenario {
     String? nombre,
     List<ElementoEscenario>? elementos,
     List<EntradaEscenario>? entradas,
+    String? observaciones,
     int? version,
   }) =>
       Escenario(
@@ -288,6 +300,9 @@ class Escenario {
         version: version ?? this.version,
         elementos: elementos ?? this.elementos,
         entradas: entradas ?? this.entradas,
+        observaciones: observaciones == null
+            ? this.observaciones
+            : _recortar(observaciones, kMaxObservaciones),
         actualizadoEn: actualizadoEn,
       );
 }
@@ -742,8 +757,15 @@ class EscenarioService {
         'duenoUid': e.duenoUid,
         'version': e.version,
         'elementos': [for (final x in e.elementos) x.aMapa()],
+        'entradas': [for (final x in e.entradas) x.aMapa()],
+        if (e.observaciones.isNotEmpty) 'observaciones': e.observaciones,
         'actualizadoEn': FieldValue.serverTimestamp(),
       };
+
+  /// Lo que se escribe en Firestore (visible para probar que no se pierde
+  /// ningún campo al guardar).
+  @visibleForTesting
+  static Map<String, dynamic> datosParaGuardar(Escenario e) => _datos(e);
 
   /// Crea el escenario de la sala; quien lo crea queda como dueña.
   static Future<void> crear(String codigo, String nombre) async {
@@ -831,6 +853,309 @@ class EscenarioService {
     } catch (_) {
       return null;
     }
+  }
+}
+
+// --- RIDER TÉCNICO (Etapa 6) ---
+
+/// Deja solo lo que las fuentes estándar del PDF (Helvetica) saben dibujar:
+/// Latin-1. Lo demás (símbolos musicales, otros alfabetos, emojis) se cambia
+/// por algo parecido o por "?", para que el PDF nunca salga con cuadros ni
+/// falle al generarse.
+String textoParaPdf(String s) {
+  final b = StringBuffer();
+  for (final r in s.replaceAll('\r\n', '\n').runes) {
+    if (r == 0x0A) {
+      b.write('\n');
+    } else if (r == 0x09) {
+      b.write(' ');
+    } else if (r == 0x2013 || r == 0x2014 || r == 0x2022) {
+      b.write('-');
+    } else if (r == 0x2018 || r == 0x2019) {
+      b.write("'");
+    } else if (r == 0x201C || r == 0x201D) {
+      b.write('"');
+    } else if (r == 0x2026) {
+      b.write('...');
+    } else if (r == 0x266F) {
+      b.write('#');
+    } else if (r == 0x266D) {
+      b.write('b');
+    } else if (r < 0x20 || (r >= 0x7F && r <= 0x9F)) {
+      // caracteres de control: se omiten
+    } else if (r <= 0xFF) {
+      b.writeCharCode(r);
+    } else {
+      b.write('?');
+    }
+  }
+  return b.toString();
+}
+
+/// El nombre del archivo del Rider a partir del nombre del escenario.
+String nombreArchivoRider(String nombre) {
+  const de = 'áàäâéèëêíìïîóòöôúùüûñç';
+  const a = 'aaaaeeeeiiiioooouuuunc';
+  var s = nombre.toLowerCase();
+  for (var i = 0; i < de.length; i++) {
+    s = s.replaceAll(de[i], a[i]);
+  }
+  s = s
+      .replaceAll(RegExp(r'[^a-z0-9]+'), '-')
+      .replaceAll(RegExp(r'^-+|-+$'), '');
+  if (s.length > 40) s = s.substring(0, 40);
+  return 'rider-${s.isEmpty ? 'escenario' : s}.pdf';
+}
+
+/// Recorta [texto] para que entre en [ancho] puntos con [fuente].
+String _ajustarAlAncho(sf_pdf.PdfFont fuente, String texto, double ancho) {
+  if (fuente.measureString(texto).width <= ancho) return texto;
+  var t = texto;
+  while (t.length > 1 && fuente.measureString('$t...').width > ancho) {
+    t = t.substring(0, t.length - 1);
+  }
+  return '$t...';
+}
+
+/// Arma el Rider técnico en PDF (A4) a partir del escenario actual: plano,
+/// integrantes e instrumentos, Input List y observaciones. Se genera en el
+/// dispositivo; no se sube a ningún lado. No incluye el código de la sala ni
+/// datos de contacto. [fecha] ya viene escrita en el idioma de la persona.
+Future<Uint8List> generarRider(Escenario e, AppLocalizations l,
+    {required String fecha}) async {
+  final documento = sf_pdf.PdfDocument();
+  try {
+    documento.pageSettings.size = sf_pdf.PdfPageSize.a4;
+    documento.pageSettings.margins.all = 36;
+    documento.pageSettings.margins.bottom = 52;
+
+    final fTitulo = sf_pdf.PdfStandardFont(sf_pdf.PdfFontFamily.helvetica, 18,
+        style: sf_pdf.PdfFontStyle.bold);
+    final fSeccion = sf_pdf.PdfStandardFont(sf_pdf.PdfFontFamily.helvetica, 12,
+        style: sf_pdf.PdfFontStyle.bold);
+    final fNegrita = sf_pdf.PdfStandardFont(sf_pdf.PdfFontFamily.helvetica, 9,
+        style: sf_pdf.PdfFontStyle.bold);
+    final fTexto = sf_pdf.PdfStandardFont(sf_pdf.PdfFontFamily.helvetica, 9);
+    final fChica = sf_pdf.PdfStandardFont(sf_pdf.PdfFontFamily.helvetica, 8);
+    final negro = sf_pdf.PdfBrushes.black;
+    final gris = sf_pdf.PdfSolidBrush(sf_pdf.PdfColor(90, 90, 90));
+    final centrado = sf_pdf.PdfStringFormat(
+        alignment: sf_pdf.PdfTextAlignment.center,
+        lineAlignment: sf_pdf.PdfVerticalAlignment.middle);
+
+    var pagina = documento.pages.add();
+    final ancho = pagina.getClientSize().width;
+    final alto = pagina.getClientSize().height;
+    var y = 0.0;
+
+    void haceFalta(double espacio) {
+      if (y + espacio > alto) {
+        pagina = documento.pages.add();
+        y = 0;
+      }
+    }
+
+    void seccion(String texto) {
+      haceFalta(60);
+      pagina.graphics.drawString(textoParaPdf(texto), fSeccion,
+          brush: negro, bounds: Rect.fromLTWH(0, y, ancho, 16));
+      y += 20;
+    }
+
+    // Encabezado
+    final nombre =
+        e.nombre.trim().isEmpty ? l.escenarioNombreDefecto : e.nombre;
+    pagina.graphics.drawString(textoParaPdf(nombre), fTitulo,
+        brush: negro,
+        bounds: Rect.fromLTWH(0, y, ancho, 24),
+        format: sf_pdf.PdfStringFormat(
+            lineAlignment: sf_pdf.PdfVerticalAlignment.middle));
+    y += 24;
+    pagina.graphics.drawString(textoParaPdf(l.riderTitulo), fTexto,
+        brush: gris, bounds: Rect.fromLTWH(0, y, ancho, 12));
+    y += 16;
+    pagina.graphics.drawLine(sf_pdf.PdfPen(sf_pdf.PdfColor(0, 0, 0), width: 1),
+        Offset(0, y), Offset(ancho, y));
+    y += 12;
+
+    // 1. Plano
+    seccion(l.riderPlano);
+    final altoPlano = ancho * 0.56;
+    haceFalta(altoPlano + 10);
+    final g = pagina.graphics;
+    g.drawRectangle(
+        pen: sf_pdf.PdfPen(sf_pdf.PdfColor(60, 60, 60), width: 1),
+        bounds: Rect.fromLTWH(0, y, ancho, altoPlano));
+    g.drawString(textoParaPdf(l.riderPublico), fChica,
+        brush: gris,
+        bounds: Rect.fromLTWH(0, y + altoPlano - 14, ancho, 12),
+        format: centrado);
+    const cajaAncho = 88.0;
+    const cajaAlto = 24.0;
+    final libreX = ancho - cajaAncho;
+    final libreY = altoPlano - cajaAlto - 16;
+    for (final el in e.elementos) {
+      final x0 = el.x / kPosMax * libreX;
+      final y0 = y + 2 + el.y / kPosMax * libreY;
+      final caja = Rect.fromLTWH(x0, y0, cajaAncho, cajaAlto);
+      final redondo = switch (el.tipo) {
+        TipoElemento.voz ||
+        TipoElemento.coro ||
+        TipoElemento.bateria ||
+        TipoElemento.percusion =>
+          true,
+        _ => false,
+      };
+      final relleno = sf_pdf.PdfSolidBrush(el.tipo == TipoElemento.monitor
+          ? sf_pdf.PdfColor(215, 215, 215)
+          : sf_pdf.PdfColor(238, 238, 238));
+      final lapiz = sf_pdf.PdfPen(sf_pdf.PdfColor(30, 30, 30), width: 0.8);
+      if (redondo) {
+        g.drawEllipse(caja, pen: lapiz, brush: relleno);
+      } else {
+        g.drawRectangle(pen: lapiz, brush: relleno, bounds: caja);
+      }
+      g.drawString(
+          _ajustarAlAncho(
+              fChica, textoParaPdf(el.nombreVisible(l)), cajaAncho - 14),
+          fChica,
+          brush: negro,
+          bounds: caja,
+          format: centrado);
+    }
+    y += altoPlano + 14;
+
+    void tabla(List<String> cabecera, List<List<String>> filas,
+        List<double> proporciones) {
+      final grilla = sf_pdf.PdfGrid();
+      grilla.columns.add(count: cabecera.length);
+      for (var i = 0; i < cabecera.length; i++) {
+        grilla.columns[i].width = ancho * proporciones[i];
+      }
+      grilla.style.font = fTexto;
+      grilla.style.cellPadding =
+          sf_pdf.PdfPaddings(left: 3, right: 3, top: 2, bottom: 2);
+      grilla.repeatHeader = true;
+      grilla.headers.add(1);
+      final h = grilla.headers[0];
+      h.style.font = fNegrita;
+      h.style.backgroundBrush =
+          sf_pdf.PdfSolidBrush(sf_pdf.PdfColor(225, 225, 225));
+      for (var i = 0; i < cabecera.length; i++) {
+        h.cells[i].value = textoParaPdf(cabecera[i]);
+      }
+      for (final fila in filas) {
+        final r = grilla.rows.add();
+        for (var i = 0; i < fila.length; i++) {
+          r.cells[i].value = textoParaPdf(fila[i]);
+        }
+      }
+      haceFalta(60);
+      final res = grilla.draw(
+          page: pagina,
+          bounds: Rect.fromLTWH(0, y, 0, 0),
+          format: sf_pdf.PdfLayoutFormat(
+              layoutType: sf_pdf.PdfLayoutType.paginate));
+      if (res != null) {
+        pagina = res.page;
+        y = res.bounds.bottom + 16;
+      }
+    }
+
+    void sinDatos() {
+      haceFalta(20);
+      pagina.graphics.drawString(textoParaPdf(l.riderSinDatos), fTexto,
+          brush: gris, bounds: Rect.fromLTWH(0, y, ancho, 12));
+      y += 22;
+    }
+
+    // 2. Integrantes e instrumentos
+    seccion(l.riderIntegrantes);
+    if (e.elementos.isEmpty) {
+      sinDatos();
+    } else {
+      tabla(
+        [
+          l.riderColElemento,
+          l.riderColIntegrante,
+          l.riderColConexion,
+          l.riderColNotas
+        ],
+        [
+          for (final el in e.elementos)
+            [
+              el.nombre.isEmpty
+                  ? el.tipo.nombre(l)
+                  : '${el.nombre} (${el.tipo.nombre(l)})',
+              el.integrante,
+              el.conexion,
+              el.notas,
+            ]
+        ],
+        [0.28, 0.2, 0.2, 0.32],
+      );
+    }
+
+    // 3. Input List
+    seccion(l.escenarioVistaEntradas);
+    if (e.entradas.isEmpty) {
+      sinDatos();
+    } else {
+      tabla(
+        [
+          l.riderColCanal,
+          l.riderColFuente,
+          l.riderColIntegrante,
+          l.riderColMicrofono,
+          l.riderColSoporte,
+          l.riderColNotas
+        ],
+        [
+          for (final en in entradasOrdenadas(e.entradas))
+            [
+              en.canal?.toString() ?? '-',
+              en.fuente,
+              en.integrante,
+              [if (en.microfono.isNotEmpty) en.microfono, if (en.di) 'DI']
+                  .join(' + '),
+              en.soporte == SoporteMicro.ninguno ? '' : en.soporte.nombre(l),
+              en.notas,
+            ]
+        ],
+        [0.08, 0.2, 0.16, 0.2, 0.14, 0.22],
+      );
+    }
+
+    // 4. Observaciones
+    if (e.observaciones.trim().isNotEmpty) {
+      seccion(l.riderObservaciones);
+      final texto = sf_pdf.PdfTextElement(
+          text: textoParaPdf(e.observaciones.trim()),
+          font: fTexto,
+          brush: negro);
+      texto.draw(
+          page: pagina,
+          bounds: Rect.fromLTWH(0, y, ancho, 0),
+          format: sf_pdf.PdfLayoutFormat(
+              layoutType: sf_pdf.PdfLayoutType.paginate));
+    }
+
+    // Pie de cada página: quién lo generó y el número de página.
+    final total = documento.pages.count;
+    for (var i = 0; i < total; i++) {
+      final p = documento.pages[i];
+      final pie = alto + 14;
+      p.graphics.drawString(textoParaPdf(l.riderGeneradoCon(fecha)), fChica,
+          brush: gris, bounds: Rect.fromLTWH(0, pie, ancho * 0.7, 12));
+      p.graphics.drawString(textoParaPdf(l.riderPagina(i + 1, total)), fChica,
+          brush: gris,
+          bounds: Rect.fromLTWH(0, pie, ancho, 12),
+          format:
+              sf_pdf.PdfStringFormat(alignment: sf_pdf.PdfTextAlignment.right));
+    }
+    return Uint8List.fromList(await documento.save());
+  } finally {
+    documento.dispose();
   }
 }
 
@@ -962,6 +1287,12 @@ class EscenarioEditor extends StatefulWidget {
   final Map<String, String> notas;
   final Future<void> Function(String entradaId, String texto)? alGuardarNota;
 
+  /// Cómo mostrar el PDF del Rider y cómo compartirlo (nombre del archivo
+  /// incluido). Por defecto: el visor de PDF y el menú de compartir del
+  /// sistema; se cambian para probar sin plataforma.
+  final Widget Function(Uint8List pdf)? vistaPreviaPdf;
+  final Future<void> Function(Uint8List pdf, String nombre)? compartirPdf;
+
   const EscenarioEditor({
     super.key,
     required this.escenario,
@@ -971,6 +1302,8 @@ class EscenarioEditor extends StatefulWidget {
     this.alEliminar,
     this.notas = const {},
     this.alGuardarNota,
+    this.vistaPreviaPdf,
+    this.compartirPdf,
   });
 
   @override
@@ -982,6 +1315,7 @@ class _EscenarioEditorState extends State<EscenarioEditor>
   late List<ElementoEscenario> _elementos;
   late List<EntradaEscenario> _entradas;
   late String _nombre;
+  late String _observaciones;
 
   /// La versión sobre la que se basa el próximo guardado.
   late int _version;
@@ -1007,6 +1341,7 @@ class _EscenarioEditorState extends State<EscenarioEditor>
     _elementos = List.of(e.elementos);
     _entradas = List.of(e.entradas);
     _nombre = e.nombre;
+    _observaciones = e.observaciones;
     _version = e.version;
     _sucio = false;
     _conflicto = false;
@@ -1051,7 +1386,27 @@ class _EscenarioEditorState extends State<EscenarioEditor>
       nombre: _nombre,
       elementos: List.of(_elementos),
       entradas: List.of(_entradas),
+      observaciones: _observaciones,
       version: version);
+
+  /// Abre la pantalla del Rider con lo que hay ahora en el editor (aunque
+  /// todavía no se haya guardado).
+  void _abrirRider() {
+    final base = _actual(_version);
+    Navigator.of(context).push(MaterialPageRoute<void>(
+      fullscreenDialog: true,
+      builder: (_) => _RiderPantalla(
+        base: base,
+        soloLectura: widget.soloLectura,
+        vistaPrevia: widget.vistaPreviaPdf,
+        compartir: widget.compartirPdf,
+        alCambiarObservaciones: (t) => setState(() {
+          _observaciones = t;
+          _cambio();
+        }),
+      ),
+    ));
+  }
 
   void _cambio() {
     if (widget.soloLectura) return;
@@ -1318,9 +1673,22 @@ class _EscenarioEditorState extends State<EscenarioEditor>
         alGenerar: _generarEntradas,
         alAgregar: _agregarEntrada,
       );
-      final selector = _SelectorVista(
-        vista: _vista,
-        alCambiar: (v) => setState(() => _vista = v),
+      final selector = Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          _SelectorVista(
+            vista: _vista,
+            alCambiar: (v) => setState(() => _vista = v),
+          ),
+          Padding(
+            padding: const EdgeInsets.only(bottom: 8),
+            child: OutlinedButton.icon(
+              onPressed: _abrirRider,
+              icon: const Icon(Icons.picture_as_pdf_outlined),
+              label: Text(l.riderBoton),
+            ),
+          ),
+        ],
       );
       final enEntradas = _vista == _Vista.entradas;
       final cabecera = _Cabecera(
@@ -1844,6 +2212,152 @@ class _SelectorVista extends StatelessWidget {
           selected: {vista},
           onSelectionChanged: (s) => alCambiar(s.first),
         ),
+      ),
+    );
+  }
+}
+
+/// La pantalla del Rider: vista previa del PDF, las observaciones (solo las
+/// edita el dueño) y el botón para compartirlo.
+class _RiderPantalla extends StatefulWidget {
+  final Escenario base;
+  final bool soloLectura;
+  final Widget Function(Uint8List pdf)? vistaPrevia;
+  final Future<void> Function(Uint8List pdf, String nombre)? compartir;
+  final ValueChanged<String> alCambiarObservaciones;
+  const _RiderPantalla({
+    required this.base,
+    required this.soloLectura,
+    required this.alCambiarObservaciones,
+    this.vistaPrevia,
+    this.compartir,
+  });
+
+  @override
+  State<_RiderPantalla> createState() => _RiderPantallaState();
+}
+
+class _RiderPantallaState extends State<_RiderPantalla> {
+  late String _observaciones = widget.base.observaciones;
+  Uint8List? _pdf;
+  bool _error = false;
+  int _version = 0;
+  Timer? _espera;
+  bool _iniciado = false;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (!_iniciado) {
+      _iniciado = true;
+      _armar();
+    }
+  }
+
+  @override
+  void dispose() {
+    _espera?.cancel();
+    super.dispose();
+  }
+
+  Future<void> _armar() async {
+    final l = context.l10n;
+    final fecha = DateFormat.yMMMd(Localizations.localeOf(context).toString())
+        .format(DateTime.now());
+    final mia = ++_version;
+    setState(() {
+      _error = false;
+      _pdf = null;
+    });
+    try {
+      final bytes = await generarRider(
+          widget.base.conCambios(observaciones: _observaciones), l,
+          fecha: fecha);
+      if (!mounted || mia != _version) return;
+      setState(() => _pdf = bytes);
+    } catch (e) {
+      debugPrint('No se pudo armar el Rider: $e');
+      if (!mounted || mia != _version) return;
+      setState(() => _error = true);
+    }
+  }
+
+  void _cambioObservaciones(String t) {
+    _observaciones = t;
+    widget.alCambiarObservaciones(t);
+    _espera?.cancel();
+    _espera = Timer(const Duration(milliseconds: 700), _armar);
+  }
+
+  Future<void> _compartir() async {
+    final pdf = _pdf;
+    if (pdf == null) return;
+    final l = context.l10n;
+    final mensajero = ScaffoldMessenger.of(context);
+    final nombre = nombreArchivoRider(widget.base.nombre);
+    try {
+      if (widget.compartir != null) {
+        await widget.compartir!(pdf, nombre);
+      } else {
+        await Share.shareXFiles(
+            [XFile.fromData(pdf, mimeType: 'application/pdf', name: nombre)]);
+      }
+    } catch (_) {
+      mensajero.showSnackBar(SnackBar(content: Text(l.riderErrorCompartir)));
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l = context.l10n;
+    final pdf = _pdf;
+    return Scaffold(
+      appBar: AppBar(title: Text(l.riderBoton)),
+      body: SafeArea(
+        child: Column(children: [
+          if (!widget.soloLectura)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(12, 12, 12, 0),
+              child: TextFormField(
+                initialValue: _observaciones,
+                maxLength: kMaxObservaciones,
+                maxLines: 3,
+                minLines: 1,
+                decoration: InputDecoration(
+                    labelText: l.riderObsCampo,
+                    helperText: l.riderObsAyuda,
+                    helperMaxLines: 2,
+                    isDense: true),
+                onChanged: _cambioObservaciones,
+              ),
+            ),
+          Expanded(
+            child: _error
+                ? _Mensaje(
+                    texto: l.riderError, boton: l.reintentar, alBoton: _armar)
+                : pdf == null
+                    ? Center(
+                        child:
+                            Column(mainAxisSize: MainAxisSize.min, children: [
+                        const CircularProgressIndicator(),
+                        const SizedBox(height: 12),
+                        Text(l.riderGenerando),
+                      ]))
+                    : (widget.vistaPrevia?.call(pdf) ??
+                        SfPdfViewer.memory(pdf, key: ValueKey(_version))),
+          ),
+          Padding(
+            padding: const EdgeInsets.all(12),
+            child: SizedBox(
+              width: double.infinity,
+              child: FilledButton.icon(
+                onPressed: pdf == null ? null : _compartir,
+                icon: const Icon(Icons.share),
+                label: Text(l.riderCompartir),
+              ),
+            ),
+          ),
+        ]),
       ),
     );
   }

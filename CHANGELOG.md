@@ -27,6 +27,14 @@ _Etapas 3 y 4 del plan de Escenario (`docs/escenario-etapa-1.md` y `docs/escenar
 
 Los 5 idiomas incluyen los textos nuevos (46 claves de Escenario + las de Input List).
 
+### Rider técnico en PDF (Etapa 6)
+- **Botón Rider PDF** en la pestaña Escenario (lo ve cualquiera de la sala): abre una vista previa del PDF y permite compartirlo. Se genera en el dispositivo (A4); no se sube a ningún servidor ni se guarda.
+- **Contenido:** nombre del escenario, plano dibujado con sus elementos, integrantes e instrumentos, Input List ordenada por canal y observaciones. Aguanta escenarios grandes (varias páginas con encabezado repetido y "Página n de N"). No incluye el código de la sala ni datos de contacto; las observaciones son un campo libre de hasta 500 caracteres que edita el dueño (se guardan en el escenario, reglas actualizadas).
+- Los caracteres que la fuente del PDF no dibuja (emojis, ♯, otros alfabetos) se reemplazan por algo parecido o "?".
+- **Arreglo importante:** al guardar, el escenario no escribía las `entradas` (la Input List) en Firestore; las pruebas con almacén simulado no lo detectaban. Ahora se guardan y hay una prueba que lo cubre.
+- Pruebas: contenido del PDF en 5 idiomas, escenario vacío, escenario grande, caracteres raros, pantalla del dueño/consulta, compartir (con y sin error) y desborde en 320 px con letra al doble; 2 pruebas de reglas nuevas. 23 textos nuevos por idioma.
+- Pendiente (Etapa 7): sección de monitoreo del Rider cuando existan las preferencias.
+
 ## [1.3.3] — 2-dic-2026 (código 8) — armada, sin publicar
 
 _Probada con pruebas automáticas (590 de la app, 70 del Worker, 72 de reglas); **sin probar todavía en celular**: estadísticas opcionales, sala de ejemplo, Acerca de, mensajes como tarjeta, aviso de sin conexión del sonidista y ortografía de acordes. **Para publicarla, en este orden:** (1) publicar las reglas de Firestore (`firebase deploy --only firestore:rules`), (2) desplegar la web en Cloudflare junto con la política de privacidad nueva, (3) subir el .aab a Play (prueba cerrada) y (4) actualizar "Seguridad de los datos" en Play Console (Actividad en la aplicación, opcional, apagada por defecto)._

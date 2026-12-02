@@ -778,6 +778,20 @@ for (const juego of juegos) {
         await assertFails(setDoc(doc(p.otro, rutaNota('x'.repeat(21))), nota()));
         await assertSucceeds(setDoc(doc(p.otro, rutaNota('x'.repeat(20))), nota()));
       });
+      it('las observaciones del Rider son opcionales, de texto y de hasta 500 caracteres', async () => {
+        await limpiar();
+        await assertSucceeds(setDoc(doc(p.usuario, ruta()), esc({ observaciones: 'Necesitamos 2 monitores' })));
+        await limpiar();
+        await assertSucceeds(setDoc(doc(p.usuario, ruta()), esc({ observaciones: 'a'.repeat(500) })));
+        await limpiar();
+        await assertFails(setDoc(doc(p.usuario, ruta()), esc({ observaciones: 'a'.repeat(501) })));
+        await assertFails(setDoc(doc(p.usuario, ruta()), esc({ observaciones: 123 })));
+      });
+      it('quien no es dueño no puede escribir observaciones', async () => {
+        await limpiar();
+        await sembrarEsc();
+        await assertFails(updateDoc(doc(p.otro, ruta()), { observaciones: 'x', version: 2, actualizadoEn: serverTimestamp() }));
+      });
       it('una nota se puede borrar y las notas de otra sala son aparte', async () => {
         await limpiar();
         await assertSucceeds(setDoc(doc(p.otro, rutaNota('c1', SALA)), nota()));

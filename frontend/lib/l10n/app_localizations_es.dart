@@ -2297,6 +2297,80 @@ class AppLocalizationsEs extends AppLocalizations {
   String get inputTocaUnCanal => 'Tocá un canal para ver sus datos.';
 
   @override
+  String get riderBoton => 'Rider PDF';
+
+  @override
+  String get riderTitulo => 'Rider técnico';
+
+  @override
+  String get riderPlano => 'Plano de escenario';
+
+  @override
+  String get riderIntegrantes => 'Integrantes e instrumentos';
+
+  @override
+  String get riderObservaciones => 'Observaciones';
+
+  @override
+  String get riderPublico => 'Público';
+
+  @override
+  String get riderSinDatos => 'Sin datos todavía.';
+
+  @override
+  String get riderColElemento => 'Elemento';
+
+  @override
+  String get riderColIntegrante => 'Integrante';
+
+  @override
+  String get riderColConexion => 'Conexión';
+
+  @override
+  String get riderColNotas => 'Notas';
+
+  @override
+  String get riderColCanal => 'Canal';
+
+  @override
+  String get riderColFuente => 'Fuente';
+
+  @override
+  String get riderColMicrofono => 'Micrófono';
+
+  @override
+  String get riderColSoporte => 'Soporte';
+
+  @override
+  String riderGeneradoCon(String fecha) {
+    return 'Generado con Sound Check Pro · $fecha';
+  }
+
+  @override
+  String riderPagina(int n, int total) {
+    return 'Página $n de $total';
+  }
+
+  @override
+  String get riderCompartir => 'Compartir';
+
+  @override
+  String get riderGenerando => 'Armando el PDF…';
+
+  @override
+  String get riderError => 'No se pudo armar el PDF. Probá de nuevo.';
+
+  @override
+  String get riderErrorCompartir => 'No se pudo compartir el PDF.';
+
+  @override
+  String get riderObsCampo => 'Observaciones del Rider';
+
+  @override
+  String get riderObsAyuda =>
+      'Salen en el PDF. No pongas teléfonos ni correos.';
+
+  @override
   String cronoVacioConCuenta(String correo) {
     return 'Todavía no estás en ningún grupo con la cuenta $correo. Si el líder te agregó con otro correo, pedile que use este mismo, o iniciá sesión con el correo con el que te agregó.';
   }
