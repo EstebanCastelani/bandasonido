@@ -9375,8 +9375,10 @@ class _GuiaTarjetasDialogState extends State<_GuiaTarjetasDialog> {
                 ],
               ),
               const SizedBox(height: 8),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              Wrap(
+                alignment: WrapAlignment.spaceBetween,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                runSpacing: 4,
                 children: [
                   Opacity(
                     opacity: ultima ? 0 : 1,
