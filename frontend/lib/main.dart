@@ -1587,12 +1587,70 @@ class ChordTransposer {
     r'^(Do|Re|Mi|Fa|Sol|La|Si)(#|b)?((?:maj|min|dim|aug|sus|add|-[0-9]|[mM+°ºø#b0-9⁰¹²³⁴⁵⁶⁷⁸⁹])*(?:\([^)\s]*\))?(?:/[0-9]+)?)?(?:/(Do|Re|Mi|Fa|Sol|La|Si)(#|b)?)?$',
   );
 
+  /// Cómo escribir las notas con alteración al transponer este texto: true =
+  /// bemoles (Eb), false = sostenidos (D#), null = como estaban (cada nota
+  /// conserva su signo). Se fija en [transponerTexto] mientras dura el cambio.
+  static bool? _modoBemoles;
+
+  /// Tonos mayores y menores que se escriben con bemoles (F, Bb, Eb, Ab, Db /
+  /// Dm, Gm, Cm, Fm, Bbm, Ebm). El resto, con sostenidos.
+  static const Set<int> _mayoresConBemoles = {5, 10, 3, 8, 1};
+  static const Set<int> _menoresConBemoles = {2, 7, 0, 5, 10, 3};
+
+  /// Decide la ortografía del resultado según el tono de destino. Solo cuando
+  /// el cifrado original NO trae sostenidos escritos (si el autor los puso, se
+  /// respetan). El tono se toma del primer acorde. Devuelve null si no hay
+  /// nada que decidir.
+  static bool? _decidirBemoles(String texto, int semitonos) {
+    String? primero;
+    var haySostenido = false;
+    for (final linea in texto.split('\n')) {
+      final tokens = <String>[];
+      if (_entreCorchetes.hasMatch(linea)) {
+        for (final mm in _entreCorchetes.allMatches(linea)) {
+          tokens.add(mm.group(1)!);
+        }
+      } else if (_esLineaDeAcordes(linea)) {
+        for (final mm in RegExp(r'\S+').allMatches(linea)) {
+          tokens.add(mm.group(0)!);
+        }
+      }
+      for (final t in tokens) {
+        final a = _tokenAcorde.firstMatch(_sinSimbolos(t));
+        if (a == null) continue;
+        if (a.group(2) == '#' || a.group(5) == '#') haySostenido = true;
+        primero ??= _sinSimbolos(t);
+      }
+    }
+    if (primero == null || haySostenido) return null;
+    final a = _tokenAcorde.firstMatch(primero)!;
+    final nota = a.group(1)! + (a.group(2) ?? '');
+    var indice = (nota.contains('b') ? _bemoles : _sostenidos).indexOf(nota);
+    if (indice == -1) indice = _equivalentes[nota] ?? -1;
+    if (indice == -1) return null;
+    final destino = (indice + semitonos) % 12;
+    final destinoPositivo = destino < 0 ? destino + 12 : destino;
+    final sufijo = a.group(3) ?? '';
+    final menor = (sufijo.startsWith('m') && !sufijo.startsWith('maj')) ||
+        sufijo.startsWith('dim') ||
+        sufijo.startsWith('°') ||
+        sufijo.startsWith('º') ||
+        sufijo.startsWith('ø');
+    return (menor ? _menoresConBemoles : _mayoresConBemoles)
+        .contains(destinoPositivo);
+  }
+
   static String transponerTexto(String texto, int semitonos) {
     if (semitonos == 0) return texto;
-    return texto
-        .split('\n')
-        .map((linea) => _transponerLinea(linea, semitonos))
-        .join('\n');
+    _modoBemoles = _decidirBemoles(texto, semitonos);
+    try {
+      return texto
+          .split('\n')
+          .map((linea) => _transponerLinea(linea, semitonos))
+          .join('\n');
+    } finally {
+      _modoBemoles = null;
+    }
   }
 
   static String _transponerLinea(String linea, int semitonos) {
@@ -1805,8 +1863,10 @@ class ChordTransposer {
   static String _transponerNota(String nota, int semitonos) {
     // Con ♯ o ♭ se transpone igual (y el resultado queda con # y b).
     final normal = nota.replaceAll('♯', '#').replaceAll('♭', 'b');
-    final usaBemoles = normal.contains('b');
-    final tablaOrigen = usaBemoles ? _bemoles : _sostenidos;
+    final tablaOrigen = normal.contains('b') ? _bemoles : _sostenidos;
+    // Un acorde que ya traía bemol sigue con bemol; las demás notas siguen la
+    // regla del tono de destino (ver _decidirBemoles).
+    final usaBemoles = normal.contains('b') || (_modoBemoles ?? false);
     var indice = tablaOrigen.indexOf(normal);
     if (indice == -1) indice = _equivalentes[normal] ?? -1;
     if (indice == -1) return nota;

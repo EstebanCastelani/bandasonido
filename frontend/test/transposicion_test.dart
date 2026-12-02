@@ -42,6 +42,24 @@ String _nota(String raiz, int n, {bool bemoles = false}) {
   return origen[((i + n) % 12 + 12) % 12];
 }
 
+/// Cómo se escribe una nota `natural` movida [n] semitonos, según el tono de
+/// destino (la regla de DF-06): bemoles en F, Bb, Eb, Ab, Db y en Dm, Gm, Cm,
+/// Fm, Bbm, Ebm; sostenidos en el resto. Si la raíz ya trae # se mantiene #.
+bool _conBemoles(String raiz, int n, String sufijo) {
+  if (raiz.contains('#')) return false;
+  final destino = ((_sostenidos.indexOf(raiz) + n) % 12 + 12) % 12;
+  final menor = (sufijo.startsWith('m') && !sufijo.startsWith('maj')) ||
+      sufijo.startsWith('dim');
+  return (menor ? const {2, 7, 0, 5, 10, 3} : const {5, 10, 3, 8, 1})
+      .contains(destino);
+}
+
+String _mover(String nota, int n, bool bemoles) =>
+    (bemoles ? _bemoles : _sostenidos)[(_sostenidos.indexOf(nota) + n) % 12];
+
+String _esperada(String raiz, int n, String sufijo) =>
+    _nota(raiz, n, bemoles: _conBemoles(raiz, n, sufijo));
+
 String sube(String texto, int n) => ChordTransposer.transponerTexto(texto, n);
 
 /// Igual que [sube] pero sin contar la cantidad de espacios (para casos donde
@@ -49,21 +67,61 @@ String sube(String texto, int n) => ChordTransposer.transponerTexto(texto, n);
 String _compacto(String s) => s.replaceAll(RegExp(r' +'), ' ');
 
 void main() {
+  // Desde C (sin alteraciones) se escribe con bemoles si el tono de destino es
+  // de bemoles (Db, Eb, F, Ab, Bb) y con sostenidos en los demás (DF-06).
+  const desdeC = [
+    'C', 'Db', 'D', 'Eb', 'E', 'F', 'F#', 'G', 'Ab', 'A', 'Bb', 'B' //
+  ];
+  group('Ortografía según el tono de destino (DF-06)', () {
+    test('C G Am F +3 escribe bemoles (tono Eb)', () {
+      expect(sube('C G Am F', 3), 'Eb Bb Cm Ab');
+    });
+    test('C G Am F +2 y +7 quedan sin alteraciones raras', () {
+      expect(sube('C G Am F', 2), 'D A Bm G');
+      expect(sube('C G Am F', 7), 'G D Em C');
+    });
+    test('C G Am F +6 escribe sostenidos (tono F#)', () {
+      expect(sube('C G Am F', 6), 'F# C# D#m B');
+    });
+    test('un tono menor: Am F C G +3 va a Cm (bemoles)', () {
+      expect(sube('Am F C G', 3), 'Cm Ab Eb Bb');
+    });
+    test('un tono menor con sostenidos: Am F C G +4 va a C#m', () {
+      expect(sube('Am F C G', 4), 'C#m A E B');
+    });
+    test('Em C G D -2 vuelve a Dm (bemoles)', () {
+      expect(sube('Em C G D', -2), 'Dm Bb F C');
+    });
+    test('con bemoles escritos en un tono de sostenidos: Bb F Gm Eb +6', () {
+      expect(_compacto(sube('Bb F Gm Eb', 6)), 'E B C#m A');
+    });
+    test('si el autor escribió sostenidos se respetan: E B C#m A +1', () {
+      expect(_compacto(sube('E B C#m A', 1)), 'F C Dm A#');
+    });
+    test('también dentro de corchetes (ChordPro): [C]a [G]b +3', () {
+      expect(sube('[C]a [G]b', 3), '[Eb]a [Bb]b');
+    });
+    test('el cifrado con letra mantiene las columnas', () {
+      const l = 'C           G\nSublime gracia';
+      expect(sube(l, 3), 'Eb          Bb\nSublime gracia');
+    });
+  });
+
   group('Notas sueltas: los 12 semitonos hacia arriba desde C', () {
     for (var n = 0; n < 12; n++) {
-      test('C +$n = ${_sostenidos[n]}', () {
-        expect(sube('C', n), _sostenidos[n]);
+      test('C +$n = ${desdeC[n]}', () {
+        expect(sube('C', n), desdeC[n]);
       });
     }
   });
 
   group('Hacia abajo y vueltas de octava', () {
     test('C -1 = B', () => expect(sube('C', -1), 'B'));
-    test('C -2 = A#', () => expect(sube('C', -2), 'A#'));
+    test('C -2 = Bb', () => expect(sube('C', -2), 'Bb'));
     test('C -5 = G', () => expect(sube('C', -5), 'G'));
     test('C -12 = C (una octava abajo)', () => expect(sube('C', -12), 'C'));
     test('C +12 = C (una octava arriba)', () => expect(sube('C', 12), 'C'));
-    test('C +13 = C#', () => expect(sube('C', 13), 'C#'));
+    test('C +13 = Db', () => expect(sube('C', 13), 'Db'));
     test('C -13 = B', () => expect(sube('C', -13), 'B'));
     test('C +24 = C (dos octavas)', () => expect(sube('C', 24), 'C'));
     test('A +3 = C (cruza al otro lado del círculo)',
@@ -97,7 +155,7 @@ void main() {
     test('Caug +2 = Daug', () => expect(sube('Caug', 2), 'Daug'));
     test('Fadd9 +2 = Gadd9', () => expect(sube('Fadd9', 2), 'Gadd9'));
     test('A6 +3 = C6', () => expect(sube('A6', 3), 'C6'));
-    test('G7(b9) +1 = G#7(b9)', () => expect(sube('G7(b9)', 1), 'G#7(b9)'));
+    test('G7(b9) +1 = Ab7(b9)', () => expect(sube('G7(b9)', 1), 'Ab7(b9)'));
     test('Dm9 -2 = Cm9', () => expect(sube('Dm9', -2), 'Cm9'));
     test('F#m +1 = Gm', () => expect(sube('F#m', 1), 'Gm'));
   });
@@ -106,7 +164,7 @@ void main() {
     test('C/E +2 = D/F#', () => expect(sube('C/E', 2), 'D/F#'));
     test('D/F# -2 = C/E', () => expect(sube('D/F#', -2), 'C/E'));
     test('Bb/D +2 = C/E', () => expect(sube('Bb/D', 2), 'C/E'));
-    test('Am7/G +3 = Cm7/A#', () => expect(sube('Am7/G', 3), 'Cm7/A#'));
+    test('Am7/G +3 = Cm7/Bb', () => expect(sube('Am7/G', 3), 'Cm7/Bb'));
     test('G/B +12 = G/B', () => expect(sube('G/B', 12), 'G/B'));
   });
 
@@ -116,7 +174,7 @@ void main() {
     });
     test('los acordes que crecen no se pegan al siguiente', () {
       final r = sube('C G', 1);
-      expect(r.split(RegExp(r' +')), ['C#', 'G#']);
+      expect(r.split(RegExp(r' +')), ['Db', 'Ab']);
     });
     test('un acorde que crece mantiene al menos un espacio con el siguiente',
         () {
@@ -339,7 +397,7 @@ void main() {
           () {
         for (final raiz in _sostenidos) {
           for (var n = -11; n <= 11; n++) {
-            expect(sube('$raiz$s', n), '${_nota(raiz, n)}$s',
+            expect(sube('$raiz$s', n), '${_esperada(raiz, n, s)}$s',
                 reason: '$raiz$s $n');
           }
         }
@@ -357,8 +415,9 @@ void main() {
       for (final raiz in _sostenidos) {
         for (final bajo in _sostenidos) {
           for (final n in [-7, -2, 1, 5, 11]) {
-            expect(
-                sube('$raiz/$bajo', n), '${_nota(raiz, n)}/${_nota(bajo, n)}',
+            final flats = !bajo.contains('#') && _conBemoles(raiz, n, '');
+            expect(sube('$raiz/$bajo', n),
+                '${_mover(raiz, n, flats)}/${_mover(bajo, n, flats)}',
                 reason: '$raiz/$bajo $n');
           }
         }
@@ -381,7 +440,7 @@ void main() {
       final r = sube(texto, 3);
       sw.stop();
       expect(r.split('\n').length, 1000);
-      expect(r.split('\n')[0], 'D#  A#  Cm  G#');
+      expect(r.split('\n')[0], 'Eb  Bb  Cm  Ab');
       expect(sw.elapsedMilliseconds, lessThan(2000));
     });
     test('caracteres raros y emojis en la letra no rompen nada', () {
@@ -390,7 +449,7 @@ void main() {
     });
     test('un número de semitonos enorme se reduce a su resto', () {
       expect(sube('C', 1200 + 2), 'D');
-      expect(sube('C', -1200 - 2), 'A#');
+      expect(sube('C', -1200 - 2), 'Bb');
     });
   });
 }

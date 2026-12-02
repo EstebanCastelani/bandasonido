@@ -14,9 +14,10 @@ Unirse con un código de 8 caracteres inexistente entra a una sala vacía sin av
 - **Por qué sigue abierto:** la corrección propuesta cambia las reglas de Firestore de producción y deja sin acceso a las salas ya creadas (no tienen el documento `salas/{código}`); necesita autorización y una migración.
 - **Prueba:** pendiente (Etapa 3, requiere servicios simulados).
 
-### DF-06 · Baja · Abierto
+### DF-06 · Baja · Resuelto (2-dic-2026)
 La transposición escribe sostenidos aunque el texto original no tenga alteraciones: `C G Am F` +3 → `D# A# Cm G#` (un músico espera `Eb Bb Cm Ab`).
-- **Prueba:** pendiente (depende de la lógica de tonalidad).
+- **Solución:** si el cifrado no trae sostenidos escritos, el resultado usa bemoles cuando el tono de destino es de bemoles (F, Bb, Eb, Ab, Db; Dm, Gm, Cm, Fm, Bbm, Ebm) y sostenidos en los demás; el tono se toma del primer acorde. Un acorde que ya traía bemol sigue con bemol y los sostenidos escritos por el autor se respetan. `C G Am F` +3 → `Eb Bb Cm Ab`.
+- **Prueba:** grupo "Ortografía según el tono de destino (DF-06)" en `frontend/test/transposicion_test.dart`.
 
 ### DF-08 · Media · Parcial
 Las consultas en tiempo real de la sala (`snapshots()`) no tenían límite. **Hecho:** las dos listas de pedidos del panel del sonidista tienen tope de 200 (`kMaximoPedidosVisibles`). **Falta:** el Historial (consulta de atendidos) y la conservación por tiempo; otros `snapshots()` de la app (12 en total) siguen sin límite.
