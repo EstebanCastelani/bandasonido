@@ -2,9 +2,9 @@
 
 Formato: [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). La versión se escribe en `frontend/pubspec.yaml` (`version: X.Y.Z+N`) y en `kVersionApp` de `frontend/lib/main.dart` (una prueba verifica que coincidan); cada versión publicada lleva un tag `vX.Y.Z` en Git. Para volver a una versión anterior ver `OPERACION.md`.
 
-## [1.3.3] — en preparación, sin armar (2-dic-2026)
+## [1.3.3] — 2-dic-2026 (código 8) — armada, sin publicar
 
-_Probado con pruebas automáticas (489 de la app). **Antes de publicarla:** actualizar "Seguridad de los datos" en Play Console (Actividad en la aplicación, opcional) y publicar la política (`frontend/web/privacidad.html`) en Cloudflare junto con la web._
+_Probada con pruebas automáticas (590 de la app, 70 del Worker, 72 de reglas); **sin probar todavía en celular**: estadísticas opcionales, sala de ejemplo, Acerca de, mensajes como tarjeta, aviso de sin conexión del sonidista y ortografía de acordes. **Para publicarla, en este orden:** (1) publicar las reglas de Firestore (`firebase deploy --only firestore:rules`), (2) desplegar la web en Cloudflare junto con la política de privacidad nueva, (3) subir el .aab a Play (prueba cerrada) y (4) actualizar "Seguridad de los datos" en Play Console (Actividad en la aplicación, opcional, apagada por defecto)._
 
 ### Pantallas en celulares chicos
 - La guía de bienvenida se desbordaba ("Saltar" y "Siguiente" no cabían en una fila) con letra grande en celulares angostos: ahora los botones pasan a la línea siguiente. Pruebas nuevas (`test/desbordes_test.dart`) abren las pantallas y diálogos que se arman sin servidor en 320 px de ancho, letra al doble y los 5 idiomas, para detectar desbordes antes de publicar.
