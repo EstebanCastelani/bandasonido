@@ -21,13 +21,16 @@ class AppLocalizationsPt extends AppLocalizations {
   String get estaCuentaFueDeshabilitada => 'Esta conta foi desativada.';
 
   @override
-  String get noExisteUnaCuentaCon => 'Não existe uma conta com esse e-mail.';
+  String get noExisteUnaCuentaCon =>
+      'Não existe uma conta com esse e-mail. Se você se cadastrou com o Google, toque em “Continuar com o Google”; se ainda não tem conta, escolha “Cadastre-se”.';
 
   @override
-  String get emailOContrasenaIncorrectos => 'E-mail ou senha incorretos.';
+  String get emailOContrasenaIncorrectos =>
+      'E-mail ou senha incorretos. Se você se cadastrou com o Google, toque em “Continuar com o Google”.';
 
   @override
-  String get yaExisteUnaCuentaCon => 'Já existe uma conta com esse e-mail.';
+  String get yaExisteUnaCuentaCon =>
+      'Já existe uma conta com esse e-mail. Entre, ou toque em “Continuar com o Google” se você se cadastrou assim.';
 
   @override
   String get laContrasenaDebeTenerAl =>
@@ -169,6 +172,9 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get continuarConGoogle => 'Continuar com o Google';
+
+  @override
+  String get oConTuCorreo => 'ou com seu e-mail';
 
   @override
   String get continuarSinCuenta => 'Continuar sem conta';
@@ -410,16 +416,16 @@ class AppLocalizationsPt extends AppLocalizations {
   String get cambiarEstadoDelTema => 'Alterar o estado da música';
 
   @override
-  String get pendiente => 'Pendente';
+  String get pendiente => 'Próxima';
 
   @override
-  String get pausadoCorteTecnico => 'Pausado (parada técnica)';
+  String get pausadoCorteTecnico => 'Pendente';
 
   @override
-  String get tocado => 'Tocada';
+  String get tocado => 'Finalizada';
 
   @override
-  String get pausado => 'PAUSADO';
+  String get pausado => 'PENDENTE';
 
   @override
   String get proximo => 'PRÓXIMA';
@@ -902,6 +908,180 @@ class AppLocalizationsPt extends AppLocalizations {
   String get paletaCamarinTag => 'Rosa pastel, suave';
 
   @override
+  String get paletaManzanaNombre => 'Maçã';
+
+  @override
+  String get paletaManzanaTag => 'Verde maçã, fresco';
+
+  @override
+  String agregarNCanciones(int n) {
+    return 'Adicionar ($n)';
+  }
+
+  @override
+  String get yaEstaEnElSetlist => 'Já está no setlist';
+
+  @override
+  String yaEstaEnElSetlistEnTono(String tono) {
+    return 'Já está no setlist em $tono';
+  }
+
+  @override
+  String get editarCifrado => 'Editar cifra';
+
+  @override
+  String get editorCifradoAyuda =>
+      'Arraste um acorde para movê-lo e toque para corrigi-lo. Toque num espaço sobre a letra para adicionar um. Edita-se no tom original.';
+
+  @override
+  String get acordeHint => 'Acorde (ex. Am7)';
+
+  @override
+  String get editarLetra => 'Editar letra';
+
+  @override
+  String get agregarLineaDebajo => 'Adicionar linha abaixo';
+
+  @override
+  String get agregarNotaOSeccion => 'Adicionar nota ou seção';
+
+  @override
+  String get borrarLinea => 'Apagar linha';
+
+  @override
+  String get borrarAcorde => 'Apagar acorde';
+
+  @override
+  String get descartarCambiosPregunta => 'Descartar as alterações?';
+
+  @override
+  String get descartar => 'Descartar';
+
+  @override
+  String get seguirEditando => 'Continuar editando';
+
+  @override
+  String get cifradoGuardado => 'Cifra salva';
+
+  @override
+  String get textoDeLaLinea => 'Texto da linha';
+
+  @override
+  String get avisoCambioParaTodos => 'Todos na sala vão ver esta alteração.';
+
+  @override
+  String get volverAlOriginal => 'Voltar ao original';
+
+  @override
+  String get volverAlOriginalPregunta =>
+      'Voltar à cifra original do PDF? As alterações feitas no editor serão perdidas.';
+
+  @override
+  String get noSePudoLeerElPdf => 'Não foi possível ler o texto do PDF.';
+
+  @override
+  String get pestanaFrases => 'Frases';
+
+  @override
+  String get pestanaFuentes => 'Fontes';
+
+  @override
+  String get nombreDeLaFuenteHint => 'Ex. Violino';
+
+  @override
+  String get nuevaFuente => 'Nova fonte';
+
+  @override
+  String get editarFuente => 'Editar fonte';
+
+  @override
+  String maximoDeFuentes(int n) {
+    return 'Você pode ter até $n fontes.';
+  }
+
+  @override
+  String get restablecerFuentes => 'Restaurar';
+
+  @override
+  String get restablecerFuentesPregunta =>
+      'Voltar às fontes de sempre? As que você criou serão perdidas.';
+
+  @override
+  String get fuentesAyuda =>
+      'São os botões Mais e Menos de Pedidos. Mantenha pressionado para ordenar.';
+
+  @override
+  String get frasesAyuda =>
+      'São os botões de frases de Pedidos. Mantenha pressionado para ordenar.';
+
+  @override
+  String get verificaTuCorreo => 'Verifique seu e-mail';
+
+  @override
+  String verificaTuCorreoDetalle(String correo) {
+    return 'Para ver os cronogramas em que você foi adicionado, é preciso verificar $correo. Abra o e-mail que enviamos, toque no link e volte aqui.';
+  }
+
+  @override
+  String get yaLoVerifique => 'Já verifiquei';
+
+  @override
+  String get reenviarCorreo => 'Reenviar e-mail';
+
+  @override
+  String correoDeVerificacionEnviado(String correo) {
+    return 'Enviamos um e-mail para $correo. Veja também o spam.';
+  }
+
+  @override
+  String get correoTodaviaSinVerificar =>
+      'Ainda não consta como verificado. Abra o link do e-mail e tente de novo.';
+
+  @override
+  String get accesosArrastrarAyuda =>
+      'Mantenha um botão pressionado e arraste: para ordená-lo ou passá-lo do início para o menu ☰ e vice-versa.';
+
+  @override
+  String get accesosInicioVacio =>
+      'Não há botões no início. Arraste um para cá.';
+
+  @override
+  String get cronoSoloParticipantes => 'Só quem participa';
+
+  @override
+  String get cronoSoloParticipantesAyuda =>
+      'Os demais veem que há reunião nesse dia, mas não podem abri-la.';
+
+  @override
+  String get cronoMesSoloParticipantes => 'Mês só para quem consta';
+
+  @override
+  String get cronoFechaSoloParticipantes =>
+      'Só para quem participa desta data.';
+
+  @override
+  String get cronoMesSoloParticipantesAyuda =>
+      'Quem consta em alguma data do mês vê o mês inteiro; quem não consta vê o mês, mas não pode abri-lo.';
+
+  @override
+  String get cronoMesBloqueado =>
+      'Este mês é somente para quem consta no cronograma';
+
+  @override
+  String get atras => 'Voltar';
+
+  @override
+  String get invertirColores => 'Inverter cores';
+
+  @override
+  String get consolaTeRespondio => 'Console · respondeu a você';
+
+  @override
+  String cancionesAgregadas(int n) {
+    return '$n músicas adicionadas';
+  }
+
+  @override
   String get pestanaPedidos => 'Pedidos';
 
   @override
@@ -1210,7 +1390,7 @@ class AppLocalizationsPt extends AppLocalizations {
   }
 
   @override
-  String get aceptarYSubir => 'Aceitar e enviar';
+  String get aceptarYSubir => 'Aceitar';
 
   @override
   String get omitirEste => 'Ignorar este';
@@ -2057,4 +2237,220 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get cronoCorregir => 'Corrigir';
+
+  @override
+  String get inicioTarjetasTitulo => 'O que você quer fazer hoje?';
+
+  @override
+  String get tarjetaMusicoTitulo => 'Toco ou canto em uma sala';
+
+  @override
+  String get tarjetaMusicoSub => 'Entre com o código ou o QR';
+
+  @override
+  String get tarjetaSonidistaTitulo => 'Sou técnico de som';
+
+  @override
+  String get tarjetaSonidistaSub => 'Crie uma sala e compartilhe o código';
+
+  @override
+  String get tarjetaGrupoTitulo => 'Organizo meu grupo';
+
+  @override
+  String get tarjetaGrupoSub => 'Cronograma de datas e integrantes';
+
+  @override
+  String get tarjetasAhoraNo => 'Agora não';
+
+  @override
+  String get pistaSalaTitulo => 'Sua primeira sala';
+
+  @override
+  String get pistaSalaTexto =>
+      '1. Escolha Mais ou Menos.\n2. Toque no que quer mudar. Chega na hora ao técnico de som.';
+
+  @override
+  String get ayudaDeEstaPantalla => 'Ajuda desta tela';
+
+  @override
+  String get ayudaSalaTitulo => 'A sala';
+
+  @override
+  String get ayudaSalaIntro =>
+      'Aqui você avisa o técnico de som o que precisa, sem gritar.';
+
+  @override
+  String get ayudaSalaPaso1 =>
+      'Em Pedidos, escolha Mais ou Menos e toque no que quer mudar (voz, retorno, violão…).';
+
+  @override
+  String get ayudaSalaPaso2 =>
+      'Para algo urgente use o sinal ! ou escreva seu próprio pedido.';
+
+  @override
+  String get ayudaSalaPaso3 =>
+      'Em Setlist você vê a música atual e a próxima; em Sequências, as pistas da sala.';
+
+  @override
+  String get ayudaConsolaTitulo => 'A mesa';
+
+  @override
+  String get ayudaConsolaIntro =>
+      'Aqui você recebe os pedidos dos músicos ao vivo.';
+
+  @override
+  String get ayudaConsolaPaso1 =>
+      'Toque no círculo de um pedido quando atender: o músico vê na hora.';
+
+  @override
+  String get ayudaConsolaPaso2 =>
+      'Compartilhe o código ou o QR (toque no PIN no alto) para que entrem.';
+
+  @override
+  String get ayudaConsolaPaso3 =>
+      'Em Setlist você monta a lista de músicas e coloca notas de som.';
+
+  @override
+  String get ayudaRepertorioTitulo => 'Meu repertório';
+
+  @override
+  String get ayudaRepertorioIntro =>
+      'Suas músicas com letra e cifras, sempre à mão.';
+
+  @override
+  String get ayudaRepertorioPaso1 =>
+      'Envie um PDF com o botão no canto inferior direito.';
+
+  @override
+  String get ayudaRepertorioPaso2 =>
+      'Toque numa música para lê-la e mudar o tom.';
+
+  @override
+  String get ayudaRepertorioPaso3 =>
+      'Em uma sala, adicione-a ao setlist para todos verem.';
+
+  @override
+  String get ayudaSecuenciasTitulo => 'Minhas sequências';
+
+  @override
+  String get ayudaSecuenciasIntro => 'Pistas de áudio para tocar com base.';
+
+  @override
+  String get ayudaSecuenciasPaso1 => 'Envie uma pista com o botão de baixo.';
+
+  @override
+  String get ayudaSecuenciasPaso2 =>
+      'Toque numa pista para tocá-la e abra os ajustes para mudar tom, tempo e volume.';
+
+  @override
+  String get ayudaSecuenciasPaso3 => 'Com Repetir, a pista recomeça sozinha.';
+
+  @override
+  String get ayudaCronogramaListaTitulo => 'Cronograma';
+
+  @override
+  String get ayudaCronogramaListaIntro =>
+      'O calendário do seu grupo: quem toca ou serve em cada dia.';
+
+  @override
+  String get ayudaCronogramaListaPaso1 =>
+      'Crie um grupo com o botão de baixo e escolha um modelo.';
+
+  @override
+  String get ayudaCronogramaListaPaso2 =>
+      'Cadastre seus integrantes com o e-mail do Google.';
+
+  @override
+  String get ayudaCronogramaListaPaso3 =>
+      'Quem entrar no app com esse e-mail vê o grupo sozinho.';
+
+  @override
+  String get ayudaGrupoTitulo => 'Seu grupo';
+
+  @override
+  String get ayudaGrupoIntro => 'Monte o mês e cada integrante vê suas datas.';
+
+  @override
+  String get ayudaGrupoPaso1 =>
+      'Em Mês você vê as datas; \"Só o meu\" mostra apenas seus dias.';
+
+  @override
+  String get ayudaGrupoPaso2 =>
+      'Se você é líder ou editor: Adicionar data para incluir pessoas, canais e instrumentos.';
+
+  @override
+  String get ayudaGrupoPaso3 =>
+      'Copiar de outra data e Repetir toda semana economizam trabalho.';
+
+  @override
+  String get escribirALaSala => 'Escrever para a sala';
+
+  @override
+  String get mensajePara => 'Para';
+
+  @override
+  String get mensajeParaTodos => 'Todos';
+
+  @override
+  String get escribirMensaje => 'Escreva sua mensagem…';
+
+  @override
+  String get mensajeEnviado => 'Mensagem enviada';
+
+  @override
+  String get sinOtrosEnLaSala => 'Ainda não há mais ninguém na sala.';
+
+  @override
+  String mensajeDeConsola(String texto) {
+    return 'Mesa: $texto';
+  }
+
+  @override
+  String nombreYaEnLaSala(String nombre) {
+    return 'Já há alguém na sala com o nome «$nombre». Escolha outro.';
+  }
+
+  @override
+  String get tuRolEnEstaSala => 'Seu papel nesta sala';
+
+  @override
+  String get tuRolEscribilo => 'Escreva seu papel';
+
+  @override
+  String get instrumentoOpcional => 'Instrumento (opcional)';
+
+  @override
+  String get rolEntraConsola =>
+      'Você entra na mesa e recebe os pedidos da banda.';
+
+  @override
+  String get rolEntraPedidos => 'Você entra na tela de pedidos.';
+
+  @override
+  String get codigoPropioEnlace => 'Escolher meu próprio código';
+
+  @override
+  String get codigoPropioTitulo => 'Seu próprio código';
+
+  @override
+  String get codigoPropioAyuda =>
+      'Serve para uma sala fixa, por exemplo a da sua igreja. Use 8 letras ou números.';
+
+  @override
+  String get codigoPropioDisponible => 'Disponível';
+
+  @override
+  String get codigoPropioEnUso => 'Esse código já está em uso. Tente outro.';
+
+  @override
+  String get codigoPropioInvalido =>
+      'Use 8 letras ou números (sem 0, 1, I, L nem O).';
+
+  @override
+  String get codigoPropioUsar => 'Usar este código';
+
+  @override
+  String entrarSalaNecesitaCuenta(String sala) {
+    return 'Para entrar na sala $sala, entre ou crie sua conta.';
+  }
 }

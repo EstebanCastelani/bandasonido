@@ -21,14 +21,16 @@ class AppLocalizationsEn extends AppLocalizations {
   String get estaCuentaFueDeshabilitada => 'This account has been disabled.';
 
   @override
-  String get noExisteUnaCuentaCon => 'There is no account with that email.';
+  String get noExisteUnaCuentaCon =>
+      'There is no account with that email. If you signed up with Google, tap “Continue with Google”; if you don’t have an account yet, choose “Sign up”.';
 
   @override
-  String get emailOContrasenaIncorrectos => 'Incorrect email or password.';
+  String get emailOContrasenaIncorrectos =>
+      'Incorrect email or password. If you signed up with Google, tap “Continue with Google”.';
 
   @override
   String get yaExisteUnaCuentaCon =>
-      'An account with that email already exists.';
+      'An account with that email already exists. Sign in, or tap “Continue with Google” if you signed up that way.';
 
   @override
   String get laContrasenaDebeTenerAl =>
@@ -171,6 +173,9 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get continuarConGoogle => 'Continue with Google';
+
+  @override
+  String get oConTuCorreo => 'or with your email';
 
   @override
   String get continuarSinCuenta => 'Continue without an account';
@@ -410,16 +415,16 @@ class AppLocalizationsEn extends AppLocalizations {
   String get cambiarEstadoDelTema => 'Change song status';
 
   @override
-  String get pendiente => 'Pending';
+  String get pendiente => 'Next';
 
   @override
-  String get pausadoCorteTecnico => 'Paused (technical break)';
+  String get pausadoCorteTecnico => 'Pending';
 
   @override
-  String get tocado => 'Played';
+  String get tocado => 'Finished';
 
   @override
-  String get pausado => 'PAUSED';
+  String get pausado => 'PENDING';
 
   @override
   String get proximo => 'NEXT';
@@ -901,6 +906,181 @@ class AppLocalizationsEn extends AppLocalizations {
   String get paletaCamarinTag => 'Soft pastel pink';
 
   @override
+  String get paletaManzanaNombre => 'Apple';
+
+  @override
+  String get paletaManzanaTag => 'Fresh apple green';
+
+  @override
+  String agregarNCanciones(int n) {
+    return 'Add ($n)';
+  }
+
+  @override
+  String get yaEstaEnElSetlist => 'Already in the setlist';
+
+  @override
+  String yaEstaEnElSetlistEnTono(String tono) {
+    return 'Already in the setlist in $tono';
+  }
+
+  @override
+  String get editarCifrado => 'Edit chords';
+
+  @override
+  String get editorCifradoAyuda =>
+      'Drag a chord to move it and tap to fix it. Tap an empty spot above the lyrics to add one. You edit in the original key.';
+
+  @override
+  String get acordeHint => 'Chord (e.g. Am7)';
+
+  @override
+  String get editarLetra => 'Edit lyrics';
+
+  @override
+  String get agregarLineaDebajo => 'Add line below';
+
+  @override
+  String get agregarNotaOSeccion => 'Add note or section';
+
+  @override
+  String get borrarLinea => 'Delete line';
+
+  @override
+  String get borrarAcorde => 'Delete chord';
+
+  @override
+  String get descartarCambiosPregunta => 'Discard changes?';
+
+  @override
+  String get descartar => 'Discard';
+
+  @override
+  String get seguirEditando => 'Keep editing';
+
+  @override
+  String get cifradoGuardado => 'Chords saved';
+
+  @override
+  String get textoDeLaLinea => 'Line text';
+
+  @override
+  String get avisoCambioParaTodos =>
+      'Everyone in the room will see this change.';
+
+  @override
+  String get volverAlOriginal => 'Restore original';
+
+  @override
+  String get volverAlOriginalPregunta =>
+      'Restore the original chords from the PDF? Your edits in the editor will be lost.';
+
+  @override
+  String get noSePudoLeerElPdf => 'Couldn’t read the text from the PDF.';
+
+  @override
+  String get pestanaFrases => 'Phrases';
+
+  @override
+  String get pestanaFuentes => 'Sources';
+
+  @override
+  String get nombreDeLaFuenteHint => 'E.g. Violin';
+
+  @override
+  String get nuevaFuente => 'New source';
+
+  @override
+  String get editarFuente => 'Edit source';
+
+  @override
+  String maximoDeFuentes(int n) {
+    return 'You can have up to $n sources.';
+  }
+
+  @override
+  String get restablecerFuentes => 'Reset';
+
+  @override
+  String get restablecerFuentesPregunta =>
+      'Go back to the default sources? The ones you made will be lost.';
+
+  @override
+  String get fuentesAyuda =>
+      'These are the More and Less buttons in Requests. Press and hold to reorder.';
+
+  @override
+  String get frasesAyuda =>
+      'These are the phrase buttons in Requests. Press and hold to reorder.';
+
+  @override
+  String get verificaTuCorreo => 'Verify your email';
+
+  @override
+  String verificaTuCorreoDetalle(String correo) {
+    return 'To see the schedules you were added to, you need to verify $correo. Open the email we sent you, tap the link, and come back here.';
+  }
+
+  @override
+  String get yaLoVerifique => 'I verified it';
+
+  @override
+  String get reenviarCorreo => 'Resend email';
+
+  @override
+  String correoDeVerificacionEnviado(String correo) {
+    return 'We sent an email to $correo. Check your spam folder too.';
+  }
+
+  @override
+  String get correoTodaviaSinVerificar =>
+      'It isn’t verified yet. Open the link in the email and try again.';
+
+  @override
+  String get accesosArrastrarAyuda =>
+      'Press and hold a button and drag it: to reorder it, or to move it from the home screen to the ☰ menu and back.';
+
+  @override
+  String get accesosInicioVacio =>
+      'No buttons left on the home screen. Drag one here.';
+
+  @override
+  String get cronoSoloParticipantes => 'Only those taking part';
+
+  @override
+  String get cronoSoloParticipantesAyuda =>
+      'Everyone else sees there is a meeting that day, but can’t open it.';
+
+  @override
+  String get cronoMesSoloParticipantes => 'Month only for those listed';
+
+  @override
+  String get cronoFechaSoloParticipantes =>
+      'Only for people taking part on this date.';
+
+  @override
+  String get cronoMesSoloParticipantesAyuda =>
+      'Anyone listed on a date this month sees the whole month; anyone not listed sees the month but can’t open it.';
+
+  @override
+  String get cronoMesBloqueado =>
+      'This month is only for those listed in the schedule';
+
+  @override
+  String get atras => 'Back';
+
+  @override
+  String get invertirColores => 'Invert colors';
+
+  @override
+  String get consolaTeRespondio => 'Console · replied to you';
+
+  @override
+  String cancionesAgregadas(int n) {
+    return '$n songs added';
+  }
+
+  @override
   String get pestanaPedidos => 'Requests';
 
   @override
@@ -1206,7 +1386,7 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get aceptarYSubir => 'Accept and upload';
+  String get aceptarYSubir => 'Accept';
 
   @override
   String get omitirEste => 'Skip this one';
@@ -2050,4 +2230,224 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get cronoCorregir => 'Fix it';
+
+  @override
+  String get inicioTarjetasTitulo => 'What do you want to do today?';
+
+  @override
+  String get tarjetaMusicoTitulo => 'I play or sing in a room';
+
+  @override
+  String get tarjetaMusicoSub => 'Join with the code or the QR';
+
+  @override
+  String get tarjetaSonidistaTitulo => 'I\'m the sound engineer';
+
+  @override
+  String get tarjetaSonidistaSub => 'Create a room and share the code';
+
+  @override
+  String get tarjetaGrupoTitulo => 'I organize my group';
+
+  @override
+  String get tarjetaGrupoSub => 'Schedule of dates and members';
+
+  @override
+  String get tarjetasAhoraNo => 'Not now';
+
+  @override
+  String get pistaSalaTitulo => 'Your first room';
+
+  @override
+  String get pistaSalaTexto =>
+      '1. Choose More or Less.\n2. Tap what you want to change. It reaches the sound engineer instantly.';
+
+  @override
+  String get ayudaDeEstaPantalla => 'Help for this screen';
+
+  @override
+  String get ayudaSalaTitulo => 'The room';
+
+  @override
+  String get ayudaSalaIntro =>
+      'Here you tell the sound engineer what you need, without shouting.';
+
+  @override
+  String get ayudaSalaPaso1 =>
+      'In Requests, choose More or Less and tap what you want to change (vocals, monitor, guitar…).';
+
+  @override
+  String get ayudaSalaPaso2 =>
+      'For something urgent use the ! sign or write your own request.';
+
+  @override
+  String get ayudaSalaPaso3 =>
+      'In Setlist you see the current and next song; in Sequences, the room tracks.';
+
+  @override
+  String get ayudaConsolaTitulo => 'The console';
+
+  @override
+  String get ayudaConsolaIntro =>
+      'Here you receive the musicians\' requests live.';
+
+  @override
+  String get ayudaConsolaPaso1 =>
+      'Tap a request\'s circle when you have handled it: the musician sees it instantly.';
+
+  @override
+  String get ayudaConsolaPaso2 =>
+      'Share the code or the QR (tap the PIN at the top) so they can join.';
+
+  @override
+  String get ayudaConsolaPaso3 =>
+      'In Setlist you build the song list and add sound notes.';
+
+  @override
+  String get ayudaRepertorioTitulo => 'My repertoire';
+
+  @override
+  String get ayudaRepertorioIntro =>
+      'Your songs with lyrics and chords, always at hand.';
+
+  @override
+  String get ayudaRepertorioPaso1 =>
+      'Upload a PDF with the button at the bottom right.';
+
+  @override
+  String get ayudaRepertorioPaso2 =>
+      'Tap a song to read it and change its key.';
+
+  @override
+  String get ayudaRepertorioPaso3 =>
+      'In a room, add it to the setlist so everyone sees it.';
+
+  @override
+  String get ayudaSecuenciasTitulo => 'My sequences';
+
+  @override
+  String get ayudaSecuenciasIntro => 'Audio tracks to play along with.';
+
+  @override
+  String get ayudaSecuenciasPaso1 =>
+      'Upload a track with the button at the bottom.';
+
+  @override
+  String get ayudaSecuenciasPaso2 =>
+      'Tap a track to play it and open its settings to change key, tempo and volume.';
+
+  @override
+  String get ayudaSecuenciasPaso3 =>
+      'With Repeat, the track starts over by itself.';
+
+  @override
+  String get ayudaCronogramaListaTitulo => 'Schedule';
+
+  @override
+  String get ayudaCronogramaListaIntro =>
+      'Your group\'s calendar: who plays or serves each day.';
+
+  @override
+  String get ayudaCronogramaListaPaso1 =>
+      'Create a group with the button at the bottom and choose a template.';
+
+  @override
+  String get ayudaCronogramaListaPaso2 =>
+      'Add your members with their Google email.';
+
+  @override
+  String get ayudaCronogramaListaPaso3 =>
+      'Whoever signs in to the app with that email sees the group on their own.';
+
+  @override
+  String get ayudaGrupoTitulo => 'Your group';
+
+  @override
+  String get ayudaGrupoIntro =>
+      'Plan the month and each member sees their dates.';
+
+  @override
+  String get ayudaGrupoPaso1 =>
+      'In Month you see the dates; \"Just mine\" shows only your days.';
+
+  @override
+  String get ayudaGrupoPaso2 =>
+      'If you are the leader or an editor: Add date to add people, channels and instruments.';
+
+  @override
+  String get ayudaGrupoPaso3 =>
+      'Copy from another date and Repeat every week save you work.';
+
+  @override
+  String get escribirALaSala => 'Write to the room';
+
+  @override
+  String get mensajePara => 'To';
+
+  @override
+  String get mensajeParaTodos => 'Everyone';
+
+  @override
+  String get escribirMensaje => 'Write your message…';
+
+  @override
+  String get mensajeEnviado => 'Message sent';
+
+  @override
+  String get sinOtrosEnLaSala => 'There is nobody else in the room yet.';
+
+  @override
+  String mensajeDeConsola(String texto) {
+    return 'Console: $texto';
+  }
+
+  @override
+  String nombreYaEnLaSala(String nombre) {
+    return 'Someone in the room already has the name \"$nombre\". Choose another one.';
+  }
+
+  @override
+  String get tuRolEnEstaSala => 'Your role in this room';
+
+  @override
+  String get tuRolEscribilo => 'Write your role';
+
+  @override
+  String get instrumentoOpcional => 'Instrument (optional)';
+
+  @override
+  String get rolEntraConsola =>
+      'You enter the console and receive the band\'s requests.';
+
+  @override
+  String get rolEntraPedidos => 'You enter the requests screen.';
+
+  @override
+  String get codigoPropioEnlace => 'Choose my own code';
+
+  @override
+  String get codigoPropioTitulo => 'Your own code';
+
+  @override
+  String get codigoPropioAyuda =>
+      'Useful for a fixed room, for example your church\'s. Use 8 letters or numbers.';
+
+  @override
+  String get codigoPropioDisponible => 'Available';
+
+  @override
+  String get codigoPropioEnUso =>
+      'That code is already in use. Try another one.';
+
+  @override
+  String get codigoPropioInvalido =>
+      'Use 8 letters or numbers (no 0, 1, I, L or O).';
+
+  @override
+  String get codigoPropioUsar => 'Use this code';
+
+  @override
+  String entrarSalaNecesitaCuenta(String sala) {
+    return 'To join room $sala, sign in or create your account.';
+  }
 }

@@ -131,19 +131,19 @@ abstract class AppLocalizations {
   /// No description provided for @noExisteUnaCuentaCon.
   ///
   /// In es, this message translates to:
-  /// **'No existe una cuenta con ese email.'**
+  /// **'No existe una cuenta con ese email. Si te registraste con Google, tocá «Continuar con Google»; si todavía no tenés cuenta, elegí «Registrarme».'**
   String get noExisteUnaCuentaCon;
 
   /// No description provided for @emailOContrasenaIncorrectos.
   ///
   /// In es, this message translates to:
-  /// **'Email o contraseña incorrectos.'**
+  /// **'Email o contraseña incorrectos. Si te registraste con Google, tocá «Continuar con Google».'**
   String get emailOContrasenaIncorrectos;
 
   /// No description provided for @yaExisteUnaCuentaCon.
   ///
   /// In es, this message translates to:
-  /// **'Ya existe una cuenta con ese email.'**
+  /// **'Ya existe una cuenta con ese email. Iniciá sesión, o tocá «Continuar con Google» si te registraste así.'**
   String get yaExisteUnaCuentaCon;
 
   /// No description provided for @laContrasenaDebeTenerAl.
@@ -409,6 +409,12 @@ abstract class AppLocalizations {
   /// In es, this message translates to:
   /// **'Continuar con Google'**
   String get continuarConGoogle;
+
+  /// No description provided for @oConTuCorreo.
+  ///
+  /// In es, this message translates to:
+  /// **'o con tu correo'**
+  String get oConTuCorreo;
 
   /// No description provided for @continuarSinCuenta.
   ///
@@ -821,25 +827,25 @@ abstract class AppLocalizations {
   /// No description provided for @pendiente.
   ///
   /// In es, this message translates to:
-  /// **'Pendiente'**
+  /// **'Próximo'**
   String get pendiente;
 
   /// No description provided for @pausadoCorteTecnico.
   ///
   /// In es, this message translates to:
-  /// **'Pausado (corte técnico)'**
+  /// **'Pendiente'**
   String get pausadoCorteTecnico;
 
   /// No description provided for @tocado.
   ///
   /// In es, this message translates to:
-  /// **'Tocado'**
+  /// **'Finalizado'**
   String get tocado;
 
   /// No description provided for @pausado.
   ///
   /// In es, this message translates to:
-  /// **'PAUSADO'**
+  /// **'PENDIENTE'**
   String get pausado;
 
   /// No description provided for @proximo.
@@ -1634,6 +1640,306 @@ abstract class AppLocalizations {
   /// **'Rosa pastel, suave'**
   String get paletaCamarinTag;
 
+  /// No description provided for @paletaManzanaNombre.
+  ///
+  /// In es, this message translates to:
+  /// **'Manzana'**
+  String get paletaManzanaNombre;
+
+  /// No description provided for @paletaManzanaTag.
+  ///
+  /// In es, this message translates to:
+  /// **'Verde manzana, fresco'**
+  String get paletaManzanaTag;
+
+  /// No description provided for @agregarNCanciones.
+  ///
+  /// In es, this message translates to:
+  /// **'Agregar ({n})'**
+  String agregarNCanciones(int n);
+
+  /// No description provided for @yaEstaEnElSetlist.
+  ///
+  /// In es, this message translates to:
+  /// **'Ya está en el setlist'**
+  String get yaEstaEnElSetlist;
+
+  /// No description provided for @yaEstaEnElSetlistEnTono.
+  ///
+  /// In es, this message translates to:
+  /// **'Ya está en el setlist en {tono}'**
+  String yaEstaEnElSetlistEnTono(String tono);
+
+  /// No description provided for @editarCifrado.
+  ///
+  /// In es, this message translates to:
+  /// **'Editar cifrado'**
+  String get editarCifrado;
+
+  /// No description provided for @editorCifradoAyuda.
+  ///
+  /// In es, this message translates to:
+  /// **'Arrastrá un acorde para moverlo y tocá para corregirlo. Tocá un espacio sobre la letra para agregar uno. Se edita en el tono original.'**
+  String get editorCifradoAyuda;
+
+  /// No description provided for @acordeHint.
+  ///
+  /// In es, this message translates to:
+  /// **'Acorde (ej. Am7)'**
+  String get acordeHint;
+
+  /// No description provided for @editarLetra.
+  ///
+  /// In es, this message translates to:
+  /// **'Editar letra'**
+  String get editarLetra;
+
+  /// No description provided for @agregarLineaDebajo.
+  ///
+  /// In es, this message translates to:
+  /// **'Agregar línea debajo'**
+  String get agregarLineaDebajo;
+
+  /// No description provided for @agregarNotaOSeccion.
+  ///
+  /// In es, this message translates to:
+  /// **'Agregar nota o sección'**
+  String get agregarNotaOSeccion;
+
+  /// No description provided for @borrarLinea.
+  ///
+  /// In es, this message translates to:
+  /// **'Borrar línea'**
+  String get borrarLinea;
+
+  /// No description provided for @borrarAcorde.
+  ///
+  /// In es, this message translates to:
+  /// **'Borrar acorde'**
+  String get borrarAcorde;
+
+  /// No description provided for @descartarCambiosPregunta.
+  ///
+  /// In es, this message translates to:
+  /// **'¿Descartar los cambios?'**
+  String get descartarCambiosPregunta;
+
+  /// No description provided for @descartar.
+  ///
+  /// In es, this message translates to:
+  /// **'Descartar'**
+  String get descartar;
+
+  /// No description provided for @seguirEditando.
+  ///
+  /// In es, this message translates to:
+  /// **'Seguir editando'**
+  String get seguirEditando;
+
+  /// No description provided for @cifradoGuardado.
+  ///
+  /// In es, this message translates to:
+  /// **'Cifrado guardado'**
+  String get cifradoGuardado;
+
+  /// No description provided for @textoDeLaLinea.
+  ///
+  /// In es, this message translates to:
+  /// **'Texto de la línea'**
+  String get textoDeLaLinea;
+
+  /// No description provided for @avisoCambioParaTodos.
+  ///
+  /// In es, this message translates to:
+  /// **'Este cambio lo van a ver todos en la sala.'**
+  String get avisoCambioParaTodos;
+
+  /// No description provided for @volverAlOriginal.
+  ///
+  /// In es, this message translates to:
+  /// **'Volver al original'**
+  String get volverAlOriginal;
+
+  /// No description provided for @volverAlOriginalPregunta.
+  ///
+  /// In es, this message translates to:
+  /// **'¿Volver al cifrado original del PDF? Se pierden los cambios que hiciste en el editor.'**
+  String get volverAlOriginalPregunta;
+
+  /// No description provided for @noSePudoLeerElPdf.
+  ///
+  /// In es, this message translates to:
+  /// **'No se pudo leer el texto del PDF.'**
+  String get noSePudoLeerElPdf;
+
+  /// No description provided for @pestanaFrases.
+  ///
+  /// In es, this message translates to:
+  /// **'Frases'**
+  String get pestanaFrases;
+
+  /// No description provided for @pestanaFuentes.
+  ///
+  /// In es, this message translates to:
+  /// **'Fuentes'**
+  String get pestanaFuentes;
+
+  /// No description provided for @nombreDeLaFuenteHint.
+  ///
+  /// In es, this message translates to:
+  /// **'Ej. Violín'**
+  String get nombreDeLaFuenteHint;
+
+  /// No description provided for @nuevaFuente.
+  ///
+  /// In es, this message translates to:
+  /// **'Nueva fuente'**
+  String get nuevaFuente;
+
+  /// No description provided for @editarFuente.
+  ///
+  /// In es, this message translates to:
+  /// **'Editar fuente'**
+  String get editarFuente;
+
+  /// No description provided for @maximoDeFuentes.
+  ///
+  /// In es, this message translates to:
+  /// **'Podés tener hasta {n} fuentes.'**
+  String maximoDeFuentes(int n);
+
+  /// No description provided for @restablecerFuentes.
+  ///
+  /// In es, this message translates to:
+  /// **'Restablecer'**
+  String get restablecerFuentes;
+
+  /// No description provided for @restablecerFuentesPregunta.
+  ///
+  /// In es, this message translates to:
+  /// **'¿Volver a las fuentes de siempre? Se pierden las que armaste.'**
+  String get restablecerFuentesPregunta;
+
+  /// No description provided for @fuentesAyuda.
+  ///
+  /// In es, this message translates to:
+  /// **'Son los botones Más y Menos de Pedidos. Mantené apretado para ordenarlos.'**
+  String get fuentesAyuda;
+
+  /// No description provided for @frasesAyuda.
+  ///
+  /// In es, this message translates to:
+  /// **'Son los botones de frases de Pedidos. Mantené apretado para ordenarlos.'**
+  String get frasesAyuda;
+
+  /// No description provided for @verificaTuCorreo.
+  ///
+  /// In es, this message translates to:
+  /// **'Verificá tu correo'**
+  String get verificaTuCorreo;
+
+  /// No description provided for @verificaTuCorreoDetalle.
+  ///
+  /// In es, this message translates to:
+  /// **'Para ver los cronogramas donde te agregaron, tenés que verificar {correo}. Abrí el mail que te enviamos y tocá el enlace; después volvé acá.'**
+  String verificaTuCorreoDetalle(String correo);
+
+  /// No description provided for @yaLoVerifique.
+  ///
+  /// In es, this message translates to:
+  /// **'Ya lo verifiqué'**
+  String get yaLoVerifique;
+
+  /// No description provided for @reenviarCorreo.
+  ///
+  /// In es, this message translates to:
+  /// **'Reenviar correo'**
+  String get reenviarCorreo;
+
+  /// No description provided for @correoDeVerificacionEnviado.
+  ///
+  /// In es, this message translates to:
+  /// **'Te enviamos un correo a {correo}. Revisá también el spam.'**
+  String correoDeVerificacionEnviado(String correo);
+
+  /// No description provided for @correoTodaviaSinVerificar.
+  ///
+  /// In es, this message translates to:
+  /// **'Todavía no figura como verificado. Abrí el enlace del correo y probá de nuevo.'**
+  String get correoTodaviaSinVerificar;
+
+  /// No description provided for @accesosArrastrarAyuda.
+  ///
+  /// In es, this message translates to:
+  /// **'Mantené apretado un botón y arrastralo: para ordenarlo, o para pasarlo del inicio al menú ☰ y al revés.'**
+  String get accesosArrastrarAyuda;
+
+  /// No description provided for @accesosInicioVacio.
+  ///
+  /// In es, this message translates to:
+  /// **'No quedan botones en el inicio. Arrastrá uno acá.'**
+  String get accesosInicioVacio;
+
+  /// No description provided for @cronoSoloParticipantes.
+  ///
+  /// In es, this message translates to:
+  /// **'Solo los que participan'**
+  String get cronoSoloParticipantes;
+
+  /// No description provided for @cronoSoloParticipantesAyuda.
+  ///
+  /// In es, this message translates to:
+  /// **'Los demás ven que hay reunión ese día, pero no pueden abrirla.'**
+  String get cronoSoloParticipantesAyuda;
+
+  /// No description provided for @cronoMesSoloParticipantes.
+  ///
+  /// In es, this message translates to:
+  /// **'Mes solo para quienes figuran'**
+  String get cronoMesSoloParticipantes;
+
+  /// No description provided for @cronoFechaSoloParticipantes.
+  ///
+  /// In es, this message translates to:
+  /// **'Solo para quienes participan en esta fecha.'**
+  String get cronoFechaSoloParticipantes;
+
+  /// No description provided for @cronoMesSoloParticipantesAyuda.
+  ///
+  /// In es, this message translates to:
+  /// **'Quien figura en alguna fecha del mes ve todo el mes; quien no figura ve el mes pero no lo puede abrir.'**
+  String get cronoMesSoloParticipantesAyuda;
+
+  /// No description provided for @cronoMesBloqueado.
+  ///
+  /// In es, this message translates to:
+  /// **'Este mes es solamente para los que figuran en el cronograma'**
+  String get cronoMesBloqueado;
+
+  /// No description provided for @atras.
+  ///
+  /// In es, this message translates to:
+  /// **'Atrás'**
+  String get atras;
+
+  /// No description provided for @invertirColores.
+  ///
+  /// In es, this message translates to:
+  /// **'Invertir colores'**
+  String get invertirColores;
+
+  /// No description provided for @consolaTeRespondio.
+  ///
+  /// In es, this message translates to:
+  /// **'Consola · te respondió'**
+  String get consolaTeRespondio;
+
+  /// No description provided for @cancionesAgregadas.
+  ///
+  /// In es, this message translates to:
+  /// **'{n} canciones agregadas'**
+  String cancionesAgregadas(int n);
+
   /// No description provided for @pestanaPedidos.
   ///
   /// In es, this message translates to:
@@ -2171,7 +2477,7 @@ abstract class AppLocalizations {
   /// No description provided for @aceptarYSubir.
   ///
   /// In es, this message translates to:
-  /// **'Aceptar y subir'**
+  /// **'Aceptar'**
   String get aceptarYSubir;
 
   /// No description provided for @omitirEste.
@@ -3589,6 +3895,378 @@ abstract class AppLocalizations {
   /// In es, this message translates to:
   /// **'Corregir'**
   String get cronoCorregir;
+
+  /// No description provided for @inicioTarjetasTitulo.
+  ///
+  /// In es, this message translates to:
+  /// **'¿Qué querés hacer hoy?'**
+  String get inicioTarjetasTitulo;
+
+  /// No description provided for @tarjetaMusicoTitulo.
+  ///
+  /// In es, this message translates to:
+  /// **'Toco o canto en una sala'**
+  String get tarjetaMusicoTitulo;
+
+  /// No description provided for @tarjetaMusicoSub.
+  ///
+  /// In es, this message translates to:
+  /// **'Entrá con el código o el QR'**
+  String get tarjetaMusicoSub;
+
+  /// No description provided for @tarjetaSonidistaTitulo.
+  ///
+  /// In es, this message translates to:
+  /// **'Soy sonidista'**
+  String get tarjetaSonidistaTitulo;
+
+  /// No description provided for @tarjetaSonidistaSub.
+  ///
+  /// In es, this message translates to:
+  /// **'Creá una sala y compartí el código'**
+  String get tarjetaSonidistaSub;
+
+  /// No description provided for @tarjetaGrupoTitulo.
+  ///
+  /// In es, this message translates to:
+  /// **'Organizo mi grupo'**
+  String get tarjetaGrupoTitulo;
+
+  /// No description provided for @tarjetaGrupoSub.
+  ///
+  /// In es, this message translates to:
+  /// **'Cronograma de fechas e integrantes'**
+  String get tarjetaGrupoSub;
+
+  /// No description provided for @tarjetasAhoraNo.
+  ///
+  /// In es, this message translates to:
+  /// **'Ahora no'**
+  String get tarjetasAhoraNo;
+
+  /// No description provided for @pistaSalaTitulo.
+  ///
+  /// In es, this message translates to:
+  /// **'Tu primera sala'**
+  String get pistaSalaTitulo;
+
+  /// No description provided for @pistaSalaTexto.
+  ///
+  /// In es, this message translates to:
+  /// **'1. Elegí Más o Menos.\n2. Tocá qué querés cambiar. Le llega al sonidista al instante.'**
+  String get pistaSalaTexto;
+
+  /// No description provided for @ayudaDeEstaPantalla.
+  ///
+  /// In es, this message translates to:
+  /// **'Ayuda de esta pantalla'**
+  String get ayudaDeEstaPantalla;
+
+  /// No description provided for @ayudaSalaTitulo.
+  ///
+  /// In es, this message translates to:
+  /// **'La sala'**
+  String get ayudaSalaTitulo;
+
+  /// No description provided for @ayudaSalaIntro.
+  ///
+  /// In es, this message translates to:
+  /// **'Acá le avisás al sonidista lo que necesitás, sin gritar.'**
+  String get ayudaSalaIntro;
+
+  /// No description provided for @ayudaSalaPaso1.
+  ///
+  /// In es, this message translates to:
+  /// **'En Pedidos, elegí Más o Menos y tocá qué querés cambiar (voz, retorno, guitarra…).'**
+  String get ayudaSalaPaso1;
+
+  /// No description provided for @ayudaSalaPaso2.
+  ///
+  /// In es, this message translates to:
+  /// **'Para algo urgente usá el signo ! o escribí tu propio pedido.'**
+  String get ayudaSalaPaso2;
+
+  /// No description provided for @ayudaSalaPaso3.
+  ///
+  /// In es, this message translates to:
+  /// **'En Setlist ves el tema actual y el próximo; en Secuencias, las pistas de la sala.'**
+  String get ayudaSalaPaso3;
+
+  /// No description provided for @ayudaConsolaTitulo.
+  ///
+  /// In es, this message translates to:
+  /// **'La consola'**
+  String get ayudaConsolaTitulo;
+
+  /// No description provided for @ayudaConsolaIntro.
+  ///
+  /// In es, this message translates to:
+  /// **'Acá recibís los pedidos de los músicos en vivo.'**
+  String get ayudaConsolaIntro;
+
+  /// No description provided for @ayudaConsolaPaso1.
+  ///
+  /// In es, this message translates to:
+  /// **'Tocá el círculo de un pedido cuando lo atendiste: el músico lo ve al instante.'**
+  String get ayudaConsolaPaso1;
+
+  /// No description provided for @ayudaConsolaPaso2.
+  ///
+  /// In es, this message translates to:
+  /// **'Compartí el código o el QR (tocá el PIN de arriba) para que entren.'**
+  String get ayudaConsolaPaso2;
+
+  /// No description provided for @ayudaConsolaPaso3.
+  ///
+  /// In es, this message translates to:
+  /// **'En Setlist armás la lista de temas y ponés notas de sonido.'**
+  String get ayudaConsolaPaso3;
+
+  /// No description provided for @ayudaRepertorioTitulo.
+  ///
+  /// In es, this message translates to:
+  /// **'Mi repertorio'**
+  String get ayudaRepertorioTitulo;
+
+  /// No description provided for @ayudaRepertorioIntro.
+  ///
+  /// In es, this message translates to:
+  /// **'Tus canciones con letra y acordes, siempre a mano.'**
+  String get ayudaRepertorioIntro;
+
+  /// No description provided for @ayudaRepertorioPaso1.
+  ///
+  /// In es, this message translates to:
+  /// **'Subí un PDF con el botón de abajo a la derecha.'**
+  String get ayudaRepertorioPaso1;
+
+  /// No description provided for @ayudaRepertorioPaso2.
+  ///
+  /// In es, this message translates to:
+  /// **'Tocá una canción para leerla y cambiarle el tono.'**
+  String get ayudaRepertorioPaso2;
+
+  /// No description provided for @ayudaRepertorioPaso3.
+  ///
+  /// In es, this message translates to:
+  /// **'En una sala, sumala al setlist para que todos la vean.'**
+  String get ayudaRepertorioPaso3;
+
+  /// No description provided for @ayudaSecuenciasTitulo.
+  ///
+  /// In es, this message translates to:
+  /// **'Mis secuencias'**
+  String get ayudaSecuenciasTitulo;
+
+  /// No description provided for @ayudaSecuenciasIntro.
+  ///
+  /// In es, this message translates to:
+  /// **'Pistas de audio para tocar con base.'**
+  String get ayudaSecuenciasIntro;
+
+  /// No description provided for @ayudaSecuenciasPaso1.
+  ///
+  /// In es, this message translates to:
+  /// **'Subí una pista con el botón de abajo.'**
+  String get ayudaSecuenciasPaso1;
+
+  /// No description provided for @ayudaSecuenciasPaso2.
+  ///
+  /// In es, this message translates to:
+  /// **'Tocá una pista para reproducirla y abrí sus ajustes para cambiar tono, tempo y volumen.'**
+  String get ayudaSecuenciasPaso2;
+
+  /// No description provided for @ayudaSecuenciasPaso3.
+  ///
+  /// In es, this message translates to:
+  /// **'Con Repetir, la pista vuelve a empezar sola.'**
+  String get ayudaSecuenciasPaso3;
+
+  /// No description provided for @ayudaCronogramaListaTitulo.
+  ///
+  /// In es, this message translates to:
+  /// **'Cronograma'**
+  String get ayudaCronogramaListaTitulo;
+
+  /// No description provided for @ayudaCronogramaListaIntro.
+  ///
+  /// In es, this message translates to:
+  /// **'El calendario de tu grupo: quién toca o sirve cada día.'**
+  String get ayudaCronogramaListaIntro;
+
+  /// No description provided for @ayudaCronogramaListaPaso1.
+  ///
+  /// In es, this message translates to:
+  /// **'Creá un grupo con el botón de abajo y elegí una plantilla.'**
+  String get ayudaCronogramaListaPaso1;
+
+  /// No description provided for @ayudaCronogramaListaPaso2.
+  ///
+  /// In es, this message translates to:
+  /// **'Cargá a tus integrantes con su correo de Google.'**
+  String get ayudaCronogramaListaPaso2;
+
+  /// No description provided for @ayudaCronogramaListaPaso3.
+  ///
+  /// In es, this message translates to:
+  /// **'Quien entre a la app con ese correo ve el grupo solo.'**
+  String get ayudaCronogramaListaPaso3;
+
+  /// No description provided for @ayudaGrupoTitulo.
+  ///
+  /// In es, this message translates to:
+  /// **'Tu grupo'**
+  String get ayudaGrupoTitulo;
+
+  /// No description provided for @ayudaGrupoIntro.
+  ///
+  /// In es, this message translates to:
+  /// **'Armá el mes y cada integrante ve sus fechas.'**
+  String get ayudaGrupoIntro;
+
+  /// No description provided for @ayudaGrupoPaso1.
+  ///
+  /// In es, this message translates to:
+  /// **'En Mes ves las fechas; «Solo lo mío» muestra solo tus días.'**
+  String get ayudaGrupoPaso1;
+
+  /// No description provided for @ayudaGrupoPaso2.
+  ///
+  /// In es, this message translates to:
+  /// **'Si sos líder o editor: Agregar fecha para sumar personas, canales e instrumentos.'**
+  String get ayudaGrupoPaso2;
+
+  /// No description provided for @ayudaGrupoPaso3.
+  ///
+  /// In es, this message translates to:
+  /// **'Copiar de otra fecha y Repetir cada semana te ahorran trabajo.'**
+  String get ayudaGrupoPaso3;
+
+  /// No description provided for @escribirALaSala.
+  ///
+  /// In es, this message translates to:
+  /// **'Escribir a la sala'**
+  String get escribirALaSala;
+
+  /// No description provided for @mensajePara.
+  ///
+  /// In es, this message translates to:
+  /// **'Para'**
+  String get mensajePara;
+
+  /// No description provided for @mensajeParaTodos.
+  ///
+  /// In es, this message translates to:
+  /// **'Todos'**
+  String get mensajeParaTodos;
+
+  /// No description provided for @escribirMensaje.
+  ///
+  /// In es, this message translates to:
+  /// **'Escribí tu mensaje…'**
+  String get escribirMensaje;
+
+  /// No description provided for @mensajeEnviado.
+  ///
+  /// In es, this message translates to:
+  /// **'Mensaje enviado'**
+  String get mensajeEnviado;
+
+  /// No description provided for @sinOtrosEnLaSala.
+  ///
+  /// In es, this message translates to:
+  /// **'Todavía no hay nadie más en la sala.'**
+  String get sinOtrosEnLaSala;
+
+  /// No description provided for @mensajeDeConsola.
+  ///
+  /// In es, this message translates to:
+  /// **'Consola: {texto}'**
+  String mensajeDeConsola(String texto);
+
+  /// No description provided for @nombreYaEnLaSala.
+  ///
+  /// In es, this message translates to:
+  /// **'Ya hay alguien en la sala con el nombre «{nombre}». Elegí otro.'**
+  String nombreYaEnLaSala(String nombre);
+
+  /// No description provided for @tuRolEnEstaSala.
+  ///
+  /// In es, this message translates to:
+  /// **'Tu rol en esta sala'**
+  String get tuRolEnEstaSala;
+
+  /// No description provided for @tuRolEscribilo.
+  ///
+  /// In es, this message translates to:
+  /// **'Escribí tu rol'**
+  String get tuRolEscribilo;
+
+  /// No description provided for @instrumentoOpcional.
+  ///
+  /// In es, this message translates to:
+  /// **'Instrumento (opcional)'**
+  String get instrumentoOpcional;
+
+  /// No description provided for @rolEntraConsola.
+  ///
+  /// In es, this message translates to:
+  /// **'Entrás a la consola y recibís los pedidos de la banda.'**
+  String get rolEntraConsola;
+
+  /// No description provided for @rolEntraPedidos.
+  ///
+  /// In es, this message translates to:
+  /// **'Entrás a la pantalla de pedidos.'**
+  String get rolEntraPedidos;
+
+  /// No description provided for @codigoPropioEnlace.
+  ///
+  /// In es, this message translates to:
+  /// **'Elegir mi propio código'**
+  String get codigoPropioEnlace;
+
+  /// No description provided for @codigoPropioTitulo.
+  ///
+  /// In es, this message translates to:
+  /// **'Tu propio código'**
+  String get codigoPropioTitulo;
+
+  /// No description provided for @codigoPropioAyuda.
+  ///
+  /// In es, this message translates to:
+  /// **'Sirve para una sala fija, por ejemplo la de tu iglesia. Usá 8 letras o números.'**
+  String get codigoPropioAyuda;
+
+  /// No description provided for @codigoPropioDisponible.
+  ///
+  /// In es, this message translates to:
+  /// **'Disponible'**
+  String get codigoPropioDisponible;
+
+  /// No description provided for @codigoPropioEnUso.
+  ///
+  /// In es, this message translates to:
+  /// **'Ese código ya está en uso. Probá con otro.'**
+  String get codigoPropioEnUso;
+
+  /// No description provided for @codigoPropioInvalido.
+  ///
+  /// In es, this message translates to:
+  /// **'Usá 8 letras o números (sin 0, 1, I, L ni O).'**
+  String get codigoPropioInvalido;
+
+  /// No description provided for @codigoPropioUsar.
+  ///
+  /// In es, this message translates to:
+  /// **'Usar este código'**
+  String get codigoPropioUsar;
+
+  /// No description provided for @entrarSalaNecesitaCuenta.
+  ///
+  /// In es, this message translates to:
+  /// **'Para entrar a la sala {sala}, iniciá sesión o creá tu cuenta.'**
+  String entrarSalaNecesitaCuenta(String sala);
 }
 
 class _AppLocalizationsDelegate

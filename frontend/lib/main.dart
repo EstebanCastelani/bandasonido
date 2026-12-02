@@ -33,7 +33,7 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import 'l10n/app_localizations.dart';
 
 import 'package:flutter/material.dart';
-import 'package:flutter/rendering.dart' show ScrollDirection;
+import 'package:flutter/rendering.dart' show RenderPhysicalShape, ScrollDirection;
 
 import 'package:flutter/services.dart';
 
@@ -101,7 +101,7 @@ Future<void> _activarAppCheckSiCorresponde() async {
 
   try {
     await FirebaseAppCheck.instance.activate(
-      webProvider: ReCaptchaV3Provider(kAppCheckSiteKeyWeb!),
+      providerWeb: ReCaptchaV3Provider(kAppCheckSiteKeyWeb!),
     );
   } catch (e) {
     debugPrint("Error activando Firebase App Check: $e");
@@ -134,7 +134,17 @@ void main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
   try {
-    await Firebase.initializeApp(options: firebaseOptions);
+    // En Android, FirebaseInitProvider ya crea la app DEFAULT desde
+    // google-services.json antes de que corra main(). Inicializarla de nuevo
+    // da [core/duplicate-app]: en ese caso se reutiliza la existente. Antes se
+    // salteaban la persistencia offline, App Check y Crashlytics (todo estaba
+    // en el mismo try).
+    try {
+      await Firebase.initializeApp(options: firebaseOptions);
+    } on FirebaseException catch (e) {
+      if (e.code != 'duplicate-app') rethrow;
+      debugPrint('Firebase DEFAULT ya existía (FirebaseInitProvider); se reutiliza.');
+    }
 
     // Setlist, cifrados y pedidos quedan guardados en el dispositivo para
     // seguir viéndose sin red (en Android/iOS ya era así; en web hay que
@@ -287,7 +297,7 @@ Future<bool?> decidirEntradaSonidista(BuildContext context, String rol) async {
   final l = context.l10n;
   return showDialog<bool>(
     context: context,
-    builder: (ctx) => AlertDialog(
+    builder: (ctx) => AlertDialog(scrollable: true, 
       title: Text(l.entrarComoSonidistaPregunta),
       content: Text(l.entrarComoSonidistaDetalle),
       actions: [
@@ -389,7 +399,7 @@ Future<bool> confirmarSalidaSala(BuildContext context) async {
   final l = context.l10n;
   final salir = await showDialog<bool>(
     context: context,
-    builder: (ctx) => AlertDialog(
+    builder: (ctx) => AlertDialog(scrollable: true, 
       title: Text(l.salirDeLaSalaPregunta),
       content: Text(l.salirDeLaSalaDetalle),
       actions: [
@@ -558,10 +568,16 @@ Future<void> mostrarCompartirSala(BuildContext context, String codigo) {
 
 /// Entra al panel del sonidista de la sala [codigo] (lo mismo que "Acceso
 /// sonidista"), y lo deja guardado para volver a abrirlo al reabrir la app.
-Future<void> entrarComoSonidista(BuildContext context, String codigo) async {
+Future<void> entrarComoSonidista(BuildContext context, String codigo,
+    {String? nombre}) async {
   final prefs = await SharedPreferences.getInstance();
   await prefs.setString('tipo_login', 'sonidista');
   await prefs.setString('sala_id', codigo);
+  // El nombre del sonidista también cuenta como "ocupado" en la sala: la
+  // consola lo reserva al abrirse (ver _SonidistaPageState).
+  if (nombre != null && nombre.trim().isNotEmpty) {
+    await prefs.setString('nombre', nombre.trim());
+  }
   await _registrarSalaSiCorresponde(codigoSala: codigo, rolUsado: 'Sonidista');
   if (!context.mounted) return;
   Navigator.pushAndRemoveUntil(
@@ -737,6 +753,18 @@ class AppPalette {
     surfaceLight: Color(0xFFFFFFFF),
   );
 
+  static const manzana = AppPalette(
+    key: 'manzana',
+    nombre: 'Manzana',
+    tag: 'Verde manzana, fresco',
+    accentDark: Color(0xFF8DDC3F),
+    accentLight: Color(0xFF5E9E1F),
+    bgDark: Color(0xFF0F160B),
+    bgLight: Color(0xFFF7FBF0),
+    surfaceDark: Color(0xFF18220F),
+    surfaceLight: Color(0xFFFFFFFF),
+  );
+
   /// Estilo de la pantalla de presentación llevado a toda la app: fondo casi
   /// negro, celeste y violeta neón. Es siempre oscuro (ver
   /// _temaEscenario): el modo claro usa los mismos colores.
@@ -761,6 +789,7 @@ class AppPalette {
         'wash' => l.paletaWashNombre,
         'worklight' => l.paletaLuzDeTrabajoNombre,
         'camarin' => l.paletaCamarinNombre,
+        'manzana' => l.paletaManzanaNombre,
         _ => nombre,
       };
 
@@ -771,6 +800,7 @@ class AppPalette {
         'wash' => l.paletaWashTag,
         'worklight' => l.paletaLuzDeTrabajoTag,
         'camarin' => l.paletaCamarinTag,
+        'manzana' => l.paletaManzanaTag,
         _ => tag,
       };
 
@@ -780,7 +810,8 @@ class AppPalette {
     placa,
     wash,
     worklight,
-    camarin
+    camarin,
+    manzana
   ];
 
   /// La que se usa si el usuario nunca eligió una.
@@ -1347,7 +1378,9 @@ class ChordTransposer {
       }
       salida.write(nuevo);
     }
-    return salida.toString();
+    // Lo que había al final de la línea (un "\r" de un archivo de Windows, por
+    // ejemplo) se conserva tal cual.
+    return salida.toString() + linea.substring(linea.trimRight().length);
   }
 
   /// True si la línea es solo de acordes (ej. "C#m   A   E/G#").
@@ -1359,14 +1392,51 @@ class ChordTransposer {
     if (palabras.isEmpty) return false;
     // "Si", "Mi", "La" o "Sol" solos son palabras comunes: la notación latina
     // solo cuenta como acorde en una línea con al menos dos elementos.
-    final acordes = palabras
-        .map(_sinParentesis)
+    // Las marcas que acompañan a los acordes ("|", "%", "x2", "Coro:", "1:")
+    // no cuentan ni a favor ni en contra: así "Coro: Am F C G" o "| G | D |"
+    // siguen siendo líneas de acordes y se transponen.
+    var reales = palabras.where((w) => !_esMarca(w)).toList();
+    if (reales.isEmpty) return false;
+    // Una etiqueta de sección al principio ("Intro E", "Instrumental D") tampoco
+    // cuenta: lo que le sigue son los acordes de esa parte.
+    var conEtiqueta = false;
+    if (reales.length > 1 && _etiquetasDeSeccion.contains(_claveEtiqueta(reales.first))) {
+      reales = reales.sublist(1);
+      conEtiqueta = true;
+    }
+    final acordes = reales
+        .map((w) => _sinSimbolos(_sinParentesis(w)))
         .where((w) =>
             _tokenAcorde.hasMatch(w) ||
             (palabras.length >= 2 && _tokenLatino.hasMatch(w)))
         .length;
-    return acordes / palabras.length >= 0.6;
+    // Con etiqueta de sección ("Intro violín ///Am///") se acepta hasta un par de
+    // palabras sueltas entre la etiqueta y los acordes: son una aclaración.
+    if (conEtiqueta && acordes > 0 && reales.length - acordes <= 2) return true;
+    return acordes > 0 && acordes / reales.length >= 0.6;
   }
+
+  /// Nombres de partes de una canción que suelen escribirse delante de sus
+  /// acordes en la misma línea.
+  static const Set<String> _etiquetasDeSeccion = {
+    'intro', 'instrumental', 'puente', 'coro', 'verso', 'estrofa',
+    'estribillo', 'precoro', 'interludio', 'solo', 'final', 'outro', 'tag',
+    'bridge', 'chorus', 'verse', 'ending', 'interlude', 'refrain', 'prechorus',
+  };
+
+  /// La etiqueta en minúscula, sin tildes ni guiones ("Pre-Coro" -> "precoro").
+  static String _claveEtiqueta(String w) => w
+      .toLowerCase()
+      .replaceAll(RegExp(r'[^a-záéíóúñ]'), '')
+      .replaceAll('á', 'a')
+      .replaceAll('é', 'e')
+      .replaceAll('í', 'i')
+      .replaceAll('ó', 'o')
+      .replaceAll('ú', 'u');
+
+  static final RegExp _marca = RegExp(
+      r'^(?:[|/\\\-–—.:;%*•·_~=<>]+|\(?[xX]\d+\)?|\d+[:.)]?|[^\s]*:)$');
+  static bool _esMarca(String w) => _marca.hasMatch(w);
 
   /// true si el texto tiene al menos un acorde que se pueda transponer
   /// (entre corchetes o en una línea de acordes).
@@ -1388,7 +1458,8 @@ class ChordTransposer {
   /// Un acorde puede venir envuelto: "(Bb)" (opcional) o dentro de un grupo
   /// que se repite, "(Am" ... "E)x2". Separa lo de adelante, el acorde y lo de
   /// atrás.
-  static final RegExp _envuelto = RegExp(r'^(\(*)(.*?)(\)*(?:[xX]\d+)?)$');
+  static final RegExp _envuelto =
+      RegExp(r'^([(/|\\]*)(.*?)([)/|\\]*(?:[xX]\d+)?)$');
 
   /// El acorde sin los paréntesis ni el "x2" que lo rodean ("E)x2" -> "E").
   static String _sinParentesis(String w) {
@@ -1398,7 +1469,18 @@ class ChordTransposer {
     return m.group(2)!;
   }
 
+  /// ♯ y ♭ valen como # y b al transponer (el revisor de acordes los sigue
+  /// proponiendo como "error de escritura", pero la transposición no los deja
+  /// sin cambiar).
+  static String _sinSimbolos(String c) =>
+      c.replaceAll('♯', '#').replaceAll('♭', 'b');
+
+  /// ¿Esta palabra es un acorde que se puede transponer? (no lo es "Intro",
+  /// "violín" ni "x2").
+  static bool esAcorde(String token) => _transponerToken(token, 0) != null;
+
   static String? _transponerToken(String token, int semitonos) {
+    token = _sinSimbolos(token);
     final envuelto = (_tokenAcorde.hasMatch(token) ||
             _tokenLatino.hasMatch(token))
         ? null // "G7(b9)": los paréntesis son parte del acorde, no un envoltorio
@@ -1440,25 +1522,39 @@ class ChordTransposer {
   }
 
   static String _transponerNotaLatina(String nota, int semitonos) {
-    final tabla = nota.endsWith('b') ? _latinosBemoles : _latinosSostenidos;
-    final indice = tabla.indexOf(nota);
+    final normal = nota.replaceAll('♯', '#').replaceAll('♭', 'b');
+    final tabla = normal.endsWith('b') ? _latinosBemoles : _latinosSostenidos;
+    final indice = tabla.indexOf(normal);
     if (indice == -1) return nota;
     var nuevo = (indice + semitonos) % 12;
     if (nuevo < 0) nuevo += 12;
-    return tabla[nuevo];
+    final nueva = tabla[nuevo];
+    return nueva; // siempre con # y b: el texto ya se normaliza así al importarlo
   }
 
+  /// Notas poco usadas que equivalen a otra ("E#" es Fa, "Cb" es Si).
+  static const Map<String, int> _equivalentes = {
+    'E#': 5,
+    'B#': 0,
+    'Fb': 4,
+    'Cb': 11,
+  };
+
   static String _transponerNota(String nota, int semitonos) {
-    final usaBemoles = nota.contains('b');
+    // Con ♯ o ♭ se transpone igual (y el resultado queda con # y b).
+    final normal = nota.replaceAll('♯', '#').replaceAll('♭', 'b');
+    final usaBemoles = normal.contains('b');
     final tablaOrigen = usaBemoles ? _bemoles : _sostenidos;
-    final indice = tablaOrigen.indexOf(nota);
+    var indice = tablaOrigen.indexOf(normal);
+    if (indice == -1) indice = _equivalentes[normal] ?? -1;
     if (indice == -1) return nota;
 
     var nuevoIndice = (indice + semitonos) % 12;
     if (nuevoIndice < 0) nuevoIndice += 12;
 
     final tablaDestino = usaBemoles ? _bemoles : _sostenidos;
-    return tablaDestino[nuevoIndice];
+    final nueva = tablaDestino[nuevoIndice];
+    return nueva; // siempre con # y b: el texto ya se normaliza así al importarlo
   }
 }
 
@@ -2190,12 +2286,30 @@ class AuthService {
     } catch (_) {}
   }
 
-  static Future<void> asegurarSesion() async {
-    // Si se entrara como anónimo antes de que Firebase restaure la sesión se
-    // pisaría la cuenta real.
+  /// Sala a la que la persona quería entrar (por un enlace o un QR) cuando
+  /// todavía no tenía cuenta: se la lleva ahí apenas inicia sesión o se registra.
+  static String? salaPendiente;
+
+  /// Ya no se entra como invitado: hace falta una cuenta. Quien venía de una
+  /// versión anterior como invitado (sesión anónima) se desconecta y tiene que
+  /// registrarse. Devuelve true si había una sesión anónima que se cerró.
+  static Future<bool> descartarInvitado() async {
     await esperarSesionRestaurada();
-    if (_auth.currentUser == null) {
-      await _auth.signInAnonymously();
+    final u = _auth.currentUser;
+    if (u != null && u.isAnonymous) {
+      await _auth.signOut();
+      return true;
+    }
+    return false;
+  }
+
+  /// Confirma que hay una cuenta real antes de leer o escribir datos de una
+  /// sala. No crea sesiones anónimas: sin cuenta, falla.
+  static Future<void> asegurarSesion() async {
+    // Primero se espera que Firebase restaure la sesión guardada.
+    await esperarSesionRestaurada();
+    if (!esUsuarioRegistrado) {
+      throw StateError('Hace falta iniciar sesión para entrar a una sala.');
     }
   }
 
@@ -2222,6 +2336,46 @@ class AuthService {
       String email, String password) {
     return _auth.createUserWithEmailAndPassword(
         email: email.trim(), password: password);
+  }
+
+  /// True si la cuenta entró con correo y contraseña y todavía no verificó el
+  /// correo. Las reglas del cronograma solo dejan ver los grupos a quien tiene
+  /// el correo verificado (con Google ya viene verificado).
+  static bool get correoSinVerificar {
+    final u = _auth.currentUser;
+    return u != null &&
+        !u.isAnonymous &&
+        (u.email ?? '').isNotEmpty &&
+        !u.emailVerified;
+  }
+
+  /// Manda el correo para verificar la cuenta (no falla si no se puede).
+  static Future<bool> enviarVerificacionDeCorreo() async {
+    try {
+      await _auth.currentUser?.sendEmailVerification();
+      return true;
+    } catch (e) {
+      debugPrint('No se pudo enviar el correo de verificación: $e');
+      return false;
+    }
+  }
+
+  /// Vuelve a leer la cuenta y, si ya verificó el correo, renueva la sesión
+  /// para que el servidor lo sepa. Devuelve si el correo ya está verificado.
+  static Future<bool> refrescarVerificacion() async {
+    final u = _auth.currentUser;
+    if (u == null || u.isAnonymous) return false;
+    try {
+      await u.reload();
+      final actual = _auth.currentUser;
+      if (actual != null && actual.emailVerified) {
+        await actual.getIdToken(true);
+        return true;
+      }
+    } catch (e) {
+      debugPrint('No se pudo actualizar la verificación del correo: $e');
+    }
+    return _auth.currentUser?.emailVerified ?? false;
   }
 
   static Future<UserCredential> signInWithEmail(String email, String password) {
@@ -2304,6 +2458,68 @@ class UsuarioService {
     try {
       await _ref(uid).update({'accesosMenu': ids});
     } catch (_) {}
+  }
+
+  /// El orden de los botones del inicio, tal como está en la cuenta.
+  static Stream<Object?> streamAccesosInicio(String uid) =>
+      _ref(uid).snapshots().map((snap) => snap.data()?['accesosInicio']);
+
+  /// Guarda juntas las dos listas: los accesos del menú ☰ y el orden del inicio.
+  static Future<void> guardarAccesos(
+      String uid, List<String> menu, List<String> inicio) async {
+    try {
+      await _ref(uid).update({'accesosMenu': menu, 'accesosInicio': inicio});
+    } catch (_) {}
+  }
+
+  /// ¿Esta cuenta ya vio la guía de bienvenida (en cualquier celular)? Así no
+  /// reaparece al reinstalar la app ni al entrar desde otro dispositivo.
+  static Future<bool> guiaVistaEnCuenta(String uid) async {
+    try {
+      final snap = await _ref(uid).get();
+      return snap.data()?['guiaVista'] == true;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  /// Avisos de "primera vez" (como la pista de la sala): true si es la primera
+  /// vez en este celular Y en esta cuenta; en ese caso queda marcado. [clave] es
+  /// el nombre de la preferencia local y el campo de la cuenta.
+  static Future<bool> esPrimeraVez(String clave) async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      if (prefs.getBool(clave) ?? false) return false;
+      final uid = AuthService.esUsuarioRegistrado
+          ? AuthService.currentUser?.uid
+          : null;
+      if (uid != null) {
+        try {
+          final snap = await _ref(uid).get();
+          if (snap.data()?[clave] == true) {
+            await prefs.setBool(clave, true);
+            return false;
+          }
+        } catch (_) {}
+      }
+      await prefs.setBool(clave, true);
+      if (uid != null) {
+        try {
+          await _ref(uid).set({clave: true}, SetOptions(merge: true));
+        } catch (_) {}
+      }
+      return true;
+    } catch (_) {
+      return false; // sin almacenamiento no se insiste
+    }
+  }
+
+  static Future<void> marcarGuiaVistaEnCuenta(String uid) async {
+    try {
+      await _ref(uid).set({'guiaVista': true}, SetOptions(merge: true));
+    } catch (e) {
+      debugPrint('No se pudo marcar la guía vista en la cuenta: $e');
+    }
   }
 
   /// Stream reactivo de si el usuario tiene la versión Pro (habilita subir
@@ -2465,7 +2681,7 @@ class _ProGratisScreenState extends State<ProGratisScreen> {
     final messenger = ScaffoldMessenger.of(context);
     final ok = await showDialog<bool>(
       context: context,
-      builder: (ctx) => AlertDialog(
+      builder: (ctx) => AlertDialog(scrollable: true, 
         title: Text(l.proGratisQuitarTitulo),
         content: Text(mail),
         actions: [
@@ -2490,7 +2706,7 @@ class _ProGratisScreenState extends State<ProGratisScreen> {
   Widget build(BuildContext context) {
     final l = context.l10n;
     return Scaffold(
-      appBar: AppBar(title: Text(l.proGratisTitulo)),
+      appBar: AppBarAtras(title: Text(l.proGratisTitulo)),
       body: SafeArea(
         child: ListView(
           padding: rellenoFormulario(context),
@@ -2565,7 +2781,7 @@ class _ProGratisScreenState extends State<ProGratisScreen> {
 /// viviendo en salas/{codigoSala}) para que un músico que toca en varias
 /// bandas pueda volver a entrar sin memorizar el código. Función Pro: solo
 /// se escribe cuando kFuncionesProGratisPorAhora o esPro==true (ver llamadas
-/// en CrearSalaScreen, UnirmeSalaScreen y SonidistaPinScreen).
+/// en CrearSalaScreen y UnirmeSalaScreen).
 class MisSalasService {
   static CollectionReference<Map<String, dynamic>> _ref(String uid) =>
       FirebaseFirestore.instance
@@ -2763,7 +2979,7 @@ class _EliminarCuentaScreenState extends State<EliminarCuentaScreen> {
     final l = context.l10n;
     final seguro = await showDialog<bool>(
       context: context,
-      builder: (ctx) => AlertDialog(
+      builder: (ctx) => AlertDialog(scrollable: true, 
         title: Text(l.eliminarCuentaPregunta),
         content: Text(l.eliminarCuentaExplicacion),
         actions: [
@@ -2810,7 +3026,7 @@ class _EliminarCuentaScreenState extends State<EliminarCuentaScreen> {
   Widget build(BuildContext context) {
     final l = context.l10n;
     return Scaffold(
-      appBar: AppBar(title: Text(l.eliminarCuenta)),
+      appBar: AppBarAtras(title: Text(l.eliminarCuenta)),
       body: ListView(
         padding: rellenoFormulario(context),
         children: [
@@ -2855,7 +3071,7 @@ class _EliminarCuentaScreenState extends State<EliminarCuentaScreen> {
 /// el usuario tiene cuenta real y la función Pro está habilitada (o gratis
 /// por ahora vía kFuncionesProGratisPorAhora). No hace nada para invitados
 /// anónimos ni cuentas sin Pro. Se llama desde CrearSalaScreen,
-/// UnirmeSalaScreen y SonidistaPinScreen al entrar a una sala.
+/// UnirmeSalaScreen al entrar a una sala.
 Future<void> _registrarSalaSiCorresponde({
   required String codigoSala,
   required String rolUsado,
@@ -2904,6 +3120,16 @@ class FrasesService {
     await _ref(uid).doc(id).delete();
   }
 
+  /// Reescribe el orden de las frases según su posición en [idsEnOrden].
+  static Future<void> reordenarFrases(
+      String uid, List<String> idsEnOrden) async {
+    final batch = FirebaseFirestore.instance.batch();
+    for (var i = 0; i < idsEnOrden.length; i++) {
+      batch.update(_ref(uid).doc(idsEnOrden[i]), {'orden': i});
+    }
+    await batch.commit();
+  }
+
   /// Copia el set base (AppConstants.pedidosRapidos) a la colección personal
   /// del usuario, en el idioma que tenga la app en ese momento. Se llama una
   /// sola vez, al registrarse.
@@ -2920,6 +3146,53 @@ class FrasesService {
     }
     await batch.commit();
   }
+}
+
+/// Máximo de fuentes de los botones Más / Menos, y largo de cada nombre.
+const int kMaximoFuentes = 30;
+const int kMaxCaracteresFuente = 20;
+
+/// Las fuentes de los botones "Más / Menos" de Pedidos que eligió cada
+/// persona. Se guardan como una lista en su perfil (usuarios/{uid}, campo
+/// fuentesPedido): sin ese campo se usan las de siempre (AppConstants).
+class FuentesService {
+  static DocumentReference<Map<String, dynamic>> _doc(String uid) =>
+      FirebaseFirestore.instance.collection('usuarios').doc(uid);
+
+  /// Las fuentes propias, o null si nunca las personalizó.
+  static Stream<List<String>?> streamFuentes(String uid) =>
+      _doc(uid).snapshots().map((d) => fuentesDeDatos(d.data()));
+
+  static List<String>? fuentesDeDatos(Map<String, dynamic>? datos) {
+    final crudas = datos?['fuentesPedido'];
+    if (crudas is! List) return null;
+    final lista = limpiarFuentes(crudas.map((e) => '$e'));
+    return lista;
+  }
+
+  /// Sin vacías ni repetidas (sin importar mayúsculas), recortadas y dentro
+  /// de los límites.
+  static List<String> limpiarFuentes(Iterable<String> fuentes) {
+    final vistas = <String>{};
+    final salida = <String>[];
+    for (final f in fuentes) {
+      var t = f.trim().replaceAll(RegExp(r'\s+'), ' ');
+      if (t.length > kMaxCaracteresFuente) {
+        t = t.substring(0, kMaxCaracteresFuente).trim();
+      }
+      if (t.isEmpty || !vistas.add(t.toLowerCase())) continue;
+      salida.add(t);
+      if (salida.length >= kMaximoFuentes) break;
+    }
+    return salida;
+  }
+
+  static Future<void> guardar(String uid, List<String> fuentes) =>
+      _doc(uid).update({'fuentesPedido': limpiarFuentes(fuentes)});
+
+  /// Vuelve a las fuentes de siempre.
+  static Future<void> restablecer(String uid) =>
+      _doc(uid).update({'fuentesPedido': FieldValue.delete()});
 }
 
 // --- SERVICIO DE COMPAÑEROS DE SALA (PRESENCIA PARA BUSCAR BIBLIOTECAS) ---
@@ -3718,6 +3991,46 @@ String estadoDeTema(Map<String, dynamic> datos) =>
   return (actual: actual, siguiente: sig < 0 ? null : sig);
 }
 
+/// Compara una canción [c] con los temas del setlist:
+/// - apagada: es el mismo PDF, o el mismo título en el mismo tono (o sin tono
+///   de un lado, que no se puede distinguir), así que no se vuelve a agregar;
+/// - otroTono: el mismo título pero en otro tono (el de ese tema); se puede
+///   agregar, avisando que ya está en ese tono.
+({bool apagada, String? otroTono}) repetidaEnSetlist(
+    Map<String, dynamic> c, Iterable<Map<String, dynamic>> setlist) {
+  String clave(Object? t) => normalizarBusqueda('$t').replaceAll(' ', '');
+  final url = c['pdfUrl'] as String? ?? '';
+  final titulo = clave(c['titulo'] ?? '');
+  final tono = clave(c['tonalidad'] ?? '');
+  String? otro;
+  for (final s in setlist) {
+    final sUrl = s['pdfUrl'] as String? ?? '';
+    if (url.isNotEmpty && sUrl == url) return (apagada: true, otroTono: null);
+    if (titulo.isEmpty || clave(s['titulo'] ?? '') != titulo) continue;
+    final sTono = clave(s['tonalidad'] ?? '');
+    if (sTono.isEmpty || tono.isEmpty || sTono == tono) {
+      return (apagada: true, otroTono: null);
+    }
+    otro ??= (s['tonalidad'] as String).trim();
+  }
+  return (apagada: false, otroTono: otro);
+}
+
+/// Igual que [temaActualYSiguiente], pero el tema actual es el que lleva el
+/// cartel "próximo" en la lista (el marcado a mano o, si no hay, el primero sin
+/// tocar), así la tarjeta de la consola y la lista siempre coinciden. El
+/// siguiente es el primer tema sin tocar que viene después.
+({int? actual, int? siguiente}) temaActualSegunProximo(
+    List<Map<String, dynamic>> temas) {
+  var actual = SetlistService.indiceProximo(temas);
+  if (actual < 0) {
+    actual = temas.indexWhere((t) => estadoDeTema(t) != 'tocado');
+  }
+  if (actual < 0) return (actual: null, siguiente: null);
+  final sig = temas.indexWhere((t) => estadoDeTema(t) != 'tocado', actual + 1);
+  return (actual: actual, siguiente: sig < 0 ? null : sig);
+}
+
 class SetlistService {
   static CollectionReference<Map<String, dynamic>> _ref(String codigoSala) =>
       FirebaseFirestore.instance
@@ -3738,8 +4051,15 @@ class SetlistService {
     required int orden,
     String cifradoTexto = '',
     int? cifradoVersion,
+    bool esProximo = false,
+    String tonalidad = '',
   }) async {
     await _ref(codigoSala).add({
+      // Para poder avisar si la misma canción se vuelve a agregar en otro tono.
+      if (tonalidad.trim().isNotEmpty) 'tonalidad': tonalidad.trim(),
+      // 'pausado' es el estado que la app muestra como "Pendiente".
+      'estado': esProximo ? 'pendiente' : 'pausado',
+      if (esProximo) 'proximo': true,
       'titulo': titulo,
       'pdfUrl': pdfUrl,
       'subidoPor': subidoPor,
@@ -3777,7 +4097,65 @@ class SetlistService {
       'completadoAt': estado == 'tocado'
           ? FieldValue.serverTimestamp()
           : FieldValue.delete(),
+      // Un tema que se toca o se deja pendiente ya no es "el próximo".
+      if (estado != 'pendiente') 'proximo': FieldValue.delete(),
     });
+  }
+
+  /// Marca [itemId] como el próximo tema (el que sea, aunque no sea el
+  /// siguiente en la lista) y se lo saca a quien lo tenía. [idsConMarca] son
+  /// los temas que hoy tienen la marca.
+  static Future<void> marcarProximo(
+      String codigoSala, String itemId, Iterable<String> idsConMarca) async {
+    final batch = FirebaseFirestore.instance.batch();
+    for (final id in idsConMarca) {
+      if (id != itemId) {
+        batch.update(_ref(codigoSala).doc(id), {'proximo': FieldValue.delete()});
+      }
+    }
+    batch.update(_ref(codigoSala).doc(itemId), {
+      'proximo': true,
+      'estado': 'pendiente',
+      'completado': false,
+      'completadoAt': FieldValue.delete(),
+    });
+    await batch.commit();
+  }
+
+  /// Cambia el estado de un tema. Si era el próximo y deja de serlo (se toca o
+  /// se pasa a "Pendiente"), el cartel avanza solo al siguiente tema pendiente
+  /// de la lista (o al primero, si ya no quedan más abajo).
+  static Future<void> cambiarEstadoYAvanzar(
+      String codigoSala,
+      String itemId,
+      String estado,
+      List<({String id, Map<String, dynamic> datos})> temas) async {
+    final datos = [for (final t in temas) t.datos];
+    final eraProximo = indiceProximo(datos);
+    final idx = temas.indexWhere((t) => t.id == itemId);
+    await actualizarEstado(codigoSala, itemId, estado);
+    if (estado == 'pendiente' || idx < 0 || idx != eraProximo) return;
+    final candidatos = [
+      for (var i = idx + 1; i < temas.length; i++) i,
+      for (var i = 0; i < idx; i++) i,
+    ];
+    for (final i in candidatos) {
+      if (estadoDeTema(temas[i].datos) == 'pausado') {
+        await marcarProximo(codigoSala, temas[i].id,
+            [for (final t in temas) if (t.datos['proximo'] == true) t.id]);
+        return;
+      }
+    }
+  }
+
+  /// Posición del tema que lleva el cartel "próximo": el que se marcó a mano
+  /// (si todavía está sin tocar) o, si no hay, el primero que falta tocar.
+  /// Al tocar un tema el cartel baja solo al siguiente.
+  static int indiceProximo(List<Map<String, dynamic>> temas) {
+    final marcado = temas.indexWhere(
+        (d) => d['proximo'] == true && estadoDeTema(d) == 'pendiente');
+    if (marcado >= 0) return marcado;
+    return temas.indexWhere((d) => estadoDeTema(d) == 'pendiente');
   }
 
   /// Guarda la nota de sonido de un tema (vacía = la borra). La puede editar
@@ -5050,6 +5428,99 @@ class FilaSecuencia extends StatelessWidget {
   }
 }
 
+// --- MENSAJES DE LA CONSOLA A LA SALA ---
+
+/// Una persona en la sala (con o sin cuenta), para elegir a quién escribirle.
+class PresenteEnSala {
+  final String uid;
+  final String nombre;
+  final String rol;
+  const PresenteEnSala(this.uid, this.nombre, this.rol);
+}
+
+/// El sonidista puede escribirle a todos los de la sala o a uno. Cada persona
+/// anota su presencia al entrar (colección `presentes`, ver firestore.rules) y
+/// los mensajes viajan en `mensajes`: "para" es 'todos' o el nombre de la persona.
+class MensajesSalaService {
+  static const String paraTodos = 'todos';
+
+  static DocumentReference<Map<String, dynamic>> _sala(String codigo) =>
+      FirebaseFirestore.instance.collection('salas').doc(codigo);
+
+  /// La llave del nombre en la sala: en minúsculas y sin "/" (no entra en un id).
+  static String claveDeNombre(String nombre) =>
+      nombre.trim().toLowerCase().replaceAll('/', '-');
+
+  /// Anota (o refresca) que esta persona está en la sala con ese nombre. Como el
+  /// documento se llama como el nombre, si otra persona ya lo tiene las reglas lo
+  /// rechazan: devuelve false. Sin red u otros fallos devuelve true (no se
+  /// bloquea el ingreso por eso).
+  static Future<bool> reservarNombre(
+      String codigo, String nombre, String rol) async {
+    final n = nombre.trim();
+    final uid = AuthService.currentUser?.uid;
+    if (uid == null || n.isEmpty) return true;
+    final clave = claveDeNombre(n);
+    if (clave.isEmpty || clave.length > 80) return true;
+    try {
+      await _sala(codigo).collection('presentes').doc(clave).set({
+        'nombre': n,
+        'rol': rol,
+        'uid': uid,
+        'clave': clave,
+        'ultimaConexion': FieldValue.serverTimestamp(),
+      });
+      return true;
+    } on FirebaseException catch (e) {
+      if (e.code == 'permission-denied') return false;
+      debugPrint('No se pudo anotar la presencia en la sala: $e');
+      return true;
+    } catch (e) {
+      debugPrint('No se pudo anotar la presencia en la sala: $e');
+      return true;
+    }
+  }
+
+  /// Al salir de la sala se libera el nombre para que otro lo pueda usar.
+  static Future<void> liberarNombre(String codigo, String nombre) async {
+    try {
+      await _sala(codigo)
+          .collection('presentes')
+          .doc(claveDeNombre(nombre))
+          .delete();
+    } catch (_) {}
+  }
+
+  /// Quienes pasaron por la sala, sin repetir nombres y ordenados.
+  static Stream<List<PresenteEnSala>> presentes(String codigo) =>
+      _sala(codigo).collection('presentes').snapshots().map((s) {
+        final porNombre = <String, PresenteEnSala>{};
+        for (final d in s.docs) {
+          final n = (d.data()['nombre'] as String? ?? '').trim();
+          if (n.isEmpty) continue;
+          porNombre[n.toLowerCase()] =
+              PresenteEnSala(d.id, n, d.data()['rol'] as String? ?? '');
+        }
+        final lista = porNombre.values.toList()
+          ..sort((a, b) => a.nombre.toLowerCase().compareTo(b.nombre.toLowerCase()));
+        return lista;
+      });
+
+  static Future<void> enviar(String codigo, String texto, String para) async {
+    final t = texto.trim();
+    if (t.isEmpty) return;
+    await _sala(codigo).collection('mensajes').add({
+      'texto': t.length > 300 ? t.substring(0, 300) : t,
+      'para': para,
+      'createdAt': FieldValue.serverTimestamp(),
+    });
+  }
+
+  /// ¿Este mensaje es para la persona de nombre [miNombre]?
+  static bool esParaMi(String para, String miNombre) =>
+      para == paraTodos || para.trim().toLowerCase() == miNombre.trim().toLowerCase();
+}
+
 // --- SERVICIO DE BASE DE DATOS ---
 
 class FirestoreService {
@@ -5285,6 +5756,9 @@ class _SplashScreenState extends State<SplashScreen> {
   }
 
   Future<void> _evaluarRutaInicial() async {
+    // Quien estaba como invitado (versiones anteriores) tiene que registrarse.
+    await AuthService.descartarInvitado();
+    if (!mounted) return;
     try {
       final prefs = await SharedPreferences.getInstance();
 
@@ -5295,7 +5769,11 @@ class _SplashScreenState extends State<SplashScreen> {
       if (!mounted) return;
 
       if (salaId != null && tipoLogin != null && salaId.isNotEmpty) {
-        await AuthService.asegurarSesion();
+        if (!AuthService.esUsuarioRegistrado) {
+          // Sala guardada de cuando era invitado: ya no se puede retomar.
+          await borrarSesionDeSala();
+          throw StateError('sin cuenta');
+        }
 
         if (!mounted) return;
 
@@ -5344,13 +5822,19 @@ class _SplashScreenState extends State<SplashScreen> {
       context,
       MaterialPageRoute(builder: (_) => destino),
     );
-    // Enlace del tipo .../?sala=ABCD2345: lleva directo a "Unirme a sala" con el código cargado.
+    // Enlace del tipo .../?sala=ABCD2345: lleva directo a "Unirme a sala" con el
+    // código cargado. Sin cuenta, se anota la sala y se la pide en la bienvenida:
+    // al iniciar sesión o registrarse se sigue hacia esa sala.
     final codigoEnlace = codigoDeSalaDesdeUri(Uri.base);
     if (codigoEnlace != null && mounted) {
-      Navigator.push(
-          context,
-          MaterialPageRoute(
-              builder: (_) => UnirmeSalaScreen(codigoInicial: codigoEnlace)));
+      if (AuthService.esUsuarioRegistrado) {
+        Navigator.push(
+            context,
+            MaterialPageRoute(
+                builder: (_) => UnirmeSalaScreen(codigoInicial: codigoEnlace)));
+      } else {
+        AuthService.salaPendiente = codigoEnlace;
+      }
     }
   }
 
@@ -5493,6 +5977,25 @@ class BienvenidaScreen extends StatelessWidget {
                                     color: Colors.white),
                               ),
                               const SizedBox(height: 32),
+                              if (AuthService.salaPendiente != null) ...[
+                                Container(
+                                  padding: const EdgeInsets.all(12),
+                                  decoration: BoxDecoration(
+                                    color: const Color(0x3322D3EE),
+                                    borderRadius: BorderRadius.circular(12),
+                                    border: Border.all(
+                                        color: const Color(0xFF22D3EE)),
+                                  ),
+                                  child: Text(
+                                    context.l10n.entrarSalaNecesitaCuenta(
+                                        AuthService.salaPendiente!),
+                                    textAlign: TextAlign.center,
+                                    style: const TextStyle(
+                                        fontSize: 15, color: Colors.white),
+                                  ),
+                                ),
+                                const SizedBox(height: 14),
+                              ],
                               _BotonBienvenida(
                                 texto: context.l10n.iniciarSesion,
                                 icono: Icons.monitor_heart_outlined,
@@ -5513,19 +6016,6 @@ class BienvenidaScreen extends StatelessWidget {
                                   MaterialPageRoute(
                                       builder: (_) => const AuthScreen(
                                           modoRegistroInicial: true)),
-                                ),
-                              ),
-                              const SizedBox(height: 14),
-                              _BotonBienvenida(
-                                texto: context.l10n.entrarComoInvitado,
-                                icono: Icons.groups_outlined,
-                                estilo: _EstiloBoton.violeta,
-                                onPressed: () => Navigator.pushAndRemoveUntil(
-                                  context,
-                                  MaterialPageRoute(
-                                      builder: (_) =>
-                                          const IngressMenuScreen()),
-                                  (route) => false,
                                 ),
                               ),
                               const SizedBox(height: 26),
@@ -5851,11 +6341,18 @@ class _AuthScreenState extends State<AuthScreen> {
   Future<void> _irAIngreso() async {
     if (!mounted) return;
 
-    Navigator.pushAndRemoveUntil(
-      context,
+    final nav = Navigator.of(context);
+    nav.pushAndRemoveUntil(
       MaterialPageRoute(builder: (_) => const IngressMenuScreen()),
       (route) => false,
     );
+    // Si venía de un enlace o un QR de sala, se sigue hacia esa sala.
+    final sala = AuthService.salaPendiente;
+    if (sala != null) {
+      AuthService.salaPendiente = null;
+      nav.push(MaterialPageRoute(
+          builder: (_) => UnirmeSalaScreen(codigoInicial: sala)));
+    }
   }
 
   void _mostrarError(Object error) {
@@ -5899,6 +6396,10 @@ class _AuthScreenState extends State<AuthScreen> {
           );
 
           await FrasesService.copiarFrasesBaseParaUsuario(uid);
+
+          // Sin el correo verificado no se ven los cronogramas donde te
+          // agregaron: se manda el aviso de verificación desde el registro.
+          unawaited(AuthService.enviarVerificacionDeCorreo());
         }
       } else {
         await AuthService.signInWithEmail(
@@ -5950,7 +6451,7 @@ class _AuthScreenState extends State<AuthScreen> {
     await showDialog<void>(
       context: context,
       barrierDismissible: false,
-      builder: (context) => AlertDialog(
+      builder: (context) => AlertDialog(scrollable: true, 
         title: Text(context.l10n.completaTuPerfil),
         content: Form(
           key: formKey,
@@ -6004,7 +6505,7 @@ class _AuthScreenState extends State<AuthScreen> {
 
     final email = await showDialog<String>(
       context: context,
-      builder: (context) => AlertDialog(
+      builder: (context) => AlertDialog(scrollable: true, 
         title: Text(context.l10n.recuperarContrasena),
         content: TextField(
           controller: controller,
@@ -6056,7 +6557,7 @@ class _AuthScreenState extends State<AuthScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Sound Check Pro')),
+      appBar: const AppBarAtras(title: Text('Sound Check Pro')),
       body: SafeArea(
         child: SingleChildScrollView(
           padding: rellenoFormulario(context),
@@ -6075,7 +6576,40 @@ class _AuthScreenState extends State<AuthScreen> {
                   style: const TextStyle(
                       fontSize: 22, fontWeight: FontWeight.bold),
                 ),
-                const SizedBox(height: 24),
+                const SizedBox(height: 16),
+                if (AuthService.salaPendiente != null) ...[
+                  Container(
+                    padding: const EdgeInsets.all(12),
+                    decoration: BoxDecoration(
+                      color: const Color(0x3322D3EE),
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(color: const Color(0xFF22D3EE)),
+                    ),
+                    child: Text(
+                      context.l10n
+                          .entrarSalaNecesitaCuenta(AuthService.salaPendiente!),
+                      textAlign: TextAlign.center,
+                      style: const TextStyle(fontSize: 15),
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+                ],
+                FilledButton.icon(
+                  onPressed: _procesando ? null : _continuarConGoogle,
+                  icon: const Icon(Icons.g_mobiledata, size: 28),
+                  label: Text(context.l10n.continuarConGoogle),
+                  style:
+                      FilledButton.styleFrom(padding: const EdgeInsets.all(16)),
+                ),
+                const SizedBox(height: 16),
+                Row(children: [
+                  const Expanded(child: Divider()),
+                  Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 8),
+                      child: Text(context.l10n.oConTuCorreo)),
+                  const Expanded(child: Divider())
+                ]),
+                const SizedBox(height: 16),
                 if (_modoRegistro) ...[
                   TextFormField(
                     controller: _nombreController,
@@ -6129,16 +6663,15 @@ class _AuthScreenState extends State<AuthScreen> {
                     ),
                   ),
                 const SizedBox(height: 12),
-                FilledButton(
+                OutlinedButton(
                   onPressed: _procesando ? null : _enviarFormulario,
-                  style:
-                      FilledButton.styleFrom(padding: const EdgeInsets.all(16)),
+                  style: OutlinedButton.styleFrom(
+                      padding: const EdgeInsets.all(16)),
                   child: _procesando
                       ? const SizedBox(
                           height: 20,
                           width: 20,
-                          child: CircularProgressIndicator(
-                              color: Colors.white, strokeWidth: 2))
+                          child: CircularProgressIndicator(strokeWidth: 2))
                       : Text(_modoRegistro
                           ? context.l10n.registrarme
                           : context.l10n.iniciarSesion2),
@@ -6150,28 +6683,6 @@ class _AuthScreenState extends State<AuthScreen> {
                   child: Text(_modoRegistro
                       ? context.l10n.yaTenesCuentaIniciarSesion
                       : context.l10n.noTenesCuentaRegistrarme),
-                ),
-                const SizedBox(height: 8),
-                const Row(children: [
-                  Expanded(child: Divider()),
-                  Padding(
-                      padding: EdgeInsets.symmetric(horizontal: 8),
-                      child: Text('O')),
-                  Expanded(child: Divider())
-                ]),
-                const SizedBox(height: 8),
-                OutlinedButton.icon(
-                  onPressed: _procesando ? null : _continuarConGoogle,
-                  icon: const Icon(Icons.g_mobiledata, size: 28),
-                  label: Text(context.l10n.continuarConGoogle),
-                  style: OutlinedButton.styleFrom(
-                      padding: const EdgeInsets.all(16)),
-                ),
-                const SizedBox(height: 24),
-                TextButton(
-                  onPressed: _procesando ? null : _irAIngreso,
-                  child: Text(context.l10n.continuarSinCuenta,
-                      style: const TextStyle(color: Colors.grey)),
                 ),
               ],
             ),
@@ -6322,7 +6833,7 @@ class _AlertasScreenState extends State<AlertasScreen> {
   Widget build(BuildContext context) {
     final l = context.l10n;
     return Scaffold(
-      appBar: AppBar(title: Text(l.alertas)),
+      appBar: AppBarAtras(title: Text(l.alertas)),
       body: ListView(
         padding: rellenoFormulario(context),
         children: [
@@ -7057,10 +7568,12 @@ class ResumenCola {
       'ResumenCola(subidos: $subidos, omitidos: $omitidos, sinProcesar: $sinProcesar)';
 }
 
-/// Procesa [elementos] de a uno: pregunta qué hacer con cada uno
-/// ([confirmar]), lo sube ([subir]) y recién entonces pasa al siguiente. Si
-/// una subida falla se pregunta ([reintentarAlFallar]) si se reintenta (true) o
-/// se omite (false), sin perder el resto. Cancelar descarta los que quedan.
+/// Procesa [elementos] en dos pasos: primero se pregunta qué hacer con cada uno
+/// ([confirmar]), uno atrás de otro y sin esperar subidas; recién cuando se
+/// respondió por todos se suben los aceptados ([subir]), de a uno. Si una
+/// subida falla se pregunta ([reintentarAlFallar]) si se reintenta (true) o se
+/// omite (false), sin perder el resto. Cancelar todo deja de preguntar por los
+/// que quedan, pero igual se suben los que ya se habían aceptado.
 Future<ResumenCola> procesarColaDeSubida<T>(
   List<T> elementos, {
   required Future<AccionCola> Function(T elemento, int indice, int total)
@@ -7068,18 +7581,24 @@ Future<ResumenCola> procesarColaDeSubida<T>(
   required Future<void> Function(T elemento) subir,
   required Future<bool> Function(T elemento, Object error) reintentarAlFallar,
 }) async {
-  var subidos = 0;
+  final aceptados = <T>[];
   var omitidos = 0;
+  var sinProcesar = 0;
   for (var i = 0; i < elementos.length; i++) {
     final elemento = elementos[i];
     final accion = await confirmar(elemento, i, elementos.length);
     if (accion == AccionCola.cancelarTodos) {
-      return ResumenCola(subidos, omitidos, elementos.length - i);
+      sinProcesar = elementos.length - i;
+      break;
     }
     if (accion == AccionCola.omitir) {
       omitidos++;
       continue;
     }
+    aceptados.add(elemento);
+  }
+  var subidos = 0;
+  for (final elemento in aceptados) {
     var terminado = false;
     while (!terminado) {
       try {
@@ -7093,7 +7612,7 @@ Future<ResumenCola> procesarColaDeSubida<T>(
       }
     }
   }
-  return ResumenCola(subidos, omitidos, 0);
+  return ResumenCola(subidos, omitidos, sinProcesar);
 }
 
 /// Un PDF elegido para subir, con lo que se va a guardar de él.
@@ -7294,6 +7813,226 @@ bool pestanasApretadas(BuildContext context, int cantidad) {
   return ancho / escala < 330;
 }
 
+/// Un código de sala propio: 8 caracteres del mismo alfabeto que los generados
+/// (sin 0, 1, I, L ni O, que se confunden al leerlos o escanearlos).
+bool codigoDeSalaPropioValido(String codigo) =>
+    RegExp(r'^[2-9A-HJKMNP-Z]{8}$').hasMatch(codigo);
+
+/// ¿Nadie usó todavía este código? Una sala existe mientras tenga pedidos,
+/// presentes o setlist; una sala sin ninguna actividad figura como libre.
+Future<bool> salaLibre(String codigo) async {
+  try {
+    await AuthService.asegurarSesion();
+    final sala = FirebaseFirestore.instance.collection('salas').doc(codigo);
+    for (final sub in ['presentes', 'pedidos', 'setlist']) {
+      final s = await sala.collection(sub).limit(1).get();
+      if (s.docs.isNotEmpty) return false;
+    }
+    return true;
+  } catch (_) {
+    return true; // sin red no se bloquea; las reglas ya protegen los nombres
+  }
+}
+
+// --- NOMBRE Y ROL RECORDADOS, Y SELECTOR DE ROL ---
+
+/// Lo último que la persona usó al entrar o crear una sala (nombre y rol), para
+/// mostrarlo ya cargado la próxima vez (se puede editar). Con cuenta, si nunca
+/// entró a una sala, se toma el nombre y el rol de su perfil.
+class DatosDeSalaRecordados {
+  static const _kNombre = 'ultimo_nombre_sala';
+  static String _kRol(bool crear) =>
+      crear ? 'ultimo_rol_crear_sala' : 'ultimo_rol_unirse_sala';
+
+  static Future<({String nombre, String rol})> cargar({required bool crear}) async {
+    var nombre = '';
+    var rol = '';
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      nombre = prefs.getString(_kNombre) ?? '';
+      rol = prefs.getString(_kRol(crear)) ?? '';
+    } catch (_) {}
+    if ((nombre.isEmpty || rol.isEmpty) && AuthService.esUsuarioRegistrado) {
+      try {
+        final perfil =
+            await UsuarioService.obtenerPerfil(AuthService.currentUser!.uid);
+        if (nombre.isEmpty) nombre = (perfil?['nombre'] as String? ?? '').trim();
+        // El rol del perfil es el de la persona en la banda, no sirve para
+        // crear una sala: ahí por defecto se entra como sonidista.
+        if (rol.isEmpty && !crear) {
+          rol = (perfil?['rol'] as String? ?? '').trim();
+        }
+      } catch (_) {}
+    }
+    if (crear && rol.isEmpty) rol = 'Sonidista';
+    return (nombre: nombre, rol: rol);
+  }
+
+  static Future<void> guardar(
+      {required String nombre, required String rol, required bool crear}) async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      if (nombre.trim().isNotEmpty) {
+        await prefs.setString(_kNombre, nombre.trim());
+      }
+      if (rol.trim().isNotEmpty) await prefs.setString(_kRol(crear), rol.trim());
+    } catch (_) {}
+  }
+}
+
+enum TipoRolSala { sonidista, musico, cantante, otro }
+
+/// A qué ficha corresponde un rol ya escrito. Lo que no se reconoce (por ejemplo
+/// "guitarra") se muestra como Músico con ese instrumento.
+({TipoRolSala? tipo, String extra}) fichaDeRol(String rol) {
+  final t = rol.trim();
+  if (t.isEmpty) return (tipo: null, extra: '');
+  if (esRolSonidista(t)) return (tipo: TipoRolSala.sonidista, extra: '');
+  final n = _normalizarRol(t);
+  if (n == 'musico') return (tipo: TipoRolSala.musico, extra: '');
+  if (n == 'cantante') return (tipo: TipoRolSala.cantante, extra: '');
+  return (tipo: TipoRolSala.musico, extra: t);
+}
+
+/// El rol que se guarda según la ficha elegida: el instrumento escrito, o el
+/// nombre del rol si no escribió ninguno. Siempre en español (es lo que se
+/// guarda y lee el resto de la app).
+String rolSegunFicha(TipoRolSala? tipo, String extra) {
+  final e = extra.trim();
+  switch (tipo) {
+    case TipoRolSala.sonidista:
+      return 'Sonidista';
+    case TipoRolSala.musico:
+      return e.isEmpty ? 'Músico' : e;
+    case TipoRolSala.cantante:
+      return e.isEmpty ? 'Cantante' : e;
+    case TipoRolSala.otro:
+      return e;
+    case null:
+      return '';
+  }
+}
+
+/// Fichas para elegir el rol (Sonidista, Músico, Cantante, Otro) y, según la
+/// ficha, el instrumento o el rol a mano. Escribe el resultado en [controller].
+class SelectorDeRol extends StatefulWidget {
+  final TextEditingController controller;
+  final bool intentado;
+  final VoidCallback? alCambiar;
+  const SelectorDeRol(
+      {super.key,
+      required this.controller,
+      this.intentado = false,
+      this.alCambiar});
+
+  @override
+  State<SelectorDeRol> createState() => _SelectorDeRolState();
+}
+
+class _SelectorDeRolState extends State<SelectorDeRol> {
+  TipoRolSala? _tipo;
+  final _extra = TextEditingController();
+
+  @override
+  void initState() {
+    super.initState();
+    final f = fichaDeRol(widget.controller.text);
+    _tipo = f.tipo;
+    _extra.text = f.extra;
+    widget.controller.addListener(_desdeControlador);
+  }
+
+  /// Si desde afuera se cargó el rol (por ejemplo el último usado), se refleja.
+  void _desdeControlador() {
+    if (widget.controller.text == rolSegunFicha(_tipo, _extra.text)) return;
+    final f = fichaDeRol(widget.controller.text);
+    setState(() {
+      _tipo = f.tipo;
+      _extra.text = f.extra;
+    });
+  }
+
+  @override
+  void dispose() {
+    widget.controller.removeListener(_desdeControlador);
+    _extra.dispose();
+    super.dispose();
+  }
+
+  void _publicar() {
+    widget.controller.removeListener(_desdeControlador);
+    widget.controller.text = rolSegunFicha(_tipo, _extra.text);
+    widget.controller.addListener(_desdeControlador);
+    widget.alCambiar?.call();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l = context.l10n;
+    final fichas = <(TipoRolSala, String)>[
+      (TipoRolSala.sonidista, l.rolSonidista),
+      (TipoRolSala.musico, l.rolMusico),
+      (TipoRolSala.cantante, l.rolCantante),
+      (TipoRolSala.otro, l.rolOtro),
+    ];
+    final falta = widget.intentado && widget.controller.text.trim().isEmpty;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(l.tuRolEnEstaSala, style: Theme.of(context).textTheme.bodySmall),
+        const SizedBox(height: 6),
+        Wrap(
+          spacing: 8,
+          runSpacing: 4,
+          children: [
+            for (final (tipo, nombre) in fichas)
+              ChoiceChip(
+                label: Text(nombre),
+                selected: _tipo == tipo,
+                onSelected: (_) {
+                  // Al cambiar de ficha, el instrumento o rol escrito se limpia.
+                  if (_tipo != tipo) _extra.clear();
+                  setState(() => _tipo = tipo);
+                  _publicar();
+                },
+              ),
+          ],
+        ),
+        if (_tipo == TipoRolSala.musico ||
+            _tipo == TipoRolSala.cantante ||
+            _tipo == TipoRolSala.otro) ...[
+          const SizedBox(height: 10),
+          TextField(
+            controller: _extra,
+            textCapitalization: TextCapitalization.sentences,
+            maxLength: 40,
+            onChanged: (_) => _publicar(),
+            decoration: InputDecoration(
+              labelText: _tipo == TipoRolSala.otro
+                  ? l.tuRolEscribilo
+                  : l.instrumentoOpcional,
+              counterText: '',
+              border: const OutlineInputBorder(),
+            ),
+          ),
+        ],
+        const SizedBox(height: 6),
+        Text(
+          falta
+              ? l.escribiTuRol
+              : _tipo == null
+                  ? ''
+                  : _tipo == TipoRolSala.sonidista
+                      ? l.rolEntraConsola
+                      : l.rolEntraPedidos,
+          style: Theme.of(context).textTheme.bodySmall?.copyWith(
+              color: falta ? Theme.of(context).colorScheme.error : null),
+        ),
+      ],
+    );
+  }
+}
+
 // --- MENÚ DE INGRESO ---
 
 class IngressMenuScreen extends StatelessWidget {
@@ -7329,7 +8068,7 @@ class IngressMenuScreen extends StatelessWidget {
     final registrado = AuthService.esUsuarioRegistrado;
 
     return Scaffold(
-      appBar: AppBar(
+      appBar: AppBarAtras(
         backgroundColor: Colors.transparent,
         leading: IconButton(
           icon: Icon(isLight ? Icons.wb_sunny : Icons.nightlight_round),
@@ -7405,19 +8144,7 @@ class IngressMenuScreen extends StatelessWidget {
                           padding: const EdgeInsets.all(16)),
                     ),
                     const SizedBox(height: 12),
-                    if (registrado)
-                      _AccesosDeCuenta(uid: user!.uid)
-                    else
-                      OutlinedButton.icon(
-                        icon: const Icon(Icons.tune),
-                        label: Text(context.l10n.accesoSonidista),
-                        onPressed: () => Navigator.push(
-                            context,
-                            MaterialPageRoute(
-                                builder: (_) => const SonidistaPinScreen())),
-                        style: OutlinedButton.styleFrom(
-                            padding: const EdgeInsets.all(16)),
-                      ),
+                    if (registrado) _AccesosDeCuenta(uid: user!.uid),
                   ],
                 ),
               ),
@@ -7440,7 +8167,6 @@ const List<String> kAccesosDelInicio = [
   'frases',
   'repertorio',
   'secuencias',
-  'sonidista',
 ];
 
 /// Lo que viene guardado (de la cuenta o del dispositivo) pasado a una lista
@@ -7456,9 +8182,44 @@ List<String> accesosMenuValidos(Object? crudo) {
   return salida;
 }
 
-/// Los que quedan en el inicio: todos menos los que están en el menú.
-List<String> accesosEnInicio(List<String> menu) =>
-    [for (final id in kAccesosDelInicio) if (!menu.contains(id)) id];
+/// Los que quedan en el inicio, en el orden que eligió la persona ([orden]):
+/// todos menos los que están en el menú. Los que no figuran en [orden] van al
+/// final, en su orden de siempre.
+List<String> accesosEnInicio(List<String> menu,
+    [List<String> orden = const []]) {
+  final salida = <String>[];
+  for (final id in [...orden, ...kAccesosDelInicio]) {
+    if (kAccesosDelInicio.contains(id) &&
+        !menu.contains(id) &&
+        !salida.contains(id)) {
+      salida.add(id);
+    }
+  }
+  return salida;
+}
+
+/// Pone [id] en la lista [destino] (la del inicio o la del menú) antes de lo
+/// que hoy está en la posición [posicion] (o al final si es la última o más),
+/// sacándolo de donde estaba. Devuelve las dos listas nuevas: (inicio, menú).
+({List<String> inicio, List<String> menu}) colocarAcceso({
+  required List<String> inicio,
+  required List<String> menu,
+  required String id,
+  required bool enMenu,
+  required int posicion,
+}) {
+  final destinoActual = enMenu ? menu : inicio;
+  var pos = posicion.clamp(0, destinoActual.length);
+  // Si ya estaba en esa lista y más arriba que el lugar elegido, al sacarlo
+  // todo lo de abajo sube un puesto.
+  final antes = destinoActual.indexOf(id);
+  if (antes >= 0 && antes < pos) pos--;
+  final nuevoInicio = [...inicio]..remove(id);
+  final nuevoMenu = [...menu]..remove(id);
+  final lista = enMenu ? nuevoMenu : nuevoInicio;
+  lista.insert(pos.clamp(0, lista.length), id);
+  return (inicio: nuevoInicio, menu: nuevoMenu);
+}
 
 /// Pone [id] en la posición [destino] de [lista] (los demás se corren).
 List<String> moverAcceso(List<String> lista, String id, int destino) {
@@ -7479,8 +8240,7 @@ IconData iconoDeAcceso(String id) => switch (id) {
       'cronograma' => Icons.calendar_month,
       'frases' => Icons.chat_bubble_outline,
       'repertorio' => Icons.library_music,
-      'secuencias' => Icons.graphic_eq,
-      _ => Icons.tune,
+      _ => Icons.graphic_eq,
     };
 
 /// El texto de un acceso: en mayúsculas para el botón del inicio, normal para
@@ -7491,8 +8251,7 @@ String etiquetaDeAcceso(AppLocalizations l, String id, {bool boton = false}) {
     'cronograma' => l.cronograma,
     'frases' => l.misFrases,
     'repertorio' => l.miRepertorio,
-    'secuencias' => l.misSecuencias,
-    _ => l.accesoSonidista,
+    _ => l.misSecuencias,
   };
   return boton ? t.toUpperCase() : capitalizarTexto(t);
 }
@@ -7502,8 +8261,7 @@ Widget pantallaDeAcceso(String id) => switch (id) {
       'cronograma' => const GruposScreen(),
       'frases' => const FrasesAdminScreen(),
       'repertorio' => const MiRepertorioScreen(),
-      'secuencias' => const MisSecuenciasScreen(),
-      _ => const SonidistaPinScreen(),
+      _ => const MisSecuenciasScreen(),
     };
 
 /// Qué accesos mandó cada persona al menú ☰, y en qué orden. Se guarda en la
@@ -7516,6 +8274,13 @@ class AccesosPersonales {
 
   static final ValueNotifier<List<String>> menu =
       ValueNotifier<List<String>>(const []);
+
+  /// El orden de los botones que están en el inicio (los que se ven ahí son
+  /// [accesosEnInicio] de [menu] y de este orden).
+  static final ValueNotifier<List<String>> inicioOrden =
+      ValueNotifier<List<String>>(const []);
+
+  static const _claveInicio = 'accesos_inicio_orden';
 
   static bool _iguales(List<String> a, List<String> b) {
     if (a.length != b.length) return false;
@@ -7536,14 +8301,59 @@ class AccesosPersonales {
       } else if (prefs.getBool(_claveVieja) == false) {
         menu.value = const ['frases', 'repertorio', 'secuencias'];
       }
+      final orden = prefs.getStringList(_claveInicio);
+      if (orden != null) inicioOrden.value = accesosMenuValidos(orden);
     } catch (_) {}
   }
 
-  static Future<void> _guardarLocal(List<String> ids) async {
+  static Future<void> _guardarLocal(List<String> ids,
+      [List<String>? inicio]) async {
     try {
       final prefs = await SharedPreferences.getInstance();
       await prefs.setStringList(_clave, ids);
+      if (inicio != null) await prefs.setStringList(_claveInicio, inicio);
     } catch (_) {}
+  }
+
+  /// El orden del inicio que dice la cuenta (si no tiene nada guardado, no se
+  /// toca lo de este dispositivo).
+  static void aplicarInicioDeLaCuenta(Object? crudo) {
+    if (crudo is! List) return;
+    final nuevo = accesosMenuValidos(crudo);
+    if (_iguales(nuevo, inicioOrden.value)) return;
+    inicioOrden.value = nuevo;
+    _guardarLocal(menu.value, nuevo);
+  }
+
+  /// Guarda las dos listas: qué hay en el menú ☰ y el orden del inicio.
+  static Future<void> guardarTodo(
+      List<String> nuevoMenu, List<String> nuevoInicio) async {
+    final m = accesosMenuValidos(nuevoMenu);
+    final i = accesosMenuValidos(nuevoInicio);
+    menu.value = m;
+    inicioOrden.value = i;
+    await _guardarLocal(m, i);
+    try {
+      if (AuthService.esUsuarioRegistrado) {
+        final uid = AuthService.currentUser?.uid;
+        if (uid != null) await UsuarioService.guardarAccesos(uid, m, i);
+      }
+    } catch (_) {}
+  }
+
+  /// Pone [id] en el inicio o en el menú, en la posición [posicion] de esa lista
+  /// (antes de lo que está ahí), desde donde esté. Sirve para ordenar dentro de
+  /// una lista y para pasar de una a la otra arrastrando.
+  static Future<void> colocar(String id,
+      {required bool enMenu, required int posicion}) {
+    final r = colocarAcceso(
+      inicio: accesosEnInicio(menu.value, inicioOrden.value),
+      menu: menu.value,
+      id: id,
+      enMenu: enMenu,
+      posicion: posicion,
+    );
+    return guardarTodo(r.menu, r.inicio);
   }
 
   /// Lo que dice la cuenta manda sobre lo de este dispositivo; si la cuenta
@@ -7556,17 +8366,10 @@ class AccesosPersonales {
     _guardarLocal(nuevo);
   }
 
-  static Future<void> guardar(List<String> nuevo) async {
-    final ids = accesosMenuValidos(nuevo);
-    menu.value = ids;
-    await _guardarLocal(ids);
-    try {
-      if (AuthService.esUsuarioRegistrado) {
-        final uid = AuthService.currentUser?.uid;
-        if (uid != null) await UsuarioService.guardarAccesosMenu(uid, ids);
-      }
-    } catch (_) {}
-  }
+  /// Guarda qué hay en el menú ☰ (y su orden); el orden del inicio queda como
+  /// está.
+  static Future<void> guardar(List<String> nuevo) =>
+      guardarTodo(nuevo, inicioOrden.value);
 
   static Future<void> alMenu(String id) =>
       guardar([...menu.value.where((x) => x != id), id]);
@@ -7574,15 +8377,18 @@ class AccesosPersonales {
   static Future<void> alInicio(String id) =>
       guardar([...menu.value.where((x) => x != id)]);
 
-  static Future<void> reiniciar() => guardar(const []);
+  /// Todo como al principio: nada en el menú y el inicio en su orden de siempre.
+  static Future<void> reiniciar() => guardarTodo(const [], const []);
 
   /// Al cerrar sesión no se arrastra el orden de la cuenta anterior.
   static Future<void> limpiarLocal() async {
     menu.value = const [];
+    inicioOrden.value = const [];
     try {
       final prefs = await SharedPreferences.getInstance();
       await prefs.remove(_clave);
       await prefs.remove(_claveVieja);
+      await prefs.remove(_claveInicio);
     } catch (_) {}
   }
 
@@ -7613,14 +8419,14 @@ class AccesosInicioScreen extends StatelessWidget {
     final l = context.l10n;
     final uid = AuthService.currentUser?.uid;
     return Scaffold(
-      appBar: AppBar(title: Text(l.accesosInicioTitulo)),
+      appBar: AppBarAtras(title: Text(l.accesosInicioTitulo)),
       body: SafeArea(
         child: StreamBuilder<bool>(
           stream: uid == null
               ? const Stream<bool>.empty()
               : UsuarioService.streamEsPro(uid),
           builder: (context, snapshot) {
-            final puede = snapshot.data == true;
+            final puede = kFuncionesProGratisPorAhora || snapshot.data == true;
             if (!puede) {
               return ListView(
                 padding: rellenoFormulario(context),
@@ -7636,69 +8442,132 @@ class AccesosInicioScreen extends StatelessWidget {
                 ],
               );
             }
-            return ValueListenableBuilder<List<String>>(
-              valueListenable: AccesosPersonales.menu,
-              builder: (context, menu, _) {
-                final enInicio = accesosEnInicio(menu);
+            return ListenableBuilder(
+              listenable: Listenable.merge(
+                  [AccesosPersonales.menu, AccesosPersonales.inicioOrden]),
+              builder: (context, _) {
+                final menu = AccesosPersonales.menu.value;
+                final enInicio = accesosEnInicio(
+                    menu, AccesosPersonales.inicioOrden.value);
+                final anchoArrastre =
+                    min(MediaQuery.sizeOf(context).width - 32, 380.0);
+
+                Widget borde(bool candidato, Widget hijo,
+                        {double alto = 0, Alignment? alinear}) =>
+                    Container(
+                      constraints: BoxConstraints(minHeight: alto),
+                      alignment: alinear,
+                      decoration: BoxDecoration(
+                        border: Border(
+                            top: BorderSide(
+                                color: candidato
+                                    ? context.acento
+                                    : Colors.transparent,
+                                width: 3)),
+                      ),
+                      child: hijo,
+                    );
+
+                // Una fila que se mantiene apretada y se arrastra, y a la vez
+                // es un lugar donde soltar a otra (queda justo arriba).
+                Widget fila(String id, {required bool enMenu, required int i}) {
+                  final contenido = ListTile(
+                    leading: Icon(iconoDeAcceso(id)),
+                    title: Text(etiquetaDeAcceso(l, id)),
+                    trailing: Row(mainAxisSize: MainAxisSize.min, children: [
+                      IconButton(
+                        tooltip: enMenu
+                            ? l.accesosVolverAlInicio
+                            : l.accesosMandarAlMenu,
+                        icon: Icon(enMenu
+                            ? Icons.arrow_back
+                            : Icons.arrow_forward),
+                        onPressed: () => enMenu
+                            ? AccesosPersonales.alInicio(id)
+                            : AccesosPersonales.alMenu(id),
+                      ),
+                      Icon(Icons.drag_handle,
+                          color:
+                              Theme.of(context).colorScheme.onSurfaceVariant),
+                    ]),
+                  );
+                  return DragTarget<String>(
+                    onWillAcceptWithDetails: (d) =>
+                        d.data != id && kAccesosDelInicio.contains(d.data),
+                    onAcceptWithDetails: (d) => AccesosPersonales.colocar(d.data,
+                        enMenu: enMenu, posicion: i),
+                    builder: (context, candidatos, _) => borde(
+                      candidatos.isNotEmpty,
+                      LongPressDraggable<String>(
+                        data: id,
+                        feedback: Material(
+                          elevation: 6,
+                          borderRadius: BorderRadius.circular(8),
+                          child: SizedBox(width: anchoArrastre, child: contenido),
+                        ),
+                        childWhenDragging:
+                            Opacity(opacity: 0.3, child: contenido),
+                        child: contenido,
+                      ),
+                    ),
+                  );
+                }
+
+                // El espacio de abajo de cada lista, para soltar al final (y,
+                // si la lista está vacía, para soltar el primero).
+                Widget alFinal({required bool enMenu, required int n, String? vacio}) =>
+                    DragTarget<String>(
+                      onWillAcceptWithDetails: (d) =>
+                          kAccesosDelInicio.contains(d.data),
+                      onAcceptWithDetails: (d) => AccesosPersonales.colocar(
+                          d.data,
+                          enMenu: enMenu,
+                          posicion: n),
+                      builder: (context, candidatos, _) => borde(
+                        candidatos.isNotEmpty,
+                        vacio == null
+                            ? const SizedBox.shrink()
+                            : Padding(
+                                padding: const EdgeInsets.symmetric(
+                                    horizontal: 16, vertical: 8),
+                                child: Text(vacio,
+                                    style:
+                                        Theme.of(context).textTheme.bodySmall),
+                              ),
+                        alto: 44,
+                        alinear: Alignment.centerLeft,
+                      ),
+                    );
+
                 return ListView(
                   padding: rellenoFormulario(context),
                   children: [
+                    Text(l.accesosArrastrarAyuda,
+                        style: Theme.of(context).textTheme.bodySmall),
+                    const SizedBox(height: 12),
                     Text(l.accesosEnElInicio,
                         style: Theme.of(context).textTheme.titleSmall),
-                    for (final id in enInicio)
-                      ListTile(
-                        leading: Icon(iconoDeAcceso(id)),
-                        title: Text(etiquetaDeAcceso(l, id)),
-                        trailing: IconButton(
-                          tooltip: l.accesosMandarAlMenu,
-                          icon: const Icon(Icons.arrow_forward),
-                          onPressed: () => AccesosPersonales.alMenu(id),
-                        ),
-                      ),
-                    const SizedBox(height: 16),
+                    for (var i = 0; i < enInicio.length; i++)
+                      fila(enInicio[i], enMenu: false, i: i),
+                    alFinal(
+                        enMenu: false,
+                        n: enInicio.length,
+                        vacio: enInicio.isEmpty ? l.accesosInicioVacio : null),
+                    const SizedBox(height: 8),
                     Text(l.accesosEnElMenu,
                         style: Theme.of(context).textTheme.titleSmall),
-                    if (menu.isEmpty)
-                      Padding(
-                        padding: const EdgeInsets.symmetric(vertical: 8),
-                        child: Text(l.accesosMenuVacio,
-                            style: Theme.of(context).textTheme.bodySmall),
-                      )
-                    else ...[
-                      Padding(
-                        padding: const EdgeInsets.only(top: 4),
-                        child: Text(l.accesosOrdenAyuda,
-                            style: Theme.of(context).textTheme.bodySmall),
-                      ),
-                      ReorderableListView(
-                        shrinkWrap: true,
-                        physics: const NeverScrollableScrollPhysics(),
-                        onReorder: (de, a) {
-                          final id = menu[de];
-                          final destino = a > de ? a - 1 : a;
-                          AccesosPersonales.guardar(
-                              moverAcceso(menu, id, destino));
-                        },
-                        children: [
-                          for (final id in menu)
-                            ListTile(
-                              key: ValueKey(id),
-                              leading: Icon(iconoDeAcceso(id)),
-                              title: Text(etiquetaDeAcceso(l, id)),
-                              trailing: IconButton(
-                                tooltip: l.accesosVolverAlInicio,
-                                icon: const Icon(Icons.arrow_back),
-                                onPressed: () => AccesosPersonales.alInicio(id),
-                              ),
-                            ),
-                        ],
-                      ),
-                    ],
+                    for (var i = 0; i < menu.length; i++)
+                      fila(menu[i], enMenu: true, i: i),
+                    alFinal(
+                        enMenu: true,
+                        n: menu.length,
+                        vacio: menu.isEmpty ? l.accesosMenuVacio : null),
                     const SizedBox(height: 16),
                     Align(
                       alignment: AlignmentDirectional.centerStart,
                       child: TextButton(
-                          onPressed: menu.isEmpty
+                          onPressed: (menu.isEmpty &&
+                                  AccesosPersonales.inicioOrden.value.isEmpty)
                               ? null
                               : AccesosPersonales.reiniciar,
                           child: Text(l.accesosVolverATodo)),
@@ -7780,7 +8649,7 @@ class PlanProScreen extends StatelessWidget {
           ]),
         );
     return Scaffold(
-      appBar: AppBar(title: Text(l.planPro)),
+      appBar: AppBarAtras(title: Text(l.planPro)),
       body: SafeArea(
         child: ListView(
           padding: rellenoFormulario(context),
@@ -7871,6 +8740,7 @@ class _AccesosDeCuenta extends StatefulWidget {
 class _AccesosDeCuentaState extends State<_AccesosDeCuenta> {
   late final Stream<bool> _pro = UsuarioService.streamEsPro(widget.uid);
   StreamSubscription<Object?>? _cuenta;
+  StreamSubscription<Object?>? _cuentaInicio;
   bool _avisoRevisado = false;
 
   @override
@@ -7878,11 +8748,14 @@ class _AccesosDeCuentaState extends State<_AccesosDeCuenta> {
     super.initState();
     _cuenta = UsuarioService.streamAccesosMenu(widget.uid)
         .listen(AccesosPersonales.aplicarDeLaCuenta, onError: (_) {});
+    _cuentaInicio = UsuarioService.streamAccesosInicio(widget.uid)
+        .listen(AccesosPersonales.aplicarInicioDeLaCuenta, onError: (_) {});
   }
 
   @override
   void dispose() {
     _cuenta?.cancel();
+    _cuentaInicio?.cancel();
     super.dispose();
   }
 
@@ -7906,7 +8779,7 @@ class _AccesosDeCuentaState extends State<_AccesosDeCuenta> {
     final l = context.l10n;
     await showDialog<void>(
       context: context,
-      builder: (c) => AlertDialog(
+      builder: (c) => AlertDialog(scrollable: true, 
         icon: Icon(Icons.open_with, color: c.acento),
         title: Text(l.accesosPersonalizarTitulo),
         content: Text(l.accesosPersonalizarAviso),
@@ -7938,7 +8811,7 @@ class _AccesosDeCuentaState extends State<_AccesosDeCuenta> {
     return StreamBuilder<bool>(
       stream: _pro,
       builder: (context, snapshot) {
-        final esPro = snapshot.data == true;
+        final esPro = kFuncionesProGratisPorAhora || snapshot.data == true;
         // Mientras carga no se apaga el botón (evita un parpadeo); en el modo
         // lanzamiento no se apaga nunca.
         final noEsPro = !kFuncionesProGratisPorAhora &&
@@ -7990,17 +8863,44 @@ class _AccesosDeCuentaState extends State<_AccesosDeCuenta> {
           );
         }
 
-        return ValueListenableBuilder<List<String>>(
-          valueListenable: AccesosPersonales.menu,
-          builder: (context, menu, _) {
-            final ids = esPro ? accesosEnInicio(menu) : kAccesosDelInicio;
+        return ListenableBuilder(
+          listenable: Listenable.merge(
+              [AccesosPersonales.menu, AccesosPersonales.inicioOrden]),
+          builder: (context, _) {
+            final ids = esPro
+                ? accesosEnInicio(AccesosPersonales.menu.value,
+                    AccesosPersonales.inicioOrden.value)
+                : kAccesosDelInicio;
+            // Con Pro cada botón también es un lugar donde soltar a otro: el que
+            // se arrastra queda justo arriba. Abajo del último hay otro espacio
+            // para dejarlo al final.
+            Widget destino(int posicion, Widget hijo, {double alto = 0}) =>
+                DragTarget<String>(
+                  onWillAcceptWithDetails: (d) =>
+                      kAccesosDelInicio.contains(d.data),
+                  onAcceptWithDetails: (d) => AccesosPersonales.colocar(d.data,
+                      enMenu: false, posicion: posicion),
+                  builder: (context, candidatos, _) => Container(
+                    constraints: BoxConstraints(minHeight: alto),
+                    decoration: BoxDecoration(
+                      border: Border(
+                          top: BorderSide(
+                              color: candidatos.isNotEmpty
+                                  ? context.acento
+                                  : Colors.transparent,
+                              width: 3)),
+                    ),
+                    child: hijo,
+                  ),
+                );
             return Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 for (var i = 0; i < ids.length; i++) ...[
-                  if (i > 0) const SizedBox(height: 12),
-                  boton(ids[i]),
+                  if (i > 0) const SizedBox(height: 9),
+                  esPro ? destino(i, boton(ids[i])) : boton(ids[i]),
                 ],
+                if (esPro) destino(ids.length, const SizedBox.shrink(), alto: 24),
               ],
             );
           },
@@ -8221,7 +9121,7 @@ class _GuiaTarjetasDialogState extends State<_GuiaTarjetasDialog> {
 /// automático: hay que usar "Agregar a pantalla de inicio" de Safari).
 Future<void> mostrarComoInstalar(BuildContext context) => showDialog<void>(
       context: context,
-      builder: (context) => AlertDialog(
+      builder: (context) => AlertDialog(scrollable: true, 
         title: Text(context.l10n.instalarAppTitulo),
         content: Column(
           mainAxisSize: MainAxisSize.min,
@@ -8259,18 +9159,382 @@ class _GuiaPrimeraVezState extends State<GuiaPrimeraVez> {
 
   Future<void> _mostrarSiHaceFalta() async {
     try {
+      // En el arranque en frío currentUser todavía es null: Firebase restaura
+      // la sesión un instante después y el StreamBuilder vuelve a construir,
+      // pero initState no se ejecuta otra vez. Sin esperar, la guía se marcaba
+      // solo en el dispositivo y reaparecía al reiniciar aunque la cuenta ya
+      // la hubiera visto en otro celular.
+      if (AuthService.currentUser == null) {
+        try {
+          await AuthService.authStateChanges().first.timeout(
+            const Duration(seconds: 5),
+            onTimeout: () => null,
+          );
+        } catch (_) {}
+      }
       final prefs = await SharedPreferences.getInstance();
       if (prefs.getBool(kClaveGuiaVista) ?? false) return;
+      // Con cuenta, la guía vista queda guardada en la cuenta: si ya la vio en
+      // otro momento o en otro celular, no se vuelve a mostrar.
+      final uid = AuthService.esUsuarioRegistrado
+          ? AuthService.currentUser?.uid
+          : null;
+      if (uid != null && await UsuarioService.guiaVistaEnCuenta(uid)) {
+        await prefs.setBool(kClaveGuiaVista, true);
+        return;
+      }
       await prefs.setBool(kClaveGuiaVista, true);
+      if (uid != null) await UsuarioService.marcarGuiaVistaEnCuenta(uid);
     } catch (_) {
       return; // sin almacenamiento no se insiste
     }
     if (!mounted) return;
     await mostrarGuiaDeBienvenida(context);
+    // Después de la guía, y solo esta vez: ¿qué quiere hacer hoy?
+    if (!mounted) return;
+    await mostrarTarjetasDeInicio(context);
   }
 
   @override
   Widget build(BuildContext context) => widget.child;
+}
+
+/// Las tres tarjetas "¿Qué querés hacer hoy?": se muestran una sola vez, justo
+/// después de la guía de bienvenida de la primera vez, y llevan directo a lo
+/// que la persona quiere hacer. Quien cierra sin elegir ve el inicio de siempre.
+Future<void> mostrarTarjetasDeInicio(BuildContext context) async {
+  final eleccion = await showModalBottomSheet<String>(
+    context: context,
+    isScrollControlled: true,
+    showDragHandle: true,
+    builder: (c) {
+      final l = c.l10n;
+      Widget tarjeta(String id, IconData icono, String titulo, String sub) =>
+          Card(
+            margin: const EdgeInsets.only(bottom: 10),
+            child: ListTile(
+              contentPadding:
+                  const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+              leading: Icon(icono, size: 30, color: c.acento),
+              title:
+                  Text(titulo, style: const TextStyle(fontWeight: FontWeight.w600)),
+              subtitle: Text(sub),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: () => Navigator.pop(c, id),
+            ),
+          );
+      return SafeArea(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text(l.inicioTarjetasTitulo,
+                  textAlign: TextAlign.center,
+                  style: Theme.of(c).textTheme.titleLarge),
+              const SizedBox(height: 14),
+              tarjeta('musico', Icons.mic_external_on, l.tarjetaMusicoTitulo,
+                  l.tarjetaMusicoSub),
+              tarjeta('sonidista', Icons.tune, l.tarjetaSonidistaTitulo,
+                  l.tarjetaSonidistaSub),
+              tarjeta('grupo', Icons.calendar_month, l.tarjetaGrupoTitulo,
+                  l.tarjetaGrupoSub),
+              TextButton(
+                  onPressed: () => Navigator.pop(c),
+                  child: Text(l.tarjetasAhoraNo)),
+            ],
+          ),
+        ),
+      );
+    },
+  );
+  if (eleccion == null || !context.mounted) return;
+  final Widget destino = switch (eleccion) {
+    'musico' => const UnirmeSalaScreen(),
+    'sonidista' => const CrearSalaScreen(),
+    _ => const GruposScreen(),
+  };
+  await Navigator.push(context, MaterialPageRoute(builder: (_) => destino));
+}
+
+/// Ayuda de una pantalla: para qué sirve y hasta tres pasos. No se abre sola:
+/// la abre quien toca el "?" de la barra.
+class AyudaPantalla {
+  final String titulo;
+  final String intro;
+  final List<String> pasos;
+  const AyudaPantalla(this.titulo, this.intro, this.pasos);
+}
+
+Future<void> mostrarAyuda(BuildContext context, AyudaPantalla a) =>
+    showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      showDragHandle: true,
+      builder: (c) => SafeArea(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(a.titulo, style: Theme.of(c).textTheme.titleLarge),
+              const SizedBox(height: 4),
+              Text(a.intro, style: Theme.of(c).textTheme.bodyMedium),
+              const SizedBox(height: 14),
+              for (var i = 0; i < a.pasos.length; i++)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 10),
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      CircleAvatar(
+                        radius: 12,
+                        backgroundColor: c.acento,
+                        child: Text('${i + 1}',
+                            style: const TextStyle(
+                                fontSize: 13,
+                                fontWeight: FontWeight.w600,
+                                color: Colors.black)),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(child: Text(a.pasos[i])),
+                    ],
+                  ),
+                ),
+              const SizedBox(height: 6),
+              Align(
+                alignment: Alignment.centerRight,
+                child: FilledButton(
+                    onPressed: () => Navigator.pop(c),
+                    child: Text(c.l10n.entendido)),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+
+/// Una tarjeta que aparece arriba de la pantalla unos segundos, encima de
+/// cualquier pantalla (también de un cifrado o un PDF abiertos). Va pegada al
+/// borde de arriba, sobre la barra, para no tapar la letra ni los acordes; se
+/// va sola o al tocarla.
+class AvisoSuperior {
+  static OverlayEntry? _entrada;
+  static Timer? _reloj;
+
+  static void mostrar(String etiqueta, String texto,
+      {Duration duracion = const Duration(seconds: 5)}) {
+    final overlay = navegadorGlobal.currentState?.overlay;
+    if (overlay == null) return;
+    quitar();
+    _entrada = OverlayEntry(
+        builder: (context) => _TarjetaAvisoSuperior(
+            etiqueta: etiqueta, texto: texto, alTocar: quitar));
+    overlay.insert(_entrada!);
+    _reloj = Timer(duracion, quitar);
+  }
+
+  static void quitar() {
+    _reloj?.cancel();
+    _reloj = null;
+    _entrada?.remove();
+    _entrada = null;
+  }
+}
+
+class _TarjetaAvisoSuperior extends StatelessWidget {
+  final String etiqueta;
+  final String texto;
+  final VoidCallback alTocar;
+  const _TarjetaAvisoSuperior(
+      {required this.etiqueta, required this.texto, required this.alTocar});
+
+  @override
+  Widget build(BuildContext context) {
+    final arriba = MediaQuery.paddingOf(context).top;
+    return Positioned(
+      top: arriba + 4,
+      left: 8,
+      right: 8,
+      child: TweenAnimationBuilder<double>(
+        tween: Tween(begin: 0, end: 1),
+        duration: const Duration(milliseconds: 220),
+        curve: Curves.easeOut,
+        builder: (context, t, hijo) => Opacity(
+          opacity: t,
+          child: Transform.translate(offset: Offset(0, -16 * (1 - t)), child: hijo),
+        ),
+        child: Material(
+          color: const Color(0xFF1B3A44),
+          elevation: 6,
+          borderRadius: BorderRadius.circular(12),
+          child: InkWell(
+            borderRadius: BorderRadius.circular(12),
+            onTap: alTocar,
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(color: const Color(0xFF22D3EE), width: 0.8),
+              ),
+              child: Row(children: [
+                const Icon(Icons.headset_mic, color: Color(0xFF22D3EE), size: 22),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(etiqueta,
+                          style: const TextStyle(
+                              color: Color(0xFF22D3EE), fontSize: 11)),
+                      Text(texto,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                              color: Colors.white,
+                              fontSize: 14,
+                              fontWeight: FontWeight.w600)),
+                    ],
+                  ),
+                ),
+              ]),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// La barra de arriba de las pantallas: igual que [AppBar], pero el botón para
+/// volver dice "Atrás" en vez de ser solo una flecha. Si la pantalla trae su
+/// propio botón a la izquierda ([leading]), se respeta.
+class AppBarAtras extends StatelessWidget implements PreferredSizeWidget {
+  final Widget? title;
+  final List<Widget>? actions;
+  final PreferredSizeWidget? bottom;
+  final Widget? leading;
+  final bool? centerTitle;
+  final Color? backgroundColor;
+  final Color? foregroundColor;
+  final double? elevation;
+  final double? toolbarHeight;
+
+  const AppBarAtras({
+    super.key,
+    this.title,
+    this.actions,
+    this.bottom,
+    this.leading,
+    this.centerTitle,
+    this.backgroundColor,
+    this.foregroundColor,
+    this.elevation,
+    this.toolbarHeight,
+  });
+
+  @override
+  Size get preferredSize => Size.fromHeight(
+      (toolbarHeight ?? kToolbarHeight) + (bottom?.preferredSize.height ?? 0));
+
+  @override
+  Widget build(BuildContext context) {
+    final puedeVolver = leading == null && (ModalRoute.of(context)?.canPop ?? false);
+    return AppBar(
+      title: title,
+      actions: actions,
+      bottom: bottom,
+      centerTitle: centerTitle,
+      backgroundColor: backgroundColor,
+      foregroundColor: foregroundColor,
+      elevation: elevation,
+      toolbarHeight: toolbarHeight,
+      automaticallyImplyLeading: false,
+      leadingWidth: puedeVolver ? 104 : null,
+      leading: leading ??
+          (puedeVolver
+              ? Align(
+                  alignment: AlignmentDirectional.centerStart,
+                  child: TextButton.icon(
+                    onPressed: () => Navigator.maybePop(context),
+                    icon: const Icon(Icons.arrow_back, size: 22),
+                    label: Text(context.l10n.atras),
+                    style: TextButton.styleFrom(
+                      foregroundColor: foregroundColor ??
+                          Theme.of(context).appBarTheme.foregroundColor ??
+                          Theme.of(context).colorScheme.onSurface,
+                      padding: const EdgeInsets.symmetric(horizontal: 8),
+                      textStyle: const TextStyle(fontSize: 15),
+                    ),
+                  ),
+                )
+              : null),
+    );
+  }
+}
+
+/// El "?" de la barra de una pantalla: abre su ayuda.
+class BotonAyuda extends StatelessWidget {
+  final AyudaPantalla Function(AppLocalizations l) ayuda;
+  const BotonAyuda(this.ayuda, {super.key});
+
+  @override
+  Widget build(BuildContext context) => IconButton(
+        icon: const Icon(Icons.help_outline),
+        tooltip: context.l10n.ayudaDeEstaPantalla,
+        onPressed: () => mostrarAyuda(context, ayuda(context.l10n)),
+      );
+}
+
+AyudaPantalla ayudaSala(AppLocalizations l) => AyudaPantalla(
+    l.ayudaSalaTitulo,
+    l.ayudaSalaIntro,
+    [l.ayudaSalaPaso1, l.ayudaSalaPaso2, l.ayudaSalaPaso3]);
+AyudaPantalla ayudaConsola(AppLocalizations l) => AyudaPantalla(
+    l.ayudaConsolaTitulo,
+    l.ayudaConsolaIntro,
+    [l.ayudaConsolaPaso1, l.ayudaConsolaPaso2, l.ayudaConsolaPaso3]);
+AyudaPantalla ayudaRepertorio(AppLocalizations l) => AyudaPantalla(
+    l.ayudaRepertorioTitulo,
+    l.ayudaRepertorioIntro,
+    [l.ayudaRepertorioPaso1, l.ayudaRepertorioPaso2, l.ayudaRepertorioPaso3]);
+AyudaPantalla ayudaSecuencias(AppLocalizations l) => AyudaPantalla(
+    l.ayudaSecuenciasTitulo,
+    l.ayudaSecuenciasIntro,
+    [l.ayudaSecuenciasPaso1, l.ayudaSecuenciasPaso2, l.ayudaSecuenciasPaso3]);
+AyudaPantalla ayudaCronogramaLista(AppLocalizations l) => AyudaPantalla(
+    l.ayudaCronogramaListaTitulo, l.ayudaCronogramaListaIntro, [
+  l.ayudaCronogramaListaPaso1,
+  l.ayudaCronogramaListaPaso2,
+  l.ayudaCronogramaListaPaso3
+]);
+AyudaPantalla ayudaGrupo(AppLocalizations l) => AyudaPantalla(
+    l.ayudaGrupoTitulo,
+    l.ayudaGrupoIntro,
+    [l.ayudaGrupoPaso1, l.ayudaGrupoPaso2, l.ayudaGrupoPaso3]);
+
+/// La primera vez que alguien entra a una sala: dos pasos para mandar su
+/// primer pedido. Una sola vez (recordado en el celular y en la cuenta).
+Future<void> mostrarPistaDeLaSala(BuildContext context) async {
+  if (!await UsuarioService.esPrimeraVez('pista_sala_vista')) return;
+  if (!context.mounted) return;
+  final l = context.l10n;
+  await showDialog<void>(
+    context: context,
+    builder: (c) => AlertDialog(
+      scrollable: true,
+      icon: Icon(Icons.touch_app, color: c.acento),
+      title: Text(l.pistaSalaTitulo),
+      content: Text(l.pistaSalaTexto),
+      actions: [
+        FilledButton(
+            onPressed: () => Navigator.pop(c), child: Text(l.entendido)),
+      ],
+    ),
+  );
 }
 
 /// Pantalla vacía con un ícono, un título, una ayuda corta y, si corresponde,
@@ -8349,6 +9613,11 @@ class _MenuHamburguesaState extends State<MenuHamburguesa> {
       ? UsuarioService.streamEsPro(AuthService.currentUser!.uid)
       : null;
 
+  // El menú es un MenuAnchor (y no un PopupMenuButton) porque no es una ruta
+  // de navegación: mientras está abierto la pantalla de atrás sigue viva, y así
+  // un botón del menú se puede arrastrar hacia afuera, al inicio.
+  final MenuController _controlador = MenuController();
+
   @override
   Widget build(BuildContext context) {
     return FutureBuilder<bool>(
@@ -8359,61 +9628,72 @@ class _MenuHamburguesaState extends State<MenuHamburguesa> {
         builder: (context, pro) => ValueListenableBuilder<List<String>>(
           valueListenable: AccesosPersonales.menu,
           builder: (context, menu, _) =>
-              _menu(context, admin.data == true, pro.data == true, menu),
+              _menu(context, admin.data == true, kFuncionesProGratisPorAhora || pro.data == true, menu),
         ),
       ),
     );
   }
 
+  /// Lo que pasa al elegir algo del menú (el menú se cierra antes).
+  void _elegir(String valor) {
+    _controlador.close();
+    if (!mounted) return;
+    Widget? pantalla = valor.startsWith('acc:')
+        ? pantallaDeAcceso(valor.substring(4))
+        : switch (valor) {
+            'progratis' => const ProGratisScreen(),
+            'plan' => const PlanProScreen(),
+            'inicio' => const AccesosInicioScreen(),
+            'colores' => const PaletaPickerScreen(),
+            'idioma' => const IdiomaPickerScreen(),
+            'alertas' => const AlertasScreen(),
+            'eliminar' => const EliminarCuentaScreen(),
+            _ => null,
+          };
+    if (pantalla != null) {
+      Navigator.push(context, MaterialPageRoute(builder: (_) => pantalla));
+    } else if (valor == 'salir') {
+      widget.alSalir?.call();
+    } else if (valor == 'privacidad') {
+      abrirPoliticaPrivacidad(context);
+    } else if (valor == 'guia') {
+      mostrarGuiaDeBienvenida(context);
+    } else if (valor == 'instalar') {
+      mostrarComoInstalar(context);
+    }
+  }
+
+  Widget _item(String valor, String texto) => MenuItemButton(
+        onPressed: () => _elegir(valor),
+        child: Text(texto),
+      );
+
   Widget _menu(
       BuildContext context, bool esAdmin, bool esPro, List<String> menu) {
     final conCuenta = widget.conCuenta;
     final enMenu = conCuenta && esPro ? menu : const <String>[];
-    final boton = PopupMenuButton<String>(
-      icon: Icon(Icons.menu, color: widget.colorIcono),
-      onSelected: (valor) {
-        Widget? pantalla = valor.startsWith('acc:')
-            ? pantallaDeAcceso(valor.substring(4))
-            : switch (valor) {
-                'progratis' => const ProGratisScreen(),
-                'plan' => const PlanProScreen(),
-                'inicio' => const AccesosInicioScreen(),
-                'colores' => const PaletaPickerScreen(),
-                'idioma' => const IdiomaPickerScreen(),
-                'alertas' => const AlertasScreen(),
-                'eliminar' => const EliminarCuentaScreen(),
-                _ => null,
-              };
-        if (pantalla != null) {
-          Navigator.push(context, MaterialPageRoute(builder: (_) => pantalla));
-        } else if (valor == 'salir') {
-          widget.alSalir?.call();
-        } else if (valor == 'privacidad') {
-          abrirPoliticaPrivacidad(context);
-        } else if (valor == 'guia') {
-          mostrarGuiaDeBienvenida(context);
-        } else if (valor == 'instalar') {
-          mostrarComoInstalar(context);
-        }
-      },
-      itemBuilder: (context) => [
+    final boton = MenuAnchor(
+      controller: _controlador,
+      alignmentOffset: const Offset(0, 4),
+      builder: (context, controlador, _) => IconButton(
+        icon: Icon(Icons.menu, color: widget.colorIcono),
+        tooltip: MaterialLocalizations.of(context).showMenuTooltip,
+        onPressed: () =>
+            controlador.isOpen ? controlador.close() : controlador.open(),
+      ),
+      menuChildren: [
         if (conCuenta) ...[
-          if (enMenu.isNotEmpty) _EntradaAccesosMenu(ids: enMenu),
-          PopupMenuItem(value: 'plan', child: Text(context.l10n.planPro)),
-          if (esAdmin)
-            PopupMenuItem(
-                value: 'progratis', child: Text(context.l10n.proGratisTitulo)),
+          if (enMenu.isNotEmpty)
+            _EntradaAccesosMenu(
+                ids: enMenu, alElegir: _elegir, alCerrar: _controlador.close),
+          _item('plan', context.l10n.planPro),
+          if (esAdmin) _item('progratis', context.l10n.proGratisTitulo),
         ],
-        _ItemConfiguracion(conCuenta: conCuenta),
-        PopupMenuItem(value: 'guia', child: Text(context.l10n.comoFunciona)),
-        PopupMenuItem(
-            value: 'privacidad',
-            child: Text(context.l10n.politicaDePrivacidad)),
-        if (kIsWeb)
-          PopupMenuItem(
-              value: 'instalar', child: Text(context.l10n.instalarApp)),
-        if (conCuenta)
-          PopupMenuItem(value: 'salir', child: Text(context.l10n.cerrarSesion)),
+        _ItemConfiguracion(conCuenta: conCuenta, alElegir: _elegir),
+        _item('guia', context.l10n.comoFunciona),
+        _item('privacidad', context.l10n.politicaDePrivacidad),
+        if (kIsWeb) _item('instalar', context.l10n.instalarApp),
+        if (conCuenta) _item('salir', context.l10n.cerrarSesion),
       ],
     );
     if (!conCuenta) return boton;
@@ -8436,23 +9716,18 @@ class _MenuHamburguesaState extends State<MenuHamburguesa> {
   }
 }
 
-/// Lo que se arrastra dentro del menú ☰ para ordenar los accesos.
-class _ArrastreMenu {
-  final String id;
-  const _ArrastreMenu(this.id);
-}
-
 /// Los accesos que la persona mandó al menú ☰, uno debajo del otro. Se tocan
 /// para abrirlos y, manteniéndolos apretados, se arrastran para ordenarlos.
-class _EntradaAccesosMenu extends PopupMenuEntry<String> {
+class _EntradaAccesosMenu extends StatefulWidget {
   final List<String> ids;
-  const _EntradaAccesosMenu({required this.ids});
 
-  @override
-  double get height => ids.length * kMinInteractiveDimension + 28;
+  /// Elegir algo del menú (abrir una pantalla): recibe "acc:" + el acceso.
+  final void Function(String valor) alElegir;
 
-  @override
-  bool represents(String? value) => false;
+  /// Cierra el menú.
+  final VoidCallback alCerrar;
+  const _EntradaAccesosMenu(
+      {required this.ids, required this.alElegir, required this.alCerrar});
 
   @override
   State<_EntradaAccesosMenu> createState() => _EntradaAccesosMenuState();
@@ -8463,8 +9738,31 @@ class _EntradaAccesosMenuState extends State<_EntradaAccesosMenu> {
 
   void _soltar(String arrastrado, int destino) {
     final nuevo = moverAcceso(_ids, arrastrado, destino);
-    setState(() => _ids = nuevo);
+    if (mounted) setState(() => _ids = nuevo);
     AccesosPersonales.guardar(nuevo);
+  }
+
+  bool _menuCerrado = false;
+
+  /// Mientras se arrastra un botón dentro del menú se puede ordenar ahí mismo;
+  /// en cuanto el dedo sale del menú, este se cierra y el arrastre sigue por el
+  /// inicio, donde se puede soltar entre los botones para sacarlo del menú.
+  void _alMoverArrastre(DragUpdateDetails d) {
+    if (_menuCerrado || !mounted) return;
+    // El rectángulo del menú entero (el panel de Material que lo contiene); si
+    // no se encuentra, el de esta lista con un margen.
+    final panel = context.findAncestorRenderObjectOfType<RenderPhysicalShape>();
+    final propia = context.findRenderObject();
+    Rect? menu;
+    if (panel != null && panel.attached && panel.hasSize) {
+      menu = panel.localToGlobal(Offset.zero) & panel.size;
+    } else if (propia is RenderBox && propia.attached && propia.hasSize) {
+      menu = (propia.localToGlobal(Offset.zero) & propia.size)
+          .inflate(24);
+    }
+    if (menu == null || menu.inflate(8).contains(d.globalPosition)) return;
+    _menuCerrado = true;
+    widget.alCerrar();
   }
 
   Widget _fila(BuildContext context, String id, {required bool asa}) {
@@ -8472,7 +9770,7 @@ class _EntradaAccesosMenuState extends State<_EntradaAccesosMenu> {
     return ConstrainedBox(
       constraints: const BoxConstraints(minWidth: 220),
       child: InkWell(
-        onTap: () => Navigator.pop(context, 'acc:$id'),
+        onTap: () => widget.alElegir('acc:$id'),
         child: Container(
           height: kMinInteractiveDimension,
           padding: const EdgeInsetsDirectional.only(start: 12, end: 8),
@@ -8481,10 +9779,26 @@ class _EntradaAccesosMenuState extends State<_EntradaAccesosMenu> {
               Icon(iconoDeAcceso(id), size: 20),
               const SizedBox(width: 12),
               Expanded(child: Text(etiquetaDeAcceso(l, id))),
-              if (asa)
+              if (asa) ...[
+                // Sacarlo del menú y devolverlo al inicio (al final de sus botones).
+                InkResponse(
+                  radius: 18,
+                  onTap: () {
+                    AccesosPersonales.alInicio(id);
+                    widget.alCerrar();
+                  },
+                  child: Tooltip(
+                    message: l.accesosVolverAlInicio,
+                    child: Icon(Icons.arrow_back,
+                        size: 20,
+                        color: Theme.of(context).colorScheme.onSurfaceVariant),
+                  ),
+                ),
+                const SizedBox(width: 10),
                 Icon(Icons.drag_handle,
                     size: 20,
                     color: Theme.of(context).colorScheme.onSurfaceVariant),
+              ],
             ],
           ),
         ),
@@ -8507,9 +9821,10 @@ class _EntradaAccesosMenuState extends State<_EntradaAccesosMenu> {
                   color: Theme.of(context).colorScheme.onSurfaceVariant)),
         ),
         for (var i = 0; i < _ids.length; i++)
-          DragTarget<_ArrastreMenu>(
-            onWillAcceptWithDetails: (d) => d.data.id != _ids[i],
-            onAcceptWithDetails: (d) => _soltar(d.data.id, i),
+          DragTarget<String>(
+            onWillAcceptWithDetails: (d) =>
+                d.data != _ids[i] && _ids.contains(d.data),
+            onAcceptWithDetails: (d) => _soltar(d.data, i),
             builder: (context, candidatos, _) => Container(
               decoration: BoxDecoration(
                 border: Border(
@@ -8519,8 +9834,9 @@ class _EntradaAccesosMenuState extends State<_EntradaAccesosMenu> {
                             : Colors.transparent,
                         width: 2)),
               ),
-              child: LongPressDraggable<_ArrastreMenu>(
-                data: _ArrastreMenu(_ids[i]),
+              child: LongPressDraggable<String>(
+                data: _ids[i],
+                onDragUpdate: _alMoverArrastre,
                 feedback: Material(
                   elevation: 6,
                   borderRadius: BorderRadius.circular(8),
@@ -8543,17 +9859,14 @@ class _EntradaAccesosMenuState extends State<_EntradaAccesosMenu> {
 /// debajo "Colores" e "Idioma" (con animación y una flecha que indica si
 /// está abierta). Al elegir una, el menú se cierra devolviendo 'colores' o
 /// 'idioma' (lo resuelve MenuHamburguesa.onSelected).
-class _ItemConfiguracion extends PopupMenuEntry<String> {
+class _ItemConfiguracion extends StatefulWidget {
   /// Con cuenta real se agrega "Eliminar mi cuenta" dentro del desplegable.
   final bool conCuenta;
 
-  const _ItemConfiguracion({this.conCuenta = false});
+  /// Lo que pasa al elegir una opción (cierra el menú y abre esa pantalla).
+  final void Function(String valor) alElegir;
 
-  @override
-  double get height => kMinInteractiveDimension;
-
-  @override
-  bool represents(String? value) => false;
+  const _ItemConfiguracion({this.conCuenta = false, required this.alElegir});
 
   @override
   State<_ItemConfiguracion> createState() => _ItemConfiguracionState();
@@ -8567,7 +9880,7 @@ class _ItemConfiguracionState extends State<_ItemConfiguracion> {
     final l = context.l10n;
     final color = Theme.of(context).colorScheme.primary;
     Widget opcion(String valor, String texto, {Color? colorTexto}) => InkWell(
-          onTap: () => Navigator.pop(context, valor),
+          onTap: () => widget.alElegir(valor),
           child: Container(
             height: kMinInteractiveDimension,
             alignment: AlignmentDirectional.centerStart,
@@ -8648,7 +9961,7 @@ class PaletaPickerScreen extends StatelessWidget {
     final esOscuro = Theme.of(context).brightness == Brightness.dark;
 
     return Scaffold(
-      appBar: AppBar(title: Text(context.l10n.colorDeLaApp)),
+      appBar: AppBarAtras(title: Text(context.l10n.colorDeLaApp)),
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
@@ -8750,7 +10063,7 @@ class IdiomaPickerScreen extends StatelessWidget {
     }
 
     return Scaffold(
-      appBar: AppBar(title: Text(l.idioma)),
+      appBar: AppBarAtras(title: Text(l.idioma)),
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
@@ -8862,7 +10175,7 @@ class CrearSalaScreen extends StatefulWidget {
 class _CrearSalaScreenState extends State<CrearSalaScreen> {
   final _nameController = TextEditingController();
 
-  final String _pin = generarCodigoSala();
+  String _pin = generarCodigoSala();
 
   final _rolController = TextEditingController();
 
@@ -8870,6 +10183,106 @@ class _CrearSalaScreenState extends State<CrearSalaScreen> {
   bool _intentado = false;
 
   bool _procesando = false;
+
+  @override
+  void initState() {
+    super.initState();
+    // Nombre y rol ya cargados con lo último que usó la persona (editables).
+    DatosDeSalaRecordados.cargar(crear: true).then((d) {
+      if (!mounted) return;
+      if (_nameController.text.isEmpty) _nameController.text = d.nombre;
+      if (_rolController.text.isEmpty) _rolController.text = d.rol;
+      setState(() {});
+    });
+  }
+
+  /// Elegir un código propio (para una sala fija, por ejemplo la de la iglesia).
+  Future<void> _elegirCodigoPropio() async {
+    final l = context.l10n;
+    final ctrl = TextEditingController();
+    String? estado; // null = sin comprobar, 'ok', 'uso', 'invalido'
+    var comprobando = false;
+    final elegido = await showModalBottomSheet<String>(
+      context: context,
+      isScrollControlled: true,
+      showDragHandle: true,
+      builder: (c) => StatefulBuilder(
+        builder: (c, setS) => Padding(
+          padding: EdgeInsets.only(
+              bottom: MediaQuery.viewInsetsOf(c).bottom, left: 20, right: 20),
+          child: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(l.codigoPropioTitulo,
+                    style: Theme.of(c).textTheme.titleLarge),
+                const SizedBox(height: 4),
+                Text(l.codigoPropioAyuda,
+                    style: Theme.of(c).textTheme.bodyMedium),
+                const SizedBox(height: 12),
+                TextField(
+                  controller: ctrl,
+                  autofocus: true,
+                  maxLength: 8,
+                  textCapitalization: TextCapitalization.characters,
+                  inputFormatters: [
+                    FilteringTextInputFormatter.allow(RegExp('[A-Za-z0-9]')),
+                  ],
+                  onChanged: (_) => setS(() => estado = null),
+                  decoration: InputDecoration(
+                    border: const OutlineInputBorder(),
+                    counterText: '',
+                    helperText: estado == 'ok' ? l.codigoPropioDisponible : null,
+                    errorText: estado == 'uso'
+                        ? l.codigoPropioEnUso
+                        : estado == 'invalido'
+                            ? l.codigoPropioInvalido
+                            : null,
+                  ),
+                ),
+                const SizedBox(height: 12),
+                Align(
+                  alignment: Alignment.centerRight,
+                  child: Wrap(spacing: 8, children: [
+                    TextButton(
+                        onPressed: () => Navigator.pop(c),
+                        child: Text(l.cancelar)),
+                    FilledButton(
+                      onPressed: comprobando
+                          ? null
+                          : () async {
+                              final codigo = ctrl.text.trim().toUpperCase();
+                              if (!codigoDeSalaPropioValido(codigo)) {
+                                setS(() => estado = 'invalido');
+                                return;
+                              }
+                              setS(() => comprobando = true);
+                              final libre = await salaLibre(codigo);
+                              if (!c.mounted) return;
+                              if (libre) {
+                                Navigator.pop(c, codigo);
+                              } else {
+                                setS(() {
+                                  comprobando = false;
+                                  estado = 'uso';
+                                });
+                              }
+                            },
+                      child: Text(l.codigoPropioUsar),
+                    ),
+                  ]),
+                ),
+                const SizedBox(height: 16),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+    _soltarDespues([ctrl]);
+    if (elegido != null && mounted) setState(() => _pin = elegido);
+  }
 
   Future<void> _crearYEntrar() async {
     final nombre = _nameController.text.trim();
@@ -8886,6 +10299,9 @@ class _CrearSalaScreenState extends State<CrearSalaScreen> {
       await AuthService.asegurarSesion();
 
       if (!mounted) return;
+      await DatosDeSalaRecordados.guardar(
+          nombre: nombre, rol: _rolController.text, crear: true);
+      if (!mounted) return;
       final comoSonidista =
           await decidirEntradaSonidista(context, _rolController.text);
 
@@ -8897,7 +10313,7 @@ class _CrearSalaScreenState extends State<CrearSalaScreen> {
 
       if (comoSonidista) {
         if (!mounted) return;
-        await entrarComoSonidista(context, _pin);
+        await entrarComoSonidista(context, _pin, nombre: nombre);
 
         return;
       }
@@ -8955,7 +10371,7 @@ class _CrearSalaScreenState extends State<CrearSalaScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: Text(context.l10n.configurarSala)),
+      appBar: AppBarAtras(title: Text(context.l10n.configurarSala)),
       body: SingleChildScrollView(
         padding: rellenoFormulario(context),
         child: Column(
@@ -9017,23 +10433,20 @@ class _CrearSalaScreenState extends State<CrearSalaScreen> {
               ),
             ),
             const SizedBox(height: 16),
-            TextField(
+            SelectorDeRol(
               controller: _rolController,
-              textCapitalization: TextCapitalization.sentences,
-              textInputAction: TextInputAction.done,
-              onChanged: (_) {
-                if (_intentado) setState(() {});
-              },
-              onSubmitted: (_) => _crearYEntrar(),
-              decoration: InputDecoration(
-                labelText: context.l10n.tuRolEjSonidistaGuitarrista,
-                errorText: _intentado && _rolController.text.trim().isEmpty
-                    ? context.l10n.escribiTuRol
-                    : null,
-                border: const OutlineInputBorder(),
+              intentado: _intentado,
+              alCambiar: () => setState(() {}),
+            ),
+            Align(
+              alignment: AlignmentDirectional.centerStart,
+              child: TextButton.icon(
+                icon: const Icon(Icons.edit_outlined, size: 18),
+                label: Text(context.l10n.codigoPropioEnlace),
+                onPressed: _elegirCodigoPropio,
               ),
             ),
-            const SizedBox(height: 24),
+            const SizedBox(height: 16),
             SizedBox(
               width: double.infinity,
               child: FilledButton(
@@ -9102,7 +10515,7 @@ class _EscanearQrScreenState extends State<EscanearQrScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: Text(context.l10n.escanearQr)),
+      appBar: AppBarAtras(title: Text(context.l10n.escanearQr)),
       body: Stack(
         children: [
           MobileScanner(
@@ -9158,6 +10571,18 @@ class _UnirmeSalaScreenState extends State<UnirmeSalaScreen> {
 
   bool _procesando = false;
 
+  @override
+  void initState() {
+    super.initState();
+    // Nombre y rol ya cargados con lo último que usó la persona (editables).
+    DatosDeSalaRecordados.cargar(crear: false).then((d) {
+      if (!mounted) return;
+      if (_nameController.text.isEmpty) _nameController.text = d.nombre;
+      if (_rolController.text.isEmpty) _rolController.text = d.rol;
+      setState(() {});
+    });
+  }
+
   Future<void> _unirmeASala() async {
     final pin = _pinController.text.trim().toUpperCase();
 
@@ -9187,10 +10612,27 @@ class _UnirmeSalaScreenState extends State<UnirmeSalaScreen> {
         return;
       }
 
+      await DatosDeSalaRecordados.guardar(
+          nombre: nombre, rol: _rolController.text, crear: false);
+
       if (comoSonidista) {
         if (!mounted) return;
-        await entrarComoSonidista(context, pin);
+        await entrarComoSonidista(context, pin, nombre: nombre);
 
+        return;
+      }
+
+      // Dos personas no pueden tener el mismo nombre en una sala: los pedidos
+      // y los mensajes se identifican por el nombre.
+      final nombreLibre = await MensajesSalaService.reservarNombre(
+          pin, nombre, _rolController.text.trim());
+      if (!nombreLibre) {
+        if (!mounted) return;
+        setState(() => _procesando = false);
+        ScaffoldMessenger.of(context)
+          ..clearSnackBars()
+          ..showSnackBar(
+              SnackBar(content: Text(context.l10n.nombreYaEnLaSala(nombre))));
         return;
       }
 
@@ -9249,7 +10691,7 @@ class _UnirmeSalaScreenState extends State<UnirmeSalaScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: Text(context.l10n.unirseASala)),
+      appBar: AppBarAtras(title: Text(context.l10n.unirseASala)),
       body: SingleChildScrollView(
         padding: rellenoFormulario(context),
         child: Column(
@@ -9304,21 +10746,10 @@ class _UnirmeSalaScreenState extends State<UnirmeSalaScreen> {
               ),
             ),
             const SizedBox(height: 16),
-            TextField(
+            SelectorDeRol(
               controller: _rolController,
-              textCapitalization: TextCapitalization.sentences,
-              textInputAction: TextInputAction.done,
-              onChanged: (_) {
-                if (_intentado) setState(() {});
-              },
-              onSubmitted: (_) => _unirmeASala(),
-              decoration: InputDecoration(
-                labelText: context.l10n.tuRolEjSonidistaGuitarrista,
-                errorText: _intentado && _rolController.text.trim().isEmpty
-                    ? context.l10n.escribiTuRol
-                    : null,
-                border: const OutlineInputBorder(),
-              ),
+              intentado: _intentado,
+              alCambiar: () => setState(() {}),
             ),
             const SizedBox(height: 24),
             SizedBox(
@@ -9390,7 +10821,7 @@ class MisSalasScreen extends StatelessWidget {
     final controller = TextEditingController(text: nombreActual);
     final nuevo = await showDialog<String>(
       context: context,
-      builder: (context) => AlertDialog(
+      builder: (context) => AlertDialog(scrollable: true, 
         title: Text(context.l10n.nombreParaEstaSala),
         content: TextField(
           controller: controller,
@@ -9428,7 +10859,7 @@ class MisSalasScreen extends StatelessWidget {
   /// abrir la app puede tardar un instante y no es que falte iniciar sesión.
   Widget _construir(BuildContext context, User? user, bool cargando) {
     return Scaffold(
-      appBar: AppBar(title: Text(context.l10n.misSalas2)),
+      appBar: AppBarAtras(title: Text(context.l10n.misSalas2)),
       body: (user == null || user.isAnonymous)
           ? (cargando
               ? const Center(child: CircularProgressIndicator())
@@ -9657,7 +11088,7 @@ Future<List<PestanaSala>?> elegirPestanasSala(
   return showDialog<List<PestanaSala>>(
     context: context,
     builder: (context) => StatefulBuilder(
-      builder: (context, setDialog) => AlertDialog(
+      builder: (context, setDialog) => AlertDialog(scrollable: true, 
         title: Text(context.l10n.queQueresVerEnLa),
         content: Column(
           mainAxisSize: MainAxisSize.min,
@@ -9777,7 +11208,14 @@ class _RequestScreenState extends State<RequestScreen>
     AnchoContenido.ampliar();
     _vigilarConexion();
     _vigilarRespuestas();
+    _vigilarMensajes();
+    MensajesSalaService.reservarNombre(
+        widget.codigoSala, widget.userName, widget.rol);
     _precargaSub = SecuenciasService.precargarDeSala(widget.codigoSala);
+    // Primera vez en una sala: dos pasos para mandar el primer pedido.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) mostrarPistaDeLaSala(context);
+    });
 
     MiembrosSalaService.registrarPresencia(widget.codigoSala).catchError(
         (e) => debugPrint('No se pudo registrar presencia en la sala: $e'));
@@ -9797,6 +11235,7 @@ class _RequestScreenState extends State<RequestScreen>
     _customPedidoController.dispose();
     _conexionSub?.cancel();
     _respuestasSub?.cancel();
+    _mensajesSub?.cancel();
     _precargaSub?.cancel();
     ReproductorSecuencias.liberarListos();
     _messenger?.hideCurrentMaterialBanner();
@@ -9808,6 +11247,48 @@ class _RequestScreenState extends State<RequestScreen>
 
   /// Avisa (vibración, sonido y cartel) cuando la consola responde o atiende
   /// un pedido mío, aunque esté mirando un PDF o un cifrado.
+  StreamSubscription<QuerySnapshot<Map<String, dynamic>>>? _mensajesSub;
+  bool _mensajesCargados = false;
+
+  /// Mensajes que el sonidista le escribe a la sala o a esta persona: se avisan
+  /// apenas llegan. Lo que ya estaba escrito antes de entrar no se repite.
+  void _vigilarMensajes() {
+    _mensajesSub = FirebaseFirestore.instance
+        .collection('salas')
+        .doc(widget.codigoSala)
+        .collection('mensajes')
+        .orderBy('createdAt', descending: true)
+        .limit(10)
+        .snapshots()
+        .listen((s) {
+      final nuevos = <String>[];
+      if (_mensajesCargados) {
+        for (final c in s.docChanges) {
+          if (c.type != DocumentChangeType.added) continue;
+          final d = c.doc.data();
+          if (d == null) continue;
+          final texto = (d['texto'] as String? ?? '').trim();
+          if (texto.isEmpty) continue;
+          if (MensajesSalaService.esParaMi(
+              d['para'] as String? ?? '', widget.userName)) {
+            nuevos.add(texto);
+          }
+        }
+      }
+      _mensajesCargados = true;
+      if (nuevos.isEmpty || !mounted) return;
+      AlertasService.cargar()
+          .then((c) => AlertasService.avisar(c, urgente: false));
+      _messenger?.showSnackBar(SnackBar(
+        content: Text(context.l10n.mensajeDeConsola(nuevos.join('\n')),
+            style: const TextStyle(fontWeight: FontWeight.bold)),
+        duration: const Duration(seconds: 12),
+        behavior: SnackBarBehavior.floating,
+        showCloseIcon: true,
+      ));
+    }, onError: (_) {});
+  }
+
   void _vigilarRespuestas() {
     _respuestasSub = FirebaseFirestore.instance
         .collection('salas')
@@ -9820,23 +11301,32 @@ class _RequestScreenState extends State<RequestScreen>
         .listen((s) {
       final aviso = _avisoDeRespuesta(s);
       if (aviso == null || !mounted) return;
+      // En Pedidos la respuesta ya se ve en la lista: ni tarjeta ni sonido.
+      if (_estaEnPedidos()) return;
       AlertasService.cargar().then((c) {
         AlertasService.avisar(c, urgente: false);
       });
-      _messenger?.showSnackBar(SnackBar(
-        content:
-            Text(aviso, style: const TextStyle(fontWeight: FontWeight.bold)),
-        duration: const Duration(seconds: 6),
-        behavior: SnackBarBehavior.floating,
-      ));
+      AvisoSuperior.mostrar(aviso.etiqueta, aviso.texto);
     }, onError: (_) {});
+  }
+
+  /// ¿La persona está mirando la pantalla de Pedidos? (Con la sala en pantalla
+  /// ancha, Pedidos siempre está a la vista.) Si hay un cifrado, un PDF u otra
+  /// pantalla encima, no.
+  bool _estaEnPedidos() {
+    final ruta = ModalRoute.of(context);
+    if (ruta != null && !ruta.isCurrent) return false;
+    if (esSalaAncha(context, _pestanas)) return true;
+    final i = _pestanas.indexOf(PestanaSala.pedidos);
+    return i >= 0 && _tabController.index == i;
   }
 
   /// Texto del aviso si en este cambio la consola respondió o atendió un
   /// pedido; null si no hay nada nuevo (o es la primera carga).
-  String? _avisoDeRespuesta(QuerySnapshot<Map<String, dynamic>> s) {
+  ({String etiqueta, String texto})? _avisoDeRespuesta(
+      QuerySnapshot<Map<String, dynamic>> s) {
     final l = context.l10n;
-    String? aviso;
+    ({String etiqueta, String texto})? aviso;
     for (final cambio in s.docChanges) {
       final d = cambio.doc.data();
       if (d == null) continue;
@@ -9848,9 +11338,9 @@ class _RequestScreenState extends State<RequestScreen>
       _estadoRespuestas[cambio.doc.id] = nuevo;
       if (!_respuestasCargadas || antes == null) continue;
       if (nuevo.respuesta.isNotEmpty && nuevo.respuesta != antes.respuesta) {
-        aviso = l.consola(nuevo.respuesta);
+        aviso = (etiqueta: l.consolaTeRespondio, texto: nuevo.respuesta);
       } else if (nuevo.atendido && !antes.atendido) {
-        aviso = '${l.pedidoAtendido}: ${d['pedido']}';
+        aviso = (etiqueta: l.pedidoAtendido, texto: '${d['pedido']}');
       }
     }
     _respuestasCargadas = true;
@@ -9965,6 +11455,8 @@ class _RequestScreenState extends State<RequestScreen>
   }
 
   Future<void> _cerrarSesion(BuildContext context) async {
+    // Se libera el nombre para que otra persona pueda usarlo en esta sala.
+    await MensajesSalaService.liberarNombre(widget.codigoSala, widget.userName);
     await borrarSesionDeSala();
 
     if (!context.mounted) return;
@@ -10107,9 +11599,11 @@ class _RequestScreenState extends State<RequestScreen>
 
   /// Selector Más / Menos con una fuente por botón, y debajo las frases
   /// rápidas de la persona.
-  Widget _construirGridFrases(List<String> pedidosRapidos) {
+  Widget _construirGridFrases(List<String> pedidosRapidos,
+      [List<String>? fuentesPropias]) {
     final l = context.l10n;
-    final fuentes = AppConstants.fuentesPedido(l);
+    // Los botones salen en el orden en que cada persona los acomodó.
+    final fuentes = fuentesPropias ?? AppConstants.fuentesPedido(l);
     final colorModo = _modoMenos ? Colors.deepOrangeAccent : context.acento;
     const delegado = SliverGridDelegateWithFixedCrossAxisCount(
         crossAxisCount: 3,
@@ -10132,8 +11626,8 @@ class _RequestScreenState extends State<RequestScreen>
                 capitalizar(fuentes[i]),
                 colorModo,
                 () => _enviarMensaje(_modoMenos
-                    ? l.pedirMenos(fuentes[i])
-                    : l.pedirMas(fuentes[i])),
+                    ? l.pedirMenos(fuentes[i].toLowerCase())
+                    : l.pedirMas(fuentes[i].toLowerCase())),
               ),
               childCount: fuentes.length,
             ),
@@ -10157,7 +11651,7 @@ class _RequestScreenState extends State<RequestScreen>
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
+      appBar: AppBarAtras(
         title: InkWell(
           borderRadius: BorderRadius.circular(12),
           onTap: () => mostrarCompartirSala(context, widget.codigoSala),
@@ -10173,13 +11667,19 @@ class _RequestScreenState extends State<RequestScreen>
               Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Text(
-                    context.l10n.sala(widget.codigoSala),
-                    maxLines: 1,
-                    style: TextStyle(
-                        fontSize: 12,
-                        fontWeight: FontWeight.bold,
-                        color: context.acento),
+                  // Con más botones en la barra el título tiene poco lugar: se
+                  // muestra solo el código (el ícono de QR ya dice que es la sala)
+                  // y, si aun así no entra, se achica en vez de desbordar.
+                  Flexible(
+                    child: Text(
+                      widget.codigoSala,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.bold,
+                          color: context.acento),
+                    ),
                   ),
                   const SizedBox(width: 4),
                   Icon(Icons.qr_code_2, size: 16, color: context.acento),
@@ -10201,6 +11701,7 @@ class _RequestScreenState extends State<RequestScreen>
         ),
 
         actions: [
+          const BotonAyuda(ayudaSala),
           IconButton(
             icon: Icon(
                 _pantallaEncendida ? Icons.lightbulb : Icons.lightbulb_outline),
@@ -10259,19 +11760,24 @@ class _RequestScreenState extends State<RequestScreen>
                         AppConstants.pedidosRapidos(context.l10n));
                   }
 
-                  return StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
-                    stream: FrasesService.streamFrases(user.uid),
-                    builder: (context, snapshot) {
-                      final docs = snapshot.data?.docs;
+                  return StreamBuilder<List<String>?>(
+                    stream: FuentesService.streamFuentes(user.uid),
+                    builder: (context, snapFuentes) =>
+                        StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
+                      stream: FrasesService.streamFrases(user.uid),
+                      builder: (context, snapshot) {
+                        final docs = snapshot.data?.docs;
 
-                      final pedidosRapidos = (docs == null || docs.isEmpty)
-                          ? AppConstants.pedidosRapidos(context.l10n)
-                          : docs
-                              .map((d) => d.data()['texto'] as String)
-                              .toList();
+                        final pedidosRapidos = (docs == null || docs.isEmpty)
+                            ? AppConstants.pedidosRapidos(context.l10n)
+                            : docs
+                                .map((d) => d.data()['texto'] as String)
+                                .toList();
 
-                      return _construirGridFrases(pedidosRapidos);
-                    },
+                        return _construirGridFrases(
+                            pedidosRapidos, snapFuentes.data);
+                      },
+                    ),
                   );
                 });
                 final entrada = Padding(
@@ -10553,7 +12059,7 @@ Future<void> editarNotaSonido(BuildContext context, String codigoSala,
   final controlador = TextEditingController(text: notaActual);
   final texto = await showDialog<String>(
     context: context,
-    builder: (c) => AlertDialog(
+    builder: (c) => AlertDialog(scrollable: true, 
       title: Text(c.l10n.notaDeSonido),
       content: TextField(
         controller: controlador,
@@ -10575,7 +12081,9 @@ Future<void> editarNotaSonido(BuildContext context, String codigoSala,
       ],
     ),
   );
-  controlador.dispose();
+  // El diálogo sigue animando su cierre un instante más: liberar el
+  // controlador recién después evita el error "usado tras dispose".
+  Future.delayed(const Duration(milliseconds: 500), controlador.dispose);
   if (texto == null) return;
   try {
     await SetlistService.guardarNotaSonido(codigoSala, itemId, texto);
@@ -10613,8 +12121,7 @@ class _TarjetaTemaActualState extends State<TarjetaTemaActual> {
       builder: (context, snapshot) {
         final docs = snapshot.data?.docs;
         if (docs == null || docs.isEmpty) return const SizedBox.shrink();
-        final pos = temaActualYSiguiente(
-            docs.map((d) => estadoDeTema(d.data())).toList());
+        final pos = temaActualSegunProximo(docs.map((d) => d.data()).toList());
         if (pos.actual == null) return const SizedBox.shrink();
         final actual = docs[pos.actual!];
         final titulo = actual.data()['titulo'] as String? ?? '';
@@ -10749,6 +12256,25 @@ class SetlistTab extends StatelessWidget {
     FocusManager.instance.primaryFocus?.unfocus();
   }
 
+  /// Arma una función que compara una canción con el setlist de la sala (ver
+  /// [repetidaEnSetlist]) para mostrarla apagada, o con un aviso de tono, y que
+  /// no se agregue dos veces.
+  Future<({bool apagada, String? otroTono}) Function(Map<String, dynamic>)>
+      _detectorDeRepetidas() async {
+    final lista = await SetlistService.streamSetlist(codigoSala).first;
+    final temas = [for (final d in lista.docs) d.data()];
+    return (c) => repetidaEnSetlist(c, temas);
+  }
+
+  /// Fila apagada de una canción que ya está en el setlist.
+  Widget _filaYaEnSetlist(BuildContext context, String titulo) => ListTile(
+        enabled: false,
+        leading: const Icon(Icons.check_circle_outline, color: Colors.grey),
+        title: Text(titulo, style: const TextStyle(color: Colors.grey)),
+        subtitle: Text(context.l10n.yaEstaEnElSetlist,
+            style: const TextStyle(color: Colors.grey)),
+      );
+
   Future<void> _elegirDesdeBiblioteca(BuildContext context) async {
     final user = AuthService.currentUser;
 
@@ -10769,9 +12295,13 @@ class SetlistTab extends StatelessWidget {
 
     final esPro = kFuncionesProGratisPorAhora ||
         await UsuarioService.streamEsPro(user.uid).first;
+    final yaEnLista = await _detectorDeRepetidas();
     if (!context.mounted) return;
 
-    final seleccion = await showModalBottomSheet<Map<String, dynamic>>(
+    // Las canciones tildadas (por id), en el orden en que se fueron eligiendo.
+    final elegidas = <String, Map<String, dynamic>>{};
+
+    final seleccion = await showModalBottomSheet<List<Map<String, dynamic>>>(
       context: context,
       isScrollControlled: true,
       builder: (context) {
@@ -10891,19 +12421,60 @@ class SetlistTab extends StatelessWidget {
                                     );
                                   }
 
+                                  final repetida = yaEnLista(data);
+                                  if (repetida.apagada) {
+                                    return _filaYaEnSetlist(context,
+                                        data['titulo'] as String? ?? '');
+                                  }
+
+                                  final idCancion = '${data['id']}';
+                                  final marcada = elegidas.containsKey(idCancion);
                                   return ListTile(
-                                    leading: Icon(Icons.picture_as_pdf,
+                                    leading: Icon(
+                                        marcada
+                                            ? Icons.check_circle
+                                            : Icons.picture_as_pdf,
                                         color: context.acento),
+                                    tileColor: marcada
+                                        ? context.acento.withValues(alpha: 0.12)
+                                        : null,
                                     title: TituloResaltado(
                                         titulo: data['titulo'] as String? ?? '',
                                         busqueda: controllerTitulo.text),
-                                    subtitle: Text(
-                                        data['tonalidad'] as String? ?? ''),
-                                    onTap: () => Navigator.pop(context, data),
+                                    subtitle: Text([
+                                      data['tonalidad'] as String? ?? '',
+                                      if (repetida.otroTono != null)
+                                        context.l10n.yaEstaEnElSetlistEnTono(
+                                            repetida.otroTono!)
+                                    ].where((s) => s.isNotEmpty).join(' · ')),
+                                    onTap: () => setModalState(() {
+                                      if (marcada) {
+                                        elegidas.remove(idCancion);
+                                      } else {
+                                        elegidas[idCancion] = data;
+                                      }
+                                    }),
                                   );
                                 },
                               ),
                       ),
+                      if (elegidas.isNotEmpty)
+                        SafeArea(
+                          top: false,
+                          child: Padding(
+                            padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
+                            child: SizedBox(
+                              width: double.infinity,
+                              child: FilledButton.icon(
+                                onPressed: () => Navigator.pop(
+                                    context, elegidas.values.toList()),
+                                icon: const Icon(Icons.playlist_add),
+                                label: Text(context.l10n
+                                    .agregarNCanciones(elegidas.length)),
+                              ),
+                            ),
+                          ),
+                        ),
                     ],
                   );
                 },
@@ -10914,15 +12485,9 @@ class SetlistTab extends StatelessWidget {
       },
     );
 
-    if (seleccion == null || !context.mounted) return;
+    if (seleccion == null || seleccion.isEmpty || !context.mounted) return;
 
-    await _confirmarAgregar(
-      context,
-      seleccion['titulo'] as String? ?? '',
-      seleccion['pdfUrl'] as String? ?? '',
-      cifradoTexto: seleccion['cifradoTexto'] as String? ?? '',
-      cifradoVersion: seleccion['cifradoVersion'] as int?,
-    );
+    await _confirmarAgregarVarios(context, seleccion);
   }
 
   /// Trae de una sola vez todas las canciones de todos los que pasaron por
@@ -10938,8 +12503,13 @@ class SetlistTab extends StatelessWidget {
   Future<void> _buscarEntreCompaneros(BuildContext context) async {
     final controllerTitulo = TextEditingController();
     final controllerTonalidad = TextEditingController();
+    final yaEnLista = await _detectorDeRepetidas();
+    if (!context.mounted) return;
 
-    final seleccion = await showModalBottomSheet<Map<String, dynamic>>(
+    // Las canciones tildadas (por URL del PDF), en el orden en que se eligieron.
+    final elegidas = ValueNotifier<Map<String, Map<String, dynamic>>>({});
+
+    final seleccion = await showModalBottomSheet<List<Map<String, dynamic>>>(
       context: context,
       isScrollControlled: true,
       builder: (context) {
@@ -11008,7 +12578,7 @@ class SetlistTab extends StatelessWidget {
                         snapshot.data != null)
                       ListenableBuilder(
                         listenable: Listenable.merge(
-                            [controllerTitulo, controllerTonalidad]),
+                            [controllerTitulo, controllerTonalidad, elegidas]),
                         builder: (context, _) {
                           final sugerencias =
                               RepertorioService.filtrarPorTituloYTonalidad(
@@ -11054,9 +12624,26 @@ class SetlistTab extends StatelessWidget {
                                                   as String? ??
                                               '';
 
+                                      final repetida = yaEnLista(data);
+                                      if (repetida.apagada) {
+                                        return _filaYaEnSetlist(context,
+                                            data['titulo'] as String? ?? '');
+                                      }
+
+                                      final claveCancion =
+                                          '${data['pdfUrl']}';
+                                      final marcada = elegidas.value
+                                          .containsKey(claveCancion);
                                       return ListTile(
-                                        leading: Icon(Icons.picture_as_pdf,
+                                        leading: Icon(
+                                            marcada
+                                                ? Icons.check_circle
+                                                : Icons.picture_as_pdf,
                                             color: context.acento),
+                                        tileColor: marcada
+                                            ? context.acento
+                                                .withValues(alpha: 0.12)
+                                            : null,
                                         title: TituloResaltado(
                                             titulo:
                                                 data['titulo'] as String? ?? '',
@@ -11065,13 +12652,24 @@ class SetlistTab extends StatelessWidget {
                                           [
                                             tonalidad,
                                             if (propietario.isNotEmpty)
-                                              context.l10n.de(propietario)
+                                              context.l10n.de(propietario),
+                                            if (repetida.otroTono != null)
+                                              context.l10n
+                                                  .yaEstaEnElSetlistEnTono(
+                                                      repetida.otroTono!)
                                           ]
                                               .where((s) => s.isNotEmpty)
                                               .join(' · '),
                                         ),
-                                        onTap: () =>
-                                            Navigator.pop(context, data),
+                                        onTap: () {
+                                          final nuevas = {...elegidas.value};
+                                          if (marcada) {
+                                            nuevas.remove(claveCancion);
+                                          } else {
+                                            nuevas[claveCancion] = data;
+                                          }
+                                          elegidas.value = nuevas;
+                                        },
                                       );
                                     },
                                   ),
@@ -11081,6 +12679,24 @@ class SetlistTab extends StatelessWidget {
                           );
                         },
                       ),
+                    ValueListenableBuilder<Map<String, Map<String, dynamic>>>(
+                      valueListenable: elegidas,
+                      builder: (context, tildadas, _) => tildadas.isEmpty
+                          ? const SizedBox.shrink()
+                          : Padding(
+                              padding: const EdgeInsets.only(top: 8),
+                              child: SizedBox(
+                                width: double.infinity,
+                                child: FilledButton.icon(
+                                  onPressed: () => Navigator.pop(
+                                      context, tildadas.values.toList()),
+                                  icon: const Icon(Icons.playlist_add),
+                                  label: Text(context.l10n
+                                      .agregarNCanciones(tildadas.length)),
+                                ),
+                              ),
+                            ),
+                    ),
                     const SizedBox(height: 12),
                   ],
                 ),
@@ -11091,15 +12707,9 @@ class SetlistTab extends StatelessWidget {
       },
     );
 
-    if (seleccion == null || !context.mounted) return;
+    if (seleccion == null || seleccion.isEmpty || !context.mounted) return;
 
-    await _confirmarAgregar(
-      context,
-      seleccion['titulo'] as String? ?? '',
-      seleccion['pdfUrl'] as String? ?? '',
-      cifradoTexto: seleccion['cifradoTexto'] as String? ?? '',
-      cifradoVersion: seleccion['cifradoVersion'] as int?,
-    );
+    await _confirmarAgregarVarios(context, seleccion);
   }
 
   /// Arma un resumen en texto plano del setlist (orden, título, estado) y
@@ -11176,28 +12786,49 @@ class SetlistTab extends StatelessWidget {
     );
   }
 
-  Future<void> _confirmarAgregar(
-      BuildContext context, String titulo, String pdfUrl,
-      {String cifradoTexto = '', int? cifradoVersion}) async {
-    if (titulo.isEmpty || pdfUrl.isEmpty) return;
+  /// Suma varias canciones de una vez, en el orden en que se eligieron. Todas
+  /// entran como "Pendiente"; solo la primera queda como "Próximo" si la lista
+  /// todavía no tenía uno.
+  Future<void> _confirmarAgregarVarios(
+      BuildContext context, List<Map<String, dynamic>> canciones) async {
+    final validas = [
+      for (final c in canciones)
+        if ((c['titulo'] as String? ?? '').isNotEmpty &&
+            (c['pdfUrl'] as String? ?? '').isNotEmpty)
+          c
+    ];
+    if (validas.isEmpty) return;
 
     final actual = await SetlistService.streamSetlist(codigoSala).first;
-
-    await SetlistService.agregarAlSetlist(
-      codigoSala: codigoSala,
-      titulo: titulo,
-      pdfUrl: pdfUrl,
-      subidoPor: nombreUsuario,
-      orden: actual.docs.length,
-      cifradoTexto: cifradoTexto,
-      cifradoVersion: cifradoVersion,
-    );
+    var hayProximo = SetlistService.indiceProximo(
+            actual.docs.map((d) => d.data()).toList()) >=
+        0;
+    var orden = actual.docs.length;
+    var agregadas = 0;
+    for (final c in validas) {
+      if (orden >= kMaximoSetlist) break;
+      await SetlistService.agregarAlSetlist(
+        codigoSala: codigoSala,
+        titulo: c['titulo'] as String,
+        pdfUrl: c['pdfUrl'] as String,
+        subidoPor: nombreUsuario,
+        orden: orden++,
+        tonalidad: c['tonalidad'] as String? ?? '',
+        cifradoTexto: c['cifradoTexto'] as String? ?? '',
+        cifradoVersion: c['cifradoVersion'] as int?,
+        esProximo: !hayProximo,
+      );
+      hayProximo = true;
+      agregadas++;
+    }
 
     if (context.mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-            content: Text(context.l10n.agregado(titulo)),
-            duration: const Duration(seconds: 1)),
+            content: Text(agregadas == 1
+                ? context.l10n.agregado(validas.first['titulo'] as String)
+                : context.l10n.cancionesAgregadas(agregadas)),
+            duration: const Duration(seconds: 2)),
       );
     }
   }
@@ -11256,7 +12887,7 @@ class SetlistTab extends StatelessWidget {
           }
 
           final primerPendienteIndex =
-              docs.indexWhere((d) => estadoDe(d.data()) == 'pendiente');
+              SetlistService.indiceProximo(docs.map((d) => d.data()).toList());
 
           Widget construirItem(BuildContext context, int i) {
             final doc = docs[i];
@@ -11298,14 +12929,23 @@ class SetlistTab extends StatelessWidget {
               key: ValueKey(doc.id),
               tileColor: esProximo
                   ? context.acento.withValues(alpha: 0.06)
-                  : (pausado ? Colors.orange.withValues(alpha: 0.08) : null),
+                  : null,
               leading: PopupMenuButton<String>(
                 tooltip: context.l10n.cambiarEstadoDelTema,
                 icon: Icon(iconosEstado[estado],
                     color: coloresEstado[estado] ??
                         context.acento.withValues(alpha: 0.5)),
-                onSelected: (nuevoEstado) => SetlistService.actualizarEstado(
-                    codigoSala, doc.id, nuevoEstado),
+                onSelected: (nuevoEstado) => nuevoEstado == 'pendiente'
+                    ? SetlistService.marcarProximo(
+                        codigoSala,
+                        doc.id,
+                        docs
+                            .where((d) => d.data()['proximo'] == true)
+                            .map((d) => d.id))
+                    : SetlistService.cambiarEstadoYAvanzar(
+                        codigoSala, doc.id, nuevoEstado, [
+                        for (final d in docs) (id: d.id, datos: d.data())
+                      ]),
                 itemBuilder: (context) => [
                   PopupMenuItem(
                       value: 'pendiente', child: Text(context.l10n.pendiente)),
@@ -11326,10 +12966,7 @@ class SetlistTab extends StatelessWidget {
                     style: TextStyle(
                       decoration:
                           completado ? TextDecoration.lineThrough : null,
-                      fontStyle: pausado ? FontStyle.italic : null,
-                      color: completado
-                          ? Colors.grey
-                          : (pausado ? Colors.orange.shade800 : null),
+                      color: completado ? Colors.grey : null,
                     ),
                   ),
                   if (esProximo || pausado)
@@ -11428,6 +13065,10 @@ class SetlistTab extends StatelessWidget {
                             versionCifrado: data['cifradoVersion'] as int?,
                             alRegenerar: (texto) =>
                                 SetlistService.actualizarCifrado(
+                                    codigoSala, doc.id, texto),
+                            alGuardarEdicion: esSonidista
+                                ? null
+                                : (texto) => SetlistService.actualizarCifrado(
                                     codigoSala, doc.id, texto),
                           ),
                         ),
@@ -11947,7 +13588,7 @@ class _SecuenciasTabState extends State<SecuenciasTab>
   Future<void> _quitar(String id, String titulo) async {
     final ok = await showDialog<bool>(
       context: context,
-      builder: (context) => AlertDialog(
+      builder: (context) => AlertDialog(scrollable: true, 
         title: Text(context.l10n.quitarDeLaSala),
         content: Text(context.l10n.quitarDeLasSecuenciasDe(titulo)),
         actions: [
@@ -12184,7 +13825,7 @@ class FrasesAdminScreen extends StatelessWidget {
 
     final texto = await showDialog<String>(
       context: context,
-      builder: (context) => AlertDialog(
+      builder: (context) => AlertDialog(scrollable: true, 
         title: Text(context.l10n.nuevaFrase),
         content: TextField(
           controller: controller,
@@ -12215,7 +13856,7 @@ class FrasesAdminScreen extends StatelessWidget {
 
     final texto = await showDialog<String>(
       context: context,
-      builder: (context) => AlertDialog(
+      builder: (context) => AlertDialog(scrollable: true, 
         title: Text(context.l10n.editarFrase),
         content: TextField(
           controller: controller,
@@ -12242,11 +13883,35 @@ class FrasesAdminScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final user = AuthService.currentUser;
 
+    if (user == null || user.isAnonymous) {
+      return Scaffold(
+        appBar: AppBarAtras(title: Text(context.l10n.misFrases2)),
+        body: Center(child: Text(context.l10n.necesitasIniciarSesionParaEditar)),
+      );
+    }
+
+    // Dos pestañas: las frases rápidas y las fuentes de los botones Más / Menos.
+    return DefaultTabController(
+      length: 2,
+      child: Scaffold(
+        appBar: AppBarAtras(
+          title: Text(context.l10n.misFrases2),
+          bottom: TabBar(tabs: [
+            Tab(text: context.l10n.pestanaFrases),
+            Tab(text: context.l10n.pestanaFuentes),
+          ]),
+        ),
+        body: TabBarView(children: [
+          _pestanaFrases(context, user),
+          _FuentesEditor(uid: user.uid),
+        ]),
+      ),
+    );
+  }
+
+  Widget _pestanaFrases(BuildContext context, User user) {
     return Scaffold(
-      appBar: AppBar(title: Text(context.l10n.misFrases2)),
-      body: (user == null || user.isAnonymous)
-          ? Center(child: Text(context.l10n.necesitasIniciarSesionParaEditar))
-          : StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
+      body: StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
               stream: FrasesService.streamFrases(user.uid),
               builder: (context, snapshot) {
                 if (snapshot.hasError) {
@@ -12279,15 +13944,37 @@ class FrasesAdminScreen extends StatelessWidget {
                   );
                 }
 
-                return ListView.separated(
+                return Column(children: [
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
+                    child: Align(
+                      alignment: AlignmentDirectional.centerStart,
+                      child: Text(context.l10n.frasesAyuda,
+                          style: TextStyle(
+                              fontSize: 12,
+                              color: Theme.of(context)
+                                  .colorScheme
+                                  .onSurfaceVariant)),
+                    ),
+                  ),
+                  Expanded(
+                    child: ReorderableListView.builder(
+                  padding: const EdgeInsets.only(bottom: 88),
                   itemCount: docs.length,
-                  separatorBuilder: (_, __) => const Divider(height: 1),
+                  onReorder: (de, a) {
+                    if (a > de) a -= 1;
+                    final ids = [for (final d in docs) d.id];
+                    ids.insert(a, ids.removeAt(de));
+                    FrasesService.reordenarFrases(user.uid, ids);
+                  },
                   itemBuilder: (context, i) {
                     final doc = docs[i];
 
                     final texto = doc.data()['texto'] as String? ?? '';
 
                     return ListTile(
+                      key: ValueKey(doc.id),
+                      leading: const Icon(Icons.drag_handle),
                       title: Text(texto),
                       trailing: Row(
                         mainAxisSize: MainAxisSize.min,
@@ -12307,23 +13994,194 @@ class FrasesAdminScreen extends StatelessWidget {
                       ),
                     );
                   },
-                );
+                    ),
+                  ),
+                ]);
               },
             ),
-      floatingActionButton: (user == null || user.isAnonymous)
-          ? null
-          : StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
-              stream: FrasesService.streamFrases(user.uid),
-              builder: (context, snapshot) {
-                final siguienteOrden = snapshot.data?.docs.length ?? 0;
+      floatingActionButton: StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
+        stream: FrasesService.streamFrases(user.uid),
+        builder: (context, snapshot) {
+          final siguienteOrden = snapshot.data?.docs.length ?? 0;
 
-                return FloatingActionButton(
-                  onPressed: () =>
-                      _agregarFrase(context, user.uid, siguienteOrden),
-                  child: const Icon(Icons.add),
-                );
-              },
+          return FloatingActionButton(
+            onPressed: () => _agregarFrase(context, user.uid, siguienteOrden),
+            child: const Icon(Icons.add),
+          );
+        },
+      ),
+    );
+  }
+}
+
+/// Pestaña "Fuentes" de Mis frases: la lista de los botones Más / Menos de
+/// Pedidos. Se pueden agregar, renombrar, borrar y reordenar; "Restablecer"
+/// vuelve a las de siempre.
+class _FuentesEditor extends StatefulWidget {
+  final String uid;
+  const _FuentesEditor({required this.uid});
+
+  @override
+  State<_FuentesEditor> createState() => _FuentesEditorState();
+}
+
+class _FuentesEditorState extends State<_FuentesEditor> {
+  Future<String?> _pedirNombre(String titulo, String inicial) async {
+    final c = TextEditingController(text: inicial);
+    final r = await showDialog<String>(
+      context: context,
+      builder: (d) => AlertDialog(
+        scrollable: true,
+        title: Text(titulo),
+        content: TextField(
+          controller: c,
+          autofocus: true,
+          maxLength: kMaxCaracteresFuente,
+          textCapitalization: TextCapitalization.sentences,
+          decoration: InputDecoration(
+              hintText: d.l10n.nombreDeLaFuenteHint,
+              border: const OutlineInputBorder()),
+        ),
+        actions: [
+          TextButton(
+              onPressed: () => Navigator.pop(d), child: Text(d.l10n.cancelar)),
+          FilledButton(
+              onPressed: () => Navigator.pop(d, c.text.trim()),
+              child: Text(d.l10n.guardar)),
+        ],
+      ),
+    );
+    _soltarDespues([c]);
+    return (r == null || r.isEmpty) ? null : r;
+  }
+
+  Future<void> _guardar(List<String> lista) async {
+    try {
+      await FuentesService.guardar(widget.uid, lista);
+    } catch (e) {
+      debugPrint('No se pudieron guardar las fuentes: $e');
+      if (!mounted) return;
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(context.l10n.errorGenerico)));
+    }
+  }
+
+  Future<void> _agregar(List<String> actuales) async {
+    if (actuales.length >= kMaximoFuentes) {
+      ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(context.l10n.maximoDeFuentes(kMaximoFuentes))));
+      return;
+    }
+    final nombre = await _pedirNombre(context.l10n.nuevaFuente, '');
+    if (nombre == null || !mounted) return;
+    await _guardar([...actuales, nombre]);
+  }
+
+  Future<void> _renombrar(List<String> actuales, int i) async {
+    final nombre =
+        await _pedirNombre(context.l10n.editarFuente, actuales[i]);
+    if (nombre == null || !mounted) return;
+    final nueva = [...actuales]..[i] = nombre;
+    await _guardar(nueva);
+  }
+
+  Future<void> _restablecer() async {
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (d) => AlertDialog(
+        scrollable: true,
+        title: Text(d.l10n.restablecerFuentes),
+        content: Text(d.l10n.restablecerFuentesPregunta),
+        actions: [
+          TextButton(
+              onPressed: () => Navigator.pop(d, false),
+              child: Text(d.l10n.cancelar)),
+          FilledButton(
+              onPressed: () => Navigator.pop(d, true),
+              child: Text(d.l10n.restablecerFuentes)),
+        ],
+      ),
+    );
+    if (ok != true) return;
+    try {
+      await FuentesService.restablecer(widget.uid);
+    } catch (e) {
+      debugPrint('No se pudieron restablecer las fuentes: $e');
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return StreamBuilder<List<String>?>(
+      stream: FuentesService.streamFuentes(widget.uid),
+      builder: (context, snapshot) {
+        if (snapshot.hasError) {
+          return Center(
+              child: Text(context.l10n
+                  .error(mensajeError(context.l10n, snapshot.error))));
+        }
+        if (snapshot.connectionState == ConnectionState.waiting) {
+          return const Center(child: CircularProgressIndicator());
+        }
+        final propias = snapshot.data;
+        final lista = propias ??
+            [for (final f in AppConstants.fuentesPedido(context.l10n)) f];
+
+        return Scaffold(
+          body: Column(children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
+              child: Row(children: [
+                Expanded(
+                  child: Text(context.l10n.fuentesAyuda,
+                      style: TextStyle(
+                          fontSize: 12,
+                          color:
+                              Theme.of(context).colorScheme.onSurfaceVariant)),
+                ),
+                if (propias != null)
+                  TextButton(
+                      onPressed: _restablecer,
+                      child: Text(context.l10n.restablecerFuentes)),
+              ]),
             ),
+            Expanded(
+              child: ReorderableListView.builder(
+                padding: const EdgeInsets.only(bottom: 88),
+                itemCount: lista.length,
+                onReorder: (de, a) {
+                  if (a > de) a -= 1;
+                  final nueva = [...lista];
+                  nueva.insert(a, nueva.removeAt(de));
+                  _guardar(nueva);
+                },
+                itemBuilder: (context, i) => ListTile(
+                  key: ValueKey('fuente-$i-${lista[i]}'),
+                  leading: const Icon(Icons.drag_handle),
+                  title: Text(capitalizar(lista[i])),
+                  trailing: Row(mainAxisSize: MainAxisSize.min, children: [
+                    IconButton(
+                      icon: const Icon(Icons.edit, color: Colors.blue),
+                      tooltip: context.l10n.editarFuente,
+                      onPressed: () => _renombrar(lista, i),
+                    ),
+                    IconButton(
+                      icon: const Icon(Icons.delete, color: Colors.red),
+                      tooltip: context.l10n.eliminar,
+                      onPressed: () =>
+                          _guardar([...lista]..removeAt(i)),
+                    ),
+                  ]),
+                ),
+              ),
+            ),
+          ]),
+          floatingActionButton: FloatingActionButton(
+            onPressed: () => _agregar(lista),
+            child: const Icon(Icons.add),
+          ),
+        );
+      },
     );
   }
 }
@@ -12381,7 +14239,7 @@ class _MiRepertorioScreenState extends State<MiRepertorioScreen> {
   Future<void> _mostrarUpsellPro(BuildContext context) async {
     await showDialog<void>(
       context: context,
-      builder: (context) => AlertDialog(
+      builder: (context) => AlertDialog(scrollable: true, 
         title: Text(context.l10n.funcionPro),
         content: Text(context.l10n.limiteGratisPdfs(kMaxPdfsGratis)),
         actions: [
@@ -12445,7 +14303,7 @@ class _MiRepertorioScreenState extends State<MiRepertorioScreen> {
     await _procesarCola(uid, _dentroDelCupo(cola, libres));
   }
 
-  /// Sube de a una las canciones de [cola], preguntando por cada una (ver
+  /// Pregunta por cada canción de [cola] y, al terminar, las sube (ver
   /// procesarColaDeSubida), y avisa cuántas se subieron, omitieron o quedaron.
   Future<void> _procesarCola(String uid, List<PdfPorSubir> cola) async {
     final resumen = await procesarColaDeSubida<PdfPorSubir>(
@@ -12459,7 +14317,7 @@ class _MiRepertorioScreenState extends State<MiRepertorioScreen> {
           if (mounted) {
             await showDialog<void>(
               context: context,
-              builder: (context) => AlertDialog(
+              builder: (context) => AlertDialog(scrollable: true, 
                 title: Text(pdf.nombre),
                 content: Text('$e'),
                 actions: [
@@ -12495,7 +14353,7 @@ class _MiRepertorioScreenState extends State<MiRepertorioScreen> {
         return await showDialog<bool>(
               context: context,
               barrierDismissible: false,
-              builder: (context) => AlertDialog(
+              builder: (context) => AlertDialog(scrollable: true, 
                 title: Text(pdf.nombre),
                 content: Text(context.l10n.errorAlSubir(error)),
                 actions: [
@@ -12865,7 +14723,7 @@ class _MiRepertorioScreenState extends State<MiRepertorioScreen> {
   Future<void> _regenerarCifrados(String uid) async {
     final confirmar = await showDialog<bool>(
       context: context,
-      builder: (context) => AlertDialog(
+      builder: (context) => AlertDialog(scrollable: true, 
         title: Text(context.l10n.regenerarCifrados),
         content: Text(
           context.l10n.seVaAVolverA,
@@ -12929,7 +14787,7 @@ class _MiRepertorioScreenState extends State<MiRepertorioScreen> {
       String uid, String id, String? storagePath) async {
     final confirm = await showDialog<bool>(
       context: context,
-      builder: (c) => AlertDialog(
+      builder: (c) => AlertDialog(scrollable: true, 
         title: Text(context.l10n.eliminarCancion),
         content: Text(context.l10n.seBorraDeTuBiblioteca),
         actions: [
@@ -12952,7 +14810,7 @@ class _MiRepertorioScreenState extends State<MiRepertorioScreen> {
   Future<void> _confirmarEliminarTodo(String uid) async {
     final confirm = await showDialog<bool>(
       context: context,
-      builder: (c) => AlertDialog(
+      builder: (c) => AlertDialog(scrollable: true, 
         title: Text(c.l10n.eliminarTodoPregunta),
         content: Text(c.l10n.eliminarTodoAviso),
         actions: [
@@ -13009,9 +14867,10 @@ class _MiRepertorioScreenState extends State<MiRepertorioScreen> {
   /// abrir la app puede tardar un instante y no es que falte iniciar sesión.
   Widget _construir(BuildContext context, User? user, bool cargando) {
     return Scaffold(
-      appBar: AppBar(
+      appBar: AppBarAtras(
         title: Text(context.l10n.miRepertorio2),
         actions: [
+          const BotonAyuda(ayudaRepertorio),
           if (user != null && !user.isAnonymous)
             IconButton(
               icon: const Icon(Icons.auto_fix_high),
@@ -13269,6 +15128,10 @@ class _MiRepertorioScreenState extends State<MiRepertorioScreen> {
                                                 RepertorioService
                                                     .guardarCifradoRegenerado(
                                                         user.uid, id, texto),
+                                            alGuardarEdicion: (texto) =>
+                                                RepertorioService
+                                                    .guardarCifradoRegenerado(
+                                                        user.uid, id, texto),
                                           ),
                                         ),
                                       ),
@@ -13368,7 +15231,7 @@ class _MisSecuenciasScreenState extends State<MisSecuenciasScreen> {
       if (!mounted) return;
       await showDialog<void>(
         context: context,
-        builder: (context) => AlertDialog(
+        builder: (context) => AlertDialog(scrollable: true, 
           title: Text(context.l10n.funcionPro),
           content:
               Text(context.l10n.limiteGratisSecuencias(kMaxSecuenciasGratis)),
@@ -13405,7 +15268,7 @@ class _MisSecuenciasScreenState extends State<MisSecuenciasScreen> {
         if (!mounted) return;
         await showDialog<void>(
           context: context,
-          builder: (context) => AlertDialog(
+          builder: (context) => AlertDialog(scrollable: true, 
             title: Text(grandes.length == 1
                 ? context.l10n.archivoDemasiadoGrande
                 : context.l10n.archivosDemasiadoGrandes),
@@ -13588,7 +15451,7 @@ class _MisSecuenciasScreenState extends State<MisSecuenciasScreen> {
     final controller = TextEditingController(text: tituloActual);
     final nuevo = await showDialog<String>(
       context: context,
-      builder: (context) => AlertDialog(
+      builder: (context) => AlertDialog(scrollable: true, 
         title: Text(context.l10n.renombrarSecuencia),
         content: TextField(
           controller: controller,
@@ -13614,7 +15477,7 @@ class _MisSecuenciasScreenState extends State<MisSecuenciasScreen> {
       String uid, String id, String titulo, String? storagePath) async {
     final ok = await showDialog<bool>(
       context: context,
-      builder: (context) => AlertDialog(
+      builder: (context) => AlertDialog(scrollable: true, 
         title: Text(context.l10n.eliminarSecuencia),
         content: Text(context.l10n.eliminarDeTuBiblioteca(titulo)),
         actions: [
@@ -13637,7 +15500,7 @@ class _MisSecuenciasScreenState extends State<MisSecuenciasScreen> {
   Future<void> _confirmarEliminarTodas(String uid) async {
     final ok = await showDialog<bool>(
       context: context,
-      builder: (c) => AlertDialog(
+      builder: (c) => AlertDialog(scrollable: true, 
         title: Text(c.l10n.eliminarTodasSecuenciasPregunta),
         content: Text(c.l10n.eliminarTodasSecuenciasAviso),
         actions: [
@@ -13696,9 +15559,10 @@ class _MisSecuenciasScreenState extends State<MisSecuenciasScreen> {
   /// abrir la app puede tardar un instante y no es que falte iniciar sesión.
   Widget _construir(BuildContext context, User? user, bool cargando) {
     return Scaffold(
-      appBar: AppBar(
+      appBar: AppBarAtras(
         title: Text(context.l10n.misSecuencias2),
         actions: [
+          const BotonAyuda(ayudaSecuencias),
           if (user != null && !user.isAnonymous)
             PopupMenuButton<String>(
               onSelected: (v) {
@@ -13798,7 +15662,7 @@ class _MisSecuenciasScreenState extends State<MisSecuenciasScreen> {
                                 subtitle: Text(context.l10n.fueraDelCupoGratis),
                                 onTap: () => showDialog<void>(
                                   context: context,
-                                  builder: (context) => AlertDialog(
+                                  builder: (context) => AlertDialog(scrollable: true, 
                                     title: Text(context.l10n.funcionPro),
                                     content: Text(context.l10n
                                         .limiteGratisSecuencias(
@@ -13919,6 +15783,491 @@ class _MisSecuenciasScreenState extends State<MisSecuenciasScreen> {
 
 // --- VISOR DE CIFRADO (TEXTO CON ACORDES TRANSPONIBLES) ---
 
+// --- EDITOR VISUAL DEL CIFRADO ---
+
+/// Un acorde (o una marca como "x2") sobre una línea, con la columna donde
+/// empieza.
+class AcordeEnLinea {
+  String texto;
+  int col;
+  AcordeEnLinea(this.texto, this.col);
+}
+
+/// Una línea del cifrado: acordes arriba y letra abajo, o un texto suelto
+/// (título de sección, nota, línea vacía) cuando [esTexto].
+class LineaCifrado {
+  final List<AcordeEnLinea> acordes;
+  String letra;
+  final bool esTexto;
+  LineaCifrado({List<AcordeEnLinea>? acordes, this.letra = '', this.esTexto = false})
+      : acordes = acordes ?? [];
+}
+
+/// Pasa el texto del cifrado a líneas editables y de vuelta, sin perder la
+/// columna de cada acorde.
+class CifradoEditable {
+  static List<LineaCifrado> parsear(String texto) {
+    final filas = texto.replaceAll('\r\n', '\n').split('\n');
+    final salida = <LineaCifrado>[];
+    var i = 0;
+    while (i < filas.length) {
+      final fila = filas[i];
+      if (ChordTransposer.esLineaDeAcordes(fila)) {
+        final acordes = [
+          for (final m in RegExp(r'\S+').allMatches(fila))
+            AcordeEnLinea(m.group(0)!, m.start)
+        ];
+        var letra = '';
+        if (i + 1 < filas.length &&
+            filas[i + 1].trim().isNotEmpty &&
+            !ChordTransposer.esLineaDeAcordes(filas[i + 1])) {
+          letra = filas[i + 1];
+          i++;
+        }
+        salida.add(LineaCifrado(acordes: acordes, letra: letra));
+      } else {
+        salida.add(LineaCifrado(letra: fila, esTexto: true));
+      }
+      i++;
+    }
+    return salida;
+  }
+
+  static String armar(List<LineaCifrado> lineas) {
+    final filas = <String>[];
+    for (final l in lineas) {
+      if (l.esTexto) {
+        filas.add(l.letra);
+        continue;
+      }
+      final orden = [...l.acordes]..sort((a, b) => a.col.compareTo(b.col));
+      final b = StringBuffer();
+      var largo = 0;
+      var terminaEnEspacio = true;
+      for (final a in orden) {
+        while (largo < a.col) {
+          b.write(' ');
+          largo++;
+          terminaEnEspacio = true;
+        }
+        if (!terminaEnEspacio) {
+          b.write(' ');
+          largo++;
+        }
+        b.write(a.texto);
+        largo += a.texto.length;
+        terminaEnEspacio = false;
+      }
+      final acordes = b.toString();
+      if (acordes.isEmpty) {
+        filas.add(l.letra);
+      } else {
+        filas.add(acordes);
+        if (l.letra.isNotEmpty) filas.add(l.letra);
+      }
+    }
+    return filas.join('\n');
+  }
+}
+
+/// Editor visual del cifrado: los acordes se arrastran sobre la letra, se
+/// tocan para corregirlos o borrarlos, y un toque en el espacio de arriba
+/// agrega uno nuevo. Devuelve el texto nuevo, o null si se cancela. Se edita
+/// siempre en el tono original de la canción.
+class EditorCifradoScreen extends StatefulWidget {
+  final String titulo;
+  final String texto;
+
+  /// Si viene, se ofrece "Volver al original": se vuelve a extraer el cifrado
+  /// de este PDF (los cambios se confirman igual con Guardar).
+  final String? pdfUrl;
+
+  /// El cambio lo van a ver todos en la sala: se pide confirmarlo al guardar.
+  final bool paraTodos;
+  const EditorCifradoScreen(
+      {super.key,
+      required this.titulo,
+      required this.texto,
+      this.pdfUrl,
+      this.paraTodos = false});
+
+  @override
+  State<EditorCifradoScreen> createState() => _EditorCifradoScreenState();
+}
+
+class _EditorCifradoScreenState extends State<EditorCifradoScreen> {
+  // Roboto Mono mide 0,6 veces su tamaño de ancho por carácter (igual que el
+  // visor), así una columna de texto es siempre _ancho píxeles.
+  static const _tamano = 14.0;
+  static const _ancho = _tamano * 0.6;
+  static const _altoAcordes = 30.0;
+
+  late List<LineaCifrado> _lineas = CifradoEditable.parsear(widget.texto);
+  bool _cambiado = false;
+  bool _trabajando = false;
+
+  Future<void> _guardar() async {
+    if (widget.paraTodos) {
+      final ok = await showDialog<bool>(
+        context: context,
+        builder: (d) => AlertDialog(
+          scrollable: true,
+          title: Text(d.l10n.editarCifrado),
+          content: Text(d.l10n.avisoCambioParaTodos),
+          actions: [
+            TextButton(
+                onPressed: () => Navigator.pop(d, false),
+                child: Text(d.l10n.cancelar)),
+            FilledButton(
+                onPressed: () => Navigator.pop(d, true),
+                child: Text(d.l10n.guardar)),
+          ],
+        ),
+      );
+      if (ok != true || !mounted) return;
+    }
+    // Se sale sin preguntar por los cambios: ya se guardan.
+    setState(() => _cambiado = false);
+    Navigator.pop(context, CifradoEditable.armar(_lineas));
+  }
+
+  /// Vuelve a extraer el cifrado del PDF original y lo deja en el editor (sin
+  /// guardarlo todavía).
+  Future<void> _volverAlOriginal() async {
+    final url = widget.pdfUrl;
+    if (url == null || url.isEmpty) return;
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (d) => AlertDialog(
+        scrollable: true,
+        title: Text(d.l10n.volverAlOriginal),
+        content: Text(d.l10n.volverAlOriginalPregunta),
+        actions: [
+          TextButton(
+              onPressed: () => Navigator.pop(d, false),
+              child: Text(d.l10n.cancelar)),
+          FilledButton(
+              onPressed: () => Navigator.pop(d, true),
+              child: Text(d.l10n.volverAlOriginal)),
+        ],
+      ),
+    );
+    if (ok != true || !mounted) return;
+    setState(() => _trabajando = true);
+    String texto = '';
+    try {
+      final r = await http.get(Uri.parse(url));
+      if (r.statusCode == 200) {
+        texto = RepertorioService.extraerTextoPdf(r.bodyBytes);
+      }
+    } catch (e) {
+      debugPrint('No se pudo leer el PDF original: $e');
+    }
+    if (!mounted) return;
+    setState(() => _trabajando = false);
+    if (texto.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(context.l10n.noSePudoLeerElPdf)));
+      return;
+    }
+    _cambio(() => _lineas = CifradoEditable.parsear(texto));
+  }
+  int _colInicial = 0;
+  double _arrastre = 0;
+
+  void _cambio(VoidCallback f) => setState(() {
+        f();
+        _cambiado = true;
+      });
+
+  TextStyle get _mono =>
+      const TextStyle(fontFamily: 'RobotoMono', fontSize: _tamano, height: 1.5);
+
+  Future<String?> _pedirLetra(String inicial) async {
+    final c = TextEditingController(text: inicial);
+    final r = await showDialog<String>(
+      context: context,
+      builder: (d) => AlertDialog(
+        scrollable: true,
+        title: Text(d.l10n.textoDeLaLinea),
+        content: TextField(
+          controller: c,
+          autofocus: true,
+          style: _mono,
+          decoration: const InputDecoration(border: OutlineInputBorder()),
+        ),
+        actions: [
+          TextButton(
+              onPressed: () => Navigator.pop(d), child: Text(d.l10n.cancelar)),
+          FilledButton(
+              onPressed: () => Navigator.pop(d, c.text),
+              child: Text(d.l10n.guardar)),
+        ],
+      ),
+    );
+    _soltarDespues([c]);
+    return r;
+  }
+
+  /// Pide el texto de un acorde. Devuelve (texto, borrar) o null si se cancela.
+  Future<({String texto, bool borrar})?> _pedirAcorde(String inicial,
+      {bool puedeBorrar = false}) async {
+    final c = TextEditingController(text: inicial);
+    final r = await showDialog<({String texto, bool borrar})>(
+      context: context,
+      builder: (d) => AlertDialog(
+        scrollable: true,
+        content: TextField(
+          controller: c,
+          autofocus: true,
+          autocorrect: false,
+          enableSuggestions: false,
+          style: _mono,
+          decoration: InputDecoration(
+              hintText: d.l10n.acordeHint, border: const OutlineInputBorder()),
+        ),
+        actions: [
+          if (puedeBorrar)
+            TextButton(
+                onPressed: () => Navigator.pop(d, (texto: '', borrar: true)),
+                child: Text(d.l10n.borrarAcorde,
+                    style: const TextStyle(color: Colors.red))),
+          TextButton(
+              onPressed: () => Navigator.pop(d), child: Text(d.l10n.cancelar)),
+          FilledButton(
+              onPressed: () => Navigator.pop(
+                  d, (texto: c.text.replaceAll(RegExp(r'\s+'), ''), borrar: false)),
+              child: Text(d.l10n.guardar)),
+        ],
+      ),
+    );
+    _soltarDespues([c]);
+    return r;
+  }
+
+  Future<void> _agregarAcorde(LineaCifrado l, int col) async {
+    final r = await _pedirAcorde('');
+    if (r == null || r.texto.isEmpty || !mounted) return;
+    _cambio(() => l.acordes.add(AcordeEnLinea(r.texto, max(0, col))));
+  }
+
+  Future<void> _editarAcorde(LineaCifrado l, AcordeEnLinea a) async {
+    final r = await _pedirAcorde(a.texto, puedeBorrar: true);
+    if (r == null || !mounted) return;
+    if (r.borrar || r.texto.isEmpty) {
+      _cambio(() => l.acordes.remove(a));
+    } else {
+      _cambio(() => a.texto = r.texto);
+    }
+  }
+
+  Future<void> _editarLetra(LineaCifrado l) async {
+    final r = await _pedirLetra(l.letra);
+    if (r == null || !mounted) return;
+    _cambio(() => l.letra = r);
+  }
+
+  Future<void> _accionLinea(int i, String accion) async {
+    switch (accion) {
+      case 'letra':
+        await _editarLetra(_lineas[i]);
+      case 'debajo':
+        _cambio(() => _lineas.insert(i + 1, LineaCifrado()));
+      case 'nota':
+        final nueva = LineaCifrado(esTexto: true);
+        _cambio(() => _lineas.insert(i + 1, nueva));
+        await _editarLetra(nueva);
+      case 'borrar':
+        _cambio(() => _lineas.removeAt(i));
+    }
+  }
+
+  Widget _chip(LineaCifrado l, AcordeEnLinea a, int maxCol) {
+    return Positioned(
+      // 5 = relleno (4) + borde (1): el texto cae justo en su columna.
+      left: a.col * _ancho - 5,
+      top: 2,
+      child: GestureDetector(
+        onTap: () => _editarAcorde(l, a),
+        onHorizontalDragStart: (_) {
+          _colInicial = a.col;
+          _arrastre = 0;
+        },
+        onHorizontalDragUpdate: (d) {
+          _arrastre += d.delta.dx;
+          final nueva =
+              (_colInicial + (_arrastre / _ancho).round()).clamp(0, maxCol);
+          if (nueva != a.col) _cambio(() => a.col = nueva);
+        },
+        child: Builder(builder: (context) {
+          // Lo que no es un acorde ("Intro", "violín", "x2") se ve como texto
+          // suelto y no como cajita; se puede mover y corregir igual.
+          final esAcorde = ChordTransposer.esAcorde(a.texto);
+          return Container(
+            padding: const EdgeInsets.symmetric(horizontal: 4),
+            decoration: BoxDecoration(
+              color: esAcorde
+                  ? context.acento.withValues(alpha: 0.15)
+                  : Colors.transparent,
+              border: Border.all(
+                  color: esAcorde ? context.acento : Colors.transparent),
+              borderRadius: BorderRadius.circular(6),
+            ),
+            child: Text(a.texto,
+                style: esAcorde
+                    ? _mono.copyWith(
+                        color: context.acento, fontWeight: FontWeight.bold)
+                    : _mono.copyWith(
+                        color:
+                            Theme.of(context).colorScheme.onSurfaceVariant)),
+          );
+        }),
+      ),
+    );
+  }
+
+  Widget _fila(int i, double ancho, int maxCol) {
+    final l = _lineas[i];
+    final menu = PopupMenuButton<String>(
+      icon: const Icon(Icons.more_vert, size: 18),
+      padding: EdgeInsets.zero,
+      onSelected: (v) => _accionLinea(i, v),
+      itemBuilder: (c) => [
+        if (!l.esTexto)
+          PopupMenuItem(value: 'letra', child: Text(c.l10n.editarLetra)),
+        PopupMenuItem(value: 'debajo', child: Text(c.l10n.agregarLineaDebajo)),
+        PopupMenuItem(value: 'nota', child: Text(c.l10n.agregarNotaOSeccion)),
+        PopupMenuItem(
+            value: 'borrar',
+            child: Text(c.l10n.borrarLinea,
+                style: const TextStyle(color: Colors.red))),
+      ],
+    );
+
+    final Widget contenido = l.esTexto
+        ? GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTap: () => _editarLetra(l),
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(minHeight: 26),
+              child: Text(l.letra.isEmpty ? ' ' : l.letra,
+                  style: _mono.copyWith(
+                      fontStyle: FontStyle.italic,
+                      color: Theme.of(context).colorScheme.onSurfaceVariant)),
+            ),
+          )
+        : Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onTapUp: (d) => _agregarAcorde(l, (d.localPosition.dx / _ancho).floor()),
+              child: SizedBox(
+                height: _altoAcordes,
+                width: ancho,
+                child: Stack(children: [
+                  for (final a in l.acordes) _chip(l, a, maxCol),
+                ]),
+              ),
+            ),
+            GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onTap: () => _editarLetra(l),
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(minHeight: 26),
+                child: Text(l.letra.isEmpty ? ' ' : l.letra, style: _mono),
+              ),
+            ),
+          ]);
+
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 6),
+      child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        SizedBox(width: 32, height: 32, child: menu),
+        SizedBox(width: ancho, child: contenido),
+      ]),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    var columnas = 20;
+    for (final l in _lineas) {
+      columnas = max(columnas, l.letra.length);
+      for (final a in l.acordes) {
+        columnas = max(columnas, a.col + a.texto.length);
+      }
+    }
+    // Un margen a la derecha para poder llevar un acorde más allá del final.
+    final maxCol = columnas + 6;
+    final ancho = maxCol * _ancho;
+
+    return PopScope(
+      canPop: !_cambiado,
+      onPopInvokedWithResult: (didPop, _) async {
+        if (didPop) return;
+        final salir = await showDialog<bool>(
+          context: context,
+          builder: (d) => AlertDialog(
+            scrollable: true,
+            title: Text(d.l10n.descartarCambiosPregunta),
+            actions: [
+              TextButton(
+                  onPressed: () => Navigator.pop(d, false),
+                  child: Text(d.l10n.seguirEditando)),
+              TextButton(
+                  onPressed: () => Navigator.pop(d, true),
+                  child: Text(d.l10n.descartar,
+                      style: const TextStyle(color: Colors.red))),
+            ],
+          ),
+        );
+        if (salir == true && context.mounted) Navigator.pop(context);
+      },
+      child: Scaffold(
+        appBar: AppBarAtras(
+          title: Text(context.l10n.editarCifrado),
+          actions: [
+            if (widget.pdfUrl != null && widget.pdfUrl!.isNotEmpty)
+              IconButton(
+                icon: const Icon(Icons.restore),
+                tooltip: context.l10n.volverAlOriginal,
+                onPressed: _trabajando ? null : _volverAlOriginal,
+              ),
+            TextButton(
+              onPressed: _trabajando ? null : _guardar,
+              child: Text(context.l10n.guardar),
+            ),
+          ],
+        ),
+        body: Column(children: [
+          if (_trabajando) const LinearProgressIndicator(),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
+            child: Text(context.l10n.editorCifradoAyuda,
+                style: TextStyle(
+                    fontSize: 12,
+                    color: Theme.of(context).colorScheme.onSurfaceVariant)),
+          ),
+          Expanded(
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.all(8),
+              child: SingleChildScrollView(
+                scrollDirection: Axis.horizontal,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    for (var i = 0; i < _lineas.length; i++)
+                      _fila(i, ancho, maxCol),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ]),
+      ),
+    );
+  }
+}
+
 class CifradoViewerScreen extends StatefulWidget {
   final String titulo;
 
@@ -13967,6 +16316,10 @@ class CifradoViewerScreen extends StatefulWidget {
 
   final Future<void> Function(String texto)? alRegenerar;
 
+  /// Si viene, el visor muestra el botón para editar el cifrado (acordes y
+  /// letra) y guarda con esta función el texto que queda.
+  final Future<void> Function(String texto)? alGuardarEdicion;
+
   CifradoViewerScreen({
     super.key,
     required this.titulo,
@@ -13980,6 +16333,7 @@ class CifradoViewerScreen extends StatefulWidget {
     this.pdfUrl,
     this.versionCifrado,
     this.alRegenerar,
+    this.alGuardarEdicion,
   });
 
   /// Zoom y posición para dejar el visor como estaba al volver de Pedidos
@@ -13996,6 +16350,68 @@ class _CifradoViewerScreenState extends State<CifradoViewerScreen> {
   /// Cifrado re-extraído del PDF (ver CifradoViewerScreen.pdfUrl); mientras
   /// es null o no llegó, se muestra el texto guardado.
   String? _cifradoRegenerado;
+
+  /// Cifrado editado a mano en esta pantalla: manda sobre el guardado y sobre
+  /// el que se re-extrae del PDF.
+  String? _cifradoEditado;
+
+  /// Colores del visor: por defecto fondo blanco y letras negras, como un PDF
+  /// común; invertidos, fondo negro y letras blancas. Se recuerda en el
+  /// dispositivo.
+  bool _invertido = false;
+
+  Future<void> _cargarColores() async {
+    try {
+      final p = await SharedPreferences.getInstance();
+      final v = p.getBool(kClaveCifradoInvertido);
+      if (v != null && mounted) setState(() => _invertido = v);
+    } catch (_) {}
+  }
+
+  Future<void> _invertirColores() async {
+    setState(() => _invertido = !_invertido);
+    try {
+      final p = await SharedPreferences.getInstance();
+      await p.setBool(kClaveCifradoInvertido, _invertido);
+    } catch (_) {}
+  }
+
+  String get _cifradoBase =>
+      _cifradoEditado ?? _cifradoRegenerado ?? widget.cifradoOriginal;
+
+  Future<void> _editarCifrado() async {
+    final nuevo = await Navigator.push<String>(
+      context,
+      MaterialPageRoute(
+          builder: (_) => EditorCifradoScreen(
+                titulo: widget.titulo,
+                texto: _cifradoBase,
+                pdfUrl: widget.pdfUrl,
+                paraTodos: widget.sincronizada,
+              )),
+    );
+    if (nuevo == null || !mounted) return;
+    try {
+      await widget.alGuardarEdicion!(nuevo);
+      if (!mounted) return;
+      // Para que al pasar a otro tema y volver se vea lo editado.
+      final i = widget.indiceEnSetlist;
+      if (i != null && widget.setlistItems != null) {
+        try {
+          widget.setlistItems![i]['cifradoTexto'] = nuevo;
+        } catch (_) {}
+      }
+      setState(() => _cifradoEditado = nuevo);
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+          content: Text(context.l10n.cifradoGuardado),
+          duration: const Duration(seconds: 2)));
+    } catch (e) {
+      debugPrint('No se pudo guardar el cifrado editado: $e');
+      if (!mounted) return;
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(context.l10n.errorGenerico)));
+    }
+  }
 
   /// ¿Esta cuenta puede cambiar el tono? Solo con Pro; mientras no se sabe se
   /// deja (las reglas de Firestore son las que realmente lo impiden).
@@ -14021,6 +16437,7 @@ class _CifradoViewerScreenState extends State<CifradoViewerScreen> {
       }
     }
 
+    _cargarColores();
     _regenerarSiHaceFalta();
   }
 
@@ -14040,6 +16457,9 @@ class _CifradoViewerScreenState extends State<CifradoViewerScreen> {
 
       // Un PDF sin texto seleccionable (escaneo/foto) no pisa lo guardado.
       if (texto.isEmpty) return;
+
+      // Si mientras tanto se editó a mano, eso es lo que vale.
+      if (_cifradoEditado != null) return;
 
       if (mounted) setState(() => _cifradoRegenerado = texto);
 
@@ -14198,6 +16618,12 @@ class _CifradoViewerScreenState extends State<CifradoViewerScreen> {
               ? (texto) => SetlistService.actualizarCifrado(
                   widget.codigoSala!, item['id'] as String, texto)
               : null,
+          alGuardarEdicion: widget.alGuardarEdicion != null &&
+                  widget.sincronizada &&
+                  item['id'] != null
+              ? (texto) => SetlistService.actualizarCifrado(
+                  widget.codigoSala!, item['id'] as String, texto)
+              : null,
         ),
       ),
     );
@@ -14234,16 +16660,17 @@ class _CifradoViewerScreenState extends State<CifradoViewerScreen> {
   }
 
   Widget _construirVisor(BuildContext context, int semitonos) {
-    final texto = ChordTransposer.transponerTexto(
-        _cifradoRegenerado ?? widget.cifradoOriginal, semitonos);
+    final texto = ChordTransposer.transponerTexto(_cifradoBase, semitonos);
 
     final etiquetaSemitonos =
         semitonos == 0 ? '0' : (semitonos > 0 ? '+$semitonos' : '$semitonos');
 
-    return Scaffold(
-      appBar: AppBar(
-        title: Text(widget.titulo, overflow: TextOverflow.ellipsis),
-        actions: [
+    final fondo = _invertido ? Colors.black : Colors.white;
+    final tinta = _invertido ? Colors.white : Colors.black;
+
+    // Los controles de abajo de la barra (desplazamiento y tono): en una fila
+    // aparte para que entren junto al botón "Atrás", el título y los de arriba.
+    final controles = <Widget>[
           BotonAutoDesplazar(
             activo: _auto != null,
             velocidad: _puntosPorSegundo,
@@ -14292,7 +16719,48 @@ class _CifradoViewerScreenState extends State<CifradoViewerScreen> {
                 onPressed: () => _toggleSincronizado(semitonos),
               ),
           ],
+    ];
+
+    return Scaffold(
+      backgroundColor: fondo,
+      appBar: AppBarAtras(
+        backgroundColor: fondo,
+        foregroundColor: tinta,
+        title: Text(widget.titulo, overflow: TextOverflow.ellipsis),
+        actions: [
+          if (widget.alGuardarEdicion != null)
+            IconButton(
+              icon: const Icon(Icons.edit_note),
+              tooltip: context.l10n.editarCifrado,
+              onPressed: _editarCifrado,
+            ),
+          IconButton(
+            icon: const Icon(Icons.invert_colors),
+            tooltip: context.l10n.invertirColores,
+            onPressed: _invertirColores,
+          ),
         ],
+        bottom: PreferredSize(
+          preferredSize: const Size.fromHeight(48),
+          child: IconTheme(
+            data: IconThemeData(color: tinta),
+            child: IconButtonTheme(
+              data: IconButtonThemeData(
+                  style: IconButton.styleFrom(foregroundColor: tinta)),
+              child: DefaultTextStyle(
+                style: TextStyle(color: tinta),
+                child: SizedBox(
+                  height: 48,
+                  width: double.infinity,
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                    children: controles,
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
       ),
       floatingActionButton: widget.onIrAPedidos == null
           ? null
@@ -14354,7 +16822,8 @@ class _CifradoViewerScreenState extends State<CifradoViewerScreen> {
                           style: TextStyle(
                               fontFamily: 'RobotoMono',
                               fontSize: tamano,
-                              height: 1.6),
+                              height: 1.6,
+                              color: tinta),
                         ),
                       ),
                     ],
@@ -14618,7 +17087,7 @@ class _PdfViewerScreenState extends State<PdfViewerScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: Colors.black,
-      appBar: AppBar(
+      appBar: AppBarAtras(
         title: Text(widget.titulo, overflow: TextOverflow.ellipsis),
         actions: [
           BotonAutoDesplazar(
@@ -14698,113 +17167,6 @@ class _PdfViewerScreenState extends State<PdfViewerScreen> {
                                 setState(() => _error = details.description);
                               },
                             ),
-        ),
-      ),
-    );
-  }
-}
-
-// --- ACCESO SONIDISTA ---
-
-class SonidistaPinScreen extends StatefulWidget {
-  const SonidistaPinScreen({super.key});
-
-  @override
-  State<SonidistaPinScreen> createState() => _SonidistaPinScreenState();
-}
-
-class _SonidistaPinScreenState extends State<SonidistaPinScreen> {
-  final _pinController = TextEditingController();
-
-  bool _intentado = false;
-
-  bool _procesando = false;
-
-  Future<void> _ingresarComoSonidista() async {
-    final pin = _pinController.text.trim().toUpperCase();
-
-    setState(() => _intentado = true);
-
-    if (pin.isEmpty || _procesando) return;
-
-    setState(() => _procesando = true);
-
-    try {
-      await AuthService.asegurarSesion();
-
-      final prefs = await SharedPreferences.getInstance();
-
-      await prefs.setString('tipo_login', 'sonidista');
-
-      await prefs.setString('sala_id', pin);
-
-      await _registrarSalaSiCorresponde(codigoSala: pin, rolUsado: 'Sonidista');
-
-      if (!mounted) return;
-
-      Navigator.pushAndRemoveUntil(
-        context,
-        MaterialPageRoute(builder: (_) => SonidistaPage(codigoSala: pin)),
-        (route) => false,
-      );
-    } catch (e) {
-      setState(() => _procesando = false);
-
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-        content: Text(
-            context.l10n.errorAlIngresarAlPanel(mensajeError(context.l10n, e))),
-        action: SnackBarAction(
-            label: context.l10n.reintentar, onPressed: _ingresarComoSonidista),
-      ));
-    }
-  }
-
-  @override
-  void dispose() {
-    _pinController.dispose();
-
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(title: Text(context.l10n.accesoSonidista2)),
-      body: Padding(
-        padding: rellenoFormulario(context),
-        child: Column(
-          children: [
-            TextField(
-              controller: _pinController,
-              textCapitalization: TextCapitalization.characters,
-              textInputAction: TextInputAction.done,
-              onChanged: (_) {
-                if (_intentado) setState(() {});
-              },
-              onSubmitted: (_) => _ingresarComoSonidista(),
-              decoration: InputDecoration(
-                labelText: context.l10n.pinDeSalaOCrear,
-                errorText: _intentado && _pinController.text.trim().isEmpty
-                    ? context.l10n.escribiElPin
-                    : null,
-                border: const OutlineInputBorder(),
-              ),
-            ),
-            const SizedBox(height: 24),
-            SizedBox(
-              width: double.infinity,
-              child: FilledButton(
-                onPressed: _procesando ? null : _ingresarComoSonidista,
-                child: _procesando
-                    ? const SizedBox(
-                        height: 20,
-                        width: 20,
-                        child: CircularProgressIndicator(
-                            color: Colors.white, strokeWidth: 2))
-                    : Text(context.l10n.accederAlPanel),
-              ),
-            ),
-          ],
         ),
       ),
     );
@@ -14927,6 +17289,7 @@ class _SonidistaPageState extends State<SonidistaPage>
     MiembrosSalaService.registrarPresencia(widget.codigoSala).catchError(
         (e) => debugPrint('No se pudo registrar presencia en la sala: $e'));
 
+    _reservarNombreDelSonidista();
     _escucharPedidosNuevos();
     _precargaSub = SecuenciasService.precargarDeSala(widget.codigoSala);
 
@@ -15110,7 +17473,28 @@ class _SonidistaPageState extends State<SonidistaPage>
     }
   }
 
+  /// El nombre del sonidista en esta sala (el de la sesión guardada), para que
+  /// nadie más entre con el mismo.
+  String? _nombreSonidista;
+
+  Future<void> _reservarNombreDelSonidista() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final nombre = prefs.getString('nombre')?.trim() ?? '';
+      if (nombre.isEmpty) return;
+      _nombreSonidista = nombre;
+      await MensajesSalaService.reservarNombre(
+          widget.codigoSala, nombre, 'Sonidista');
+    } catch (e) {
+      debugPrint('No se pudo reservar el nombre del sonidista: $e');
+    }
+  }
+
   Future<void> _cerrarSesion(BuildContext context) async {
+    final nombre = _nombreSonidista;
+    if (nombre != null) {
+      await MensajesSalaService.liberarNombre(widget.codigoSala, nombre);
+    }
     await borrarSesionDeSala();
 
     if (!context.mounted) return;
@@ -15274,6 +17658,113 @@ class _SonidistaPageState extends State<SonidistaPage>
     return esUrgente && !isAtendido ? _UrgentBlink(child: tile) : tile;
   }
 
+  /// Escribirle a todos los de la sala o a una persona, sin esperar un pedido.
+  Future<void> _escribirALaSala() async {
+    final l = context.l10n;
+    final texto = TextEditingController();
+    var para = MensajesSalaService.paraTodos;
+    final enviado = await showDialog<bool>(
+      context: context,
+      builder: (c) => StreamBuilder<List<PresenteEnSala>>(
+        stream: MensajesSalaService.presentes(widget.codigoSala),
+        builder: (c, snap) {
+          final presentes = snap.data ?? const <PresenteEnSala>[];
+          // Si quien estaba elegido se fue de la lista, se vuelve a "Todos".
+          if (para != MensajesSalaService.paraTodos &&
+              !presentes.any((p) => p.nombre == para)) {
+            para = MensajesSalaService.paraTodos;
+          }
+          return StatefulBuilder(
+            builder: (c, setD) => AlertDialog(
+              scrollable: true,
+              title: Text(l.escribirALaSala),
+              content: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  DropdownButtonFormField<String>(
+                    initialValue: para,
+                    isExpanded: true,
+                    decoration: InputDecoration(labelText: l.mensajePara),
+                    items: [
+                      DropdownMenuItem(
+                          value: MensajesSalaService.paraTodos,
+                          child: Text(l.mensajeParaTodos)),
+                      for (final p in presentes)
+                        DropdownMenuItem(
+                            value: p.nombre,
+                            child: Text(p.rol.isEmpty
+                                ? p.nombre
+                                : '${p.nombre} (${rolParaMostrar(l, p.rol)})')),
+                    ],
+                    onChanged: (v) =>
+                        setD(() => para = v ?? MensajesSalaService.paraTodos),
+                  ),
+                  if (presentes.isEmpty)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 6),
+                      child: Text(l.sinOtrosEnLaSala,
+                          style: Theme.of(c).textTheme.bodySmall),
+                    ),
+                  const SizedBox(height: 12),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 4,
+                    children: [
+                      for (final r in respuestasRapidas(l))
+                        ActionChip(
+                            label: Text(r),
+                            onPressed: () => texto.text = r),
+                    ],
+                  ),
+                  const SizedBox(height: 12),
+                  TextField(
+                    controller: texto,
+                    autofocus: true,
+                    maxLength: 300,
+                    minLines: 1,
+                    maxLines: 4,
+                    textCapitalization: TextCapitalization.sentences,
+                    decoration: InputDecoration(
+                      labelText: l.escribirMensaje,
+                      border: const OutlineInputBorder(),
+                    ),
+                  ),
+                ],
+              ),
+              actions: [
+                TextButton(
+                    onPressed: () => Navigator.pop(c, false),
+                    child: Text(l.cancelar)),
+                FilledButton(
+                    onPressed: () async {
+                      if (texto.text.trim().isEmpty) return;
+                      try {
+                        await MensajesSalaService.enviar(
+                            widget.codigoSala, texto.text, para);
+                        if (c.mounted) Navigator.pop(c, true);
+                      } catch (e) {
+                        if (c.mounted) {
+                          ScaffoldMessenger.of(c).showSnackBar(
+                              SnackBar(content: Text(l.errorGenerico)));
+                        }
+                      }
+                    },
+                    child: Text(l.enviar)),
+              ],
+            ),
+          );
+        },
+      ),
+    );
+    _soltarDespues([texto]);
+    if (enviado == true && mounted) {
+      ScaffoldMessenger.of(context)
+        ..clearSnackBars()
+        ..showSnackBar(SnackBar(content: Text(l.mensajeEnviado)));
+    }
+  }
+
   void _mostrarDialogoRespuesta(BuildContext context, String pedidoId,
       String pedidoTexto, String musico) {
     final controller = TextEditingController();
@@ -15347,7 +17838,7 @@ class _SonidistaPageState extends State<SonidistaPage>
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
+      appBar: AppBarAtras(
         // Dos líneas ("Consola" arriba, el PIN abajo): en un celular no entra
         // "Consola: PIN" en una sola línea con los cuatro íconos de la derecha.
         title: InkWell(
@@ -15399,7 +17890,7 @@ class _SonidistaPageState extends State<SonidistaPage>
               onPressed: () async {
                 final confirm = await showDialog<bool>(
                     context: context,
-                    builder: (c) => AlertDialog(
+                    builder: (c) => AlertDialog(scrollable: true, 
                             title: Text(context.l10n.borrarTodo),
                             actions: [
                               TextButton(
@@ -15436,6 +17927,10 @@ class _SonidistaPageState extends State<SonidistaPage>
                   setState(() => _agruparPorRol = !_agruparPorRol);
                 case 'pestanas':
                   _elegirPestanas();
+                case 'escribir':
+                  _escribirALaSala();
+                case 'ayuda':
+                  mostrarAyuda(context, ayudaConsola(context.l10n));
               }
             },
             itemBuilder: (c) => [
@@ -15455,6 +17950,10 @@ class _SonidistaPageState extends State<SonidistaPage>
                       : c.l10n.verAgrupadoPorRol)),
               PopupMenuItem(
                   value: 'pestanas', child: Text(c.l10n.elegirQueVerEnLa)),
+              PopupMenuItem(
+                  value: 'escribir', child: Text(c.l10n.escribirALaSala)),
+              PopupMenuItem(
+                  value: 'ayuda', child: Text(c.l10n.ayudaDeEstaPantalla)),
             ],
           ),
           const BloqueoSalida(),
@@ -15474,10 +17973,33 @@ class _SonidistaPageState extends State<SonidistaPage>
                 ],
               ),
       ),
-      floatingActionButton: botonVolverAlVisor(
-          visor: _ultimoVisor,
-          controlador: _tabController,
-          pestanas: _pestanas),
+      floatingActionButton: ListenableBuilder(
+        listenable: _tabController,
+        builder: (context, _) {
+          final iPedidos = _pestanas.indexOf(PestanaSala.pedidos);
+          final enPedidos = iPedidos >= 0 &&
+              (esSalaAncha(context, _pestanas) ||
+                  _tabController.index == iPedidos);
+          final visor = botonVolverAlVisor(
+              visor: _ultimoVisor,
+              controlador: _tabController,
+              pestanas: _pestanas);
+          if (!enPedidos) return visor ?? const SizedBox.shrink();
+          return Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: [
+              if (visor != null) ...[visor, const SizedBox(height: 10)],
+              FloatingActionButton(
+                heroTag: 'escribir_a_la_sala',
+                tooltip: context.l10n.escribirALaSala,
+                onPressed: _escribirALaSala,
+                child: const Icon(Icons.chat_bubble_outline),
+              ),
+            ],
+          );
+        },
+      ),
       body: cuerpoDeSala(
         context: context,
         controller: _tabController,
@@ -15858,12 +18380,23 @@ class ReunionCronograma {
   final String tipoId;
   final String nota;
   final List<FilaCronograma> filas;
+
+  /// Si es true, solo quienes figuran en esta fecha (y quienes editan) la
+  /// pueden abrir; los demás ven que hay reunión, pero no el detalle.
+  final bool soloParticipantes;
+
+  /// Si es true, el mes de esta fecha es solo para quienes figuran en alguna
+  /// fecha de ese mes: los demás ven el mes pero no lo pueden abrir. Se guarda
+  /// en todas las fechas del mes.
+  final bool soloDelMes;
   const ReunionCronograma({
     required this.id,
     required this.fecha,
     this.tipoId = '',
     this.nota = '',
     this.filas = const [],
+    this.soloParticipantes = false,
+    this.soloDelMes = false,
   });
 
   factory ReunionCronograma.deDatos(String id, Map<String, dynamic> d) =>
@@ -15876,6 +18409,8 @@ class ReunionCronograma {
           for (final f in (d['filas'] as List? ?? const []))
             FilaCronograma.deMapa(_mapaDe(f))
         ],
+        soloParticipantes: d['soloParticipantes'] == true,
+        soloDelMes: d['soloDelMes'] == true,
       );
 }
 
@@ -16186,6 +18721,34 @@ bool reunionIncluye(ReunionCronograma r, String? colPersona, String integranteId
   return r.filas.any((f) => f.valores[colPersona] == integranteId);
 }
 
+/// ¿Esta persona puede abrir la fecha? Sí si no es "solo participantes", si
+/// edita el grupo, o si figura en alguna fila de esa fecha.
+bool puedeAbrirReunion(ReunionCronograma r,
+    {required bool puedeEditar,
+    required String? colPersona,
+    required String? miIntegrante}) {
+  if (!r.soloParticipantes || puedeEditar) return true;
+  if (miIntegrante == null) return false;
+  return reunionIncluye(r, colPersona, miIntegrante);
+}
+
+/// True si el mes tiene fechas y todas llevan la marca de "mes solo para
+/// quienes figuran en él".
+bool mesSoloDelMes(List<ReunionCronograma> rs) =>
+    rs.isNotEmpty && rs.every((r) => r.soloDelMes);
+
+/// ¿Este mes está cerrado para esta persona? Lo está si el mes es "solo para
+/// quienes figuran" y ella no figura en ninguna de sus fechas (y no edita).
+/// Quien figura en alguna fecha ve el mes entero.
+bool mesBloqueadoPara(List<ReunionCronograma> mes,
+    {required bool puedeEditar,
+    required String? colPersona,
+    required String? miIntegrante}) {
+  if (puedeEditar || !mes.any((r) => r.soloDelMes)) return false;
+  if (miIntegrante == null) return true;
+  return !mes.any((r) => reunionIncluye(r, colPersona, miIntegrante));
+}
+
 /// Reuniones ordenadas por fecha.
 List<ReunionCronograma> ordenarReuniones(Iterable<ReunionCronograma> rs) {
   final lista = rs.toList();
@@ -16295,6 +18858,11 @@ class GruposService {
   static Future<List<GrupoCronograma>> cargarMisGrupos() async {
     final u = _usuario;
     if (u == null || u.isAnonymous) return [];
+    // Si ya verificó el correo (por ejemplo desde el mail que le llegó) pero
+    // esta sesión todavía no lo sabe, se actualiza antes de buscar sus grupos.
+    if (AuthService.correoSinVerificar) {
+      await AuthService.refrescarVerificacion();
+    }
     final porId = <String, GrupoCronograma>{};
     final propios = await _grupos.where('duenoUid', isEqualTo: u.uid).get();
     for (final d in propios.docs) {
@@ -16468,6 +19036,24 @@ class GruposService {
             [for (final d in s.docs) ReunionCronograma.deDatos(d.id, d.data())]));
   }
 
+  /// Pone (o saca) "mes solo para quienes figuran" a todas las fechas de un mes.
+  static Future<void> guardarSoloDelMes(
+      String grupoId, int anio, int mes, bool valor) async {
+    final l = limitesDelMes(anio, mes);
+    final base = _grupos.doc(grupoId).collection('reuniones');
+    final s = await base
+        .where('fecha', isGreaterThanOrEqualTo: l.desde)
+        .where('fecha', isLessThan: l.hasta)
+        .get();
+    final lote = _fs.batch();
+    for (final d in s.docs) {
+      if ((d.data()['soloDelMes'] == true) != valor) {
+        lote.update(d.reference, {'soloDelMes': valor});
+      }
+    }
+    await lote.commit();
+  }
+
   /// Las reuniones de un mes, una sola vez (para copiar de otra fecha).
   static Future<List<ReunionCronograma>> cargarReunionesDelMes(
       String grupoId, int anio, int mes) async {
@@ -16512,6 +19098,8 @@ class GruposService {
     required String nota,
     required List<FilaCronograma> filas,
     required List<ColumnaCronograma> columnas,
+    bool soloParticipantes = false,
+    bool soloDelMes = false,
   }) async {
     final base = _grupos.doc(grupoId).collection('reuniones');
     final rid = id ?? base.doc().id;
@@ -16546,6 +19134,8 @@ class GruposService {
       'tipoId': tipoId,
       'nota': nota.trim(),
       'filas': publicas,
+      'soloParticipantes': soloParticipantes,
+      'soloDelMes': soloDelMes,
       if (expira != null) 'expira': expira,
     });
     final ref = base.doc(rid).collection('privado').doc('datos');
@@ -16646,7 +19236,7 @@ Future<bool> _confirmarCrono(BuildContext context, String texto,
   final l = context.l10n;
   final r = await showDialog<bool>(
     context: context,
-    builder: (c) => AlertDialog(
+    builder: (c) => AlertDialog(scrollable: true, 
       content: Text(texto),
       actions: [
         TextButton(
@@ -16666,7 +19256,7 @@ Future<String?> _pedirTextoCrono(BuildContext context, String titulo,
   final ctrl = TextEditingController(text: inicial);
   final r = await showDialog<String>(
     context: context,
-    builder: (c) => AlertDialog(
+    builder: (c) => AlertDialog(scrollable: true, 
       title: Text(titulo),
       content: TextField(
         controller: ctrl,
@@ -16772,7 +19362,9 @@ class _GruposScreenState extends State<GruposScreen> {
     final uid = AuthService.currentUser?.uid ?? '';
     final correo = GruposService.correoActual;
     return Scaffold(
-      appBar: AppBar(title: Text(l.cronograma)),
+      appBar: AppBarAtras(
+          title: Text(l.cronograma),
+          actions: const [BotonAyuda(ayudaCronogramaLista)]),
       floatingActionButton: GruposService.hayCuentaReal
           ? FloatingActionButton.extended(
               onPressed: _crear,
@@ -16791,6 +19383,14 @@ class _GruposScreenState extends State<GruposScreen> {
                 builder: (context, snap) {
                   if (snap.connectionState != ConnectionState.done) {
                     return const Center(child: CircularProgressIndicator());
+                  }
+                  // Cuenta con correo y contraseña sin verificar: no puede ver
+                  // los cronogramas donde la agregaron hasta verificarlo.
+                  if (AuthService.correoSinVerificar) {
+                    final propios = snap.data ?? const <GrupoCronograma>[];
+                    if (propios.isEmpty) {
+                      return _AvisoCorreoSinVerificar(alVerificar: _recargar);
+                    }
                   }
                   if (snap.hasError) {
                     return Center(
@@ -16811,7 +19411,7 @@ class _GruposScreenState extends State<GruposScreen> {
                             child: Text(l.cronoVacio,
                                 textAlign: TextAlign.center)));
                   }
-                  return RefreshIndicator(
+                  final lista = RefreshIndicator(
                     onRefresh: () async => _recargar(),
                     child: ListView.separated(
                       padding: rellenoFormulario(context)
@@ -16832,10 +19432,104 @@ class _GruposScreenState extends State<GruposScreen> {
                       },
                     ),
                   );
+                  if (!AuthService.correoSinVerificar) return lista;
+                  return Column(children: [
+                    _AvisoCorreoSinVerificar(
+                        alVerificar: _recargar, compacto: true),
+                    Expanded(child: lista),
+                  ]);
                 },
               ),
       ),
     );
+  }
+}
+
+/// Aviso de que falta verificar el correo para ver los cronogramas donde la
+/// agregaron (las reglas del servidor lo exigen: así nadie ve los grupos de
+/// otra persona registrándose con su correo). Permite reenviar el correo y
+/// volver a comprobar.
+class _AvisoCorreoSinVerificar extends StatefulWidget {
+  final VoidCallback alVerificar;
+  final bool compacto;
+  const _AvisoCorreoSinVerificar(
+      {required this.alVerificar, this.compacto = false});
+
+  @override
+  State<_AvisoCorreoSinVerificar> createState() =>
+      _AvisoCorreoSinVerificarState();
+}
+
+class _AvisoCorreoSinVerificarState extends State<_AvisoCorreoSinVerificar> {
+  bool _trabajando = false;
+
+  Future<void> _reenviar() async {
+    setState(() => _trabajando = true);
+    final ok = await AuthService.enviarVerificacionDeCorreo();
+    if (!mounted) return;
+    setState(() => _trabajando = false);
+    final correo = AuthService.currentUser?.email ?? '';
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+        content: Text(ok
+            ? context.l10n.correoDeVerificacionEnviado(correo)
+            : context.l10n.errorGenerico)));
+  }
+
+  Future<void> _yaVerifique() async {
+    setState(() => _trabajando = true);
+    final verificado = await AuthService.refrescarVerificacion();
+    if (!mounted) return;
+    setState(() => _trabajando = false);
+    if (verificado) {
+      widget.alVerificar();
+    } else {
+      ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(context.l10n.correoTodaviaSinVerificar)));
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l = context.l10n;
+    final correo = AuthService.currentUser?.email ?? '';
+    final tarjeta = Card(
+      margin: widget.compacto
+          ? const EdgeInsets.fromLTRB(12, 8, 12, 0)
+          : EdgeInsets.zero,
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(children: [
+              Icon(Icons.mark_email_unread_outlined, color: context.acento),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(l.verificaTuCorreo,
+                    style: const TextStyle(
+                        fontWeight: FontWeight.bold, fontSize: 16)),
+              ),
+            ]),
+            const SizedBox(height: 8),
+            Text(l.verificaTuCorreoDetalle(correo)),
+            const SizedBox(height: 12),
+            Wrap(spacing: 8, runSpacing: 8, children: [
+              FilledButton(
+                  onPressed: _trabajando ? null : _yaVerifique,
+                  child: Text(l.yaLoVerifique)),
+              OutlinedButton(
+                  onPressed: _trabajando ? null : _reenviar,
+                  child: Text(l.reenviarCorreo)),
+            ]),
+          ],
+        ),
+      ),
+    );
+    if (widget.compacto) return tarjeta;
+    return Center(
+        child: SingleChildScrollView(
+            padding: const EdgeInsets.all(24), child: tarjeta));
   }
 }
 
@@ -16881,7 +19575,7 @@ class _CrearGrupoScreenState extends State<CrearGrupoScreen> {
       'blanco': l.cronoPlantillaBlanco,
     };
     return Scaffold(
-      appBar: AppBar(title: Text(l.cronoCrearGrupo)),
+      appBar: AppBarAtras(title: Text(l.cronoCrearGrupo)),
       body: SafeArea(
         child: ListView(
           padding: rellenoFormulario(context),
@@ -16992,12 +19686,12 @@ class _GrupoScreenState extends State<GrupoScreen> {
     final l = context.l10n;
     if (_cargando) {
       return Scaffold(
-          appBar: AppBar(title: Text(_grupo.nombre)),
+          appBar: AppBarAtras(title: Text(_grupo.nombre)),
           body: const Center(child: CircularProgressIndicator()));
     }
     if (_error != null) {
       return Scaffold(
-        appBar: AppBar(title: Text(_grupo.nombre)),
+        appBar: AppBarAtras(title: Text(_grupo.nombre)),
         body: Center(
             child: Column(mainAxisSize: MainAxisSize.min, children: [
           Text(l.errorGenerico),
@@ -17023,9 +19717,10 @@ class _GrupoScreenState extends State<GrupoScreen> {
     return DefaultTabController(
       length: pestanas.length,
       child: Scaffold(
-        appBar: AppBar(
+        appBar: AppBarAtras(
           title: Text(_grupo.nombre),
           actions: [
+            const BotonAyuda(ayudaGrupo),
             if (!editor)
               IconButton(
                   tooltip: l.cronoSalirGrupo,
@@ -17068,6 +19763,10 @@ class _GrupoScreenState extends State<GrupoScreen> {
 /// Dónde se recuerda si el mes se ve compacto o con detalle.
 const String kClaveCronoCompacto = 'crono_vista_compacta';
 
+/// Si el visor de cifrado muestra los colores invertidos (fondo negro y letras
+/// blancas). Por defecto: fondo blanco y letras negras.
+const String kClaveCifradoInvertido = 'cifrado_colores_invertidos';
+
 class _MesCronograma extends StatefulWidget {
   final GrupoCronograma grupo;
   final List<IntegranteGrupo> integrantes;
@@ -17090,6 +19789,20 @@ class _MesCronogramaState extends State<_MesCronograma> {
   bool _soloMio = false;
   bool _compacto = true;
   bool _fabExtendido = true;
+
+  /// Si todas las fechas del mes que se ve son "solo participantes" (para que
+  /// una fecha nueva arranque igual).
+  bool _mesRestringido = false;
+  bool _mesConFechas = false;
+
+  Future<void> _restringirMes(bool valor) async {
+    try {
+      await GruposService.guardarSoloDelMes(
+          widget.grupo.id, _mes.year, _mes.month, valor);
+    } catch (e) {
+      if (mounted) _falloCrono(context, e);
+    }
+  }
 
   @override
   void initState() {
@@ -17135,6 +19848,65 @@ class _MesCronogramaState extends State<_MesCronograma> {
           fechaInicial: r != null
               ? (fechaDesdeIso(r.fecha) ?? _mes)
               : DateTime(_mes.year, _mes.month, DateTime.now().day.clamp(1, 28)),
+          soloDelMesInicial: _mesRestringido,
+        ),
+      ),
+    );
+  }
+
+  /// Una fecha "solo participantes" vista por quien no figura en ella: se ve
+  /// que hay reunión (día y tipo), pero no se puede abrir ni ver quién va.
+  Widget _tarjetaBloqueada(BuildContext context, ReunionCronograma r,
+      DateTime? f, String nombreTipo, Color colorTipo) {
+    final l = context.l10n;
+    final ml = MaterialLocalizations.of(context);
+    return Card(
+      color: Theme.of(context).colorScheme.surfaceContainerHighest
+          .withValues(alpha: 0.4),
+      child: InkWell(
+        onTap: () => ScaffoldMessenger.of(context)
+          ..clearSnackBars()
+          ..showSnackBar(SnackBar(content: Text(l.cronoFechaSoloParticipantes))),
+        child: Padding(
+          padding: const EdgeInsets.all(12),
+          child: Row(children: [
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Wrap(
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    spacing: 8,
+                    runSpacing: 4,
+                    children: [
+                      Text(f != null ? ml.formatMediumDate(f) : r.fecha,
+                          style: Theme.of(context).textTheme.titleSmall),
+                      if (nombreTipo.isNotEmpty)
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 8, vertical: 2),
+                          decoration: BoxDecoration(
+                            color: colorTipo.withValues(alpha: 0.2),
+                            border: Border.all(color: colorTipo),
+                            borderRadius: BorderRadius.circular(10),
+                          ),
+                          child: Text(nombreTipo,
+                              style: Theme.of(context).textTheme.labelSmall),
+                        ),
+                    ],
+                  ),
+                  const SizedBox(height: 4),
+                  Text(l.cronoFechaSoloParticipantes,
+                      style: TextStyle(
+                          fontSize: 12,
+                          color:
+                              Theme.of(context).colorScheme.onSurfaceVariant)),
+                ],
+              ),
+            ),
+            Icon(Icons.lock_outline,
+                color: Theme.of(context).colorScheme.onSurfaceVariant),
+          ]),
         ),
       ),
     );
@@ -17236,8 +20008,18 @@ class _MesCronogramaState extends State<_MesCronograma> {
                   tooltip: ml.previousMonthTooltip,
                   icon: const Icon(Icons.chevron_left),
                   onPressed: () => _cambiarMes(-1)),
-              Text(ml.formatMonthYear(_mes),
-                  style: Theme.of(context).textTheme.titleMedium),
+              // El mes y el año bien grandes; si en una pantalla muy angosta no
+              // entran, se achican en vez de desbordar.
+              Flexible(
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text(ml.formatMonthYear(_mes),
+                      style: Theme.of(context)
+                          .textTheme
+                          .headlineSmall
+                          ?.copyWith(fontWeight: FontWeight.bold)),
+                ),
+              ),
               IconButton(
                   tooltip: ml.nextMonthTooltip,
                   icon: const Icon(Icons.chevron_right),
@@ -17278,6 +20060,19 @@ class _MesCronogramaState extends State<_MesCronograma> {
                   onPressed: _alternarVista),
             ]),
           ),
+          if (widget.puedeEditar)
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 12),
+              child: SwitchListTile(
+                dense: true,
+                contentPadding: EdgeInsets.zero,
+                secondary: const Icon(Icons.lock_outline),
+                title: Text(l.cronoMesSoloParticipantes),
+                subtitle: Text(l.cronoMesSoloParticipantesAyuda),
+                value: _mesRestringido,
+                onChanged: _mesConFechas ? _restringirMes : null,
+              ),
+            ),
           Expanded(
             child: StreamBuilder<List<ReunionCronograma>>(
               stream: _stream,
@@ -17289,6 +20084,42 @@ class _MesCronogramaState extends State<_MesCronograma> {
                   return const Center(child: CircularProgressIndicator());
                 }
                 var lista = snap.data!;
+                final delMes = lista;
+                if (mesBloqueadoPara(delMes,
+                    puedeEditar: widget.puedeEditar,
+                    colPersona: columnaDePersona(g.columnas),
+                    miIntegrante: widget.miIntegrante)) {
+                  return Center(
+                    child: Padding(
+                      padding: const EdgeInsets.all(24),
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(Icons.lock_outline,
+                              size: 40,
+                              color: Theme.of(context)
+                                  .colorScheme
+                                  .onSurfaceVariant),
+                          const SizedBox(height: 12),
+                          Text(l.cronoMesBloqueado,
+                              textAlign: TextAlign.center),
+                        ],
+                      ),
+                    ),
+                  );
+                }
+                final restringido = mesSoloDelMes(delMes);
+                final conFechas = delMes.isNotEmpty;
+                if (restringido != _mesRestringido || conFechas != _mesConFechas) {
+                  WidgetsBinding.instance.addPostFrameCallback((_) {
+                    if (mounted) {
+                      setState(() {
+                        _mesRestringido = restringido;
+                        _mesConFechas = conFechas;
+                      });
+                    }
+                  });
+                }
                 if (_soloMio) {
                   if (widget.miIntegrante == null) {
                     return Center(
@@ -17335,6 +20166,12 @@ class _MesCronogramaState extends State<_MesCronograma> {
                     final f = fechaDesdeIso(r.fecha);
                     final nombreTipo = nombresTipo[r.tipoId] ?? '';
                     final colorTipo = colorDeTipo(indiceTipo[r.tipoId] ?? 0);
+                    if (!puedeAbrirReunion(r,
+                        puedeEditar: widget.puedeEditar,
+                        colPersona: colPersona,
+                        miIntegrante: widget.miIntegrante)) {
+                      return _tarjetaBloqueada(context, r, f, nombreTipo, colorTipo);
+                    }
                     return Card(
                       child: InkWell(
                         onTap: widget.puedeEditar ? () => _editar(r) : null,
@@ -17357,6 +20194,12 @@ class _MesCronogramaState extends State<_MesCronograma> {
                                         style: Theme.of(context)
                                             .textTheme
                                             .titleSmall),
+                                    if (r.soloParticipantes)
+                                      Tooltip(
+                                        message: l.cronoSoloParticipantes,
+                                        child: const Icon(Icons.lock_outline,
+                                            size: 16),
+                                      ),
                                     if (nombreTipo.isNotEmpty)
                                       Container(
                                         padding: const EdgeInsets.symmetric(
@@ -17440,7 +20283,7 @@ class _IntegrantesTab extends StatelessWidget {
     final ok = await showDialog<bool>(
       context: context,
       builder: (c) => StatefulBuilder(
-        builder: (c, setD) => AlertDialog(
+        builder: (c, setD) => AlertDialog(scrollable: true, 
           title: Text(i == null
               ? l.cronoAgregarIntegrante
               : l.cronoEditarIntegrante),
@@ -17914,7 +20757,7 @@ class _ColumnasEditorScreenState extends State<ColumnasEditorScreen> {
   Widget build(BuildContext context) {
     final l = context.l10n;
     return Scaffold(
-      appBar: AppBar(
+      appBar: AppBarAtras(
         title: Text(l.cronoColumnas),
         actions: [
           TextButton(
@@ -17965,12 +20808,16 @@ class ReunionEditorScreen extends StatefulWidget {
   final List<IntegranteGrupo> integrantes;
   final ReunionCronograma? reunion;
   final DateTime fechaInicial;
+
+  /// Si el mes ya es "solo para quienes figuran", una fecha nueva también.
+  final bool soloDelMesInicial;
   const ReunionEditorScreen({
     super.key,
     required this.grupo,
     required this.integrantes,
     required this.reunion,
     required this.fechaInicial,
+    this.soloDelMesInicial = false,
   });
 
   @override
@@ -17980,6 +20827,9 @@ class ReunionEditorScreen extends StatefulWidget {
 class _ReunionEditorScreenState extends State<ReunionEditorScreen> {
   late DateTime _fecha = widget.fechaInicial;
   late String _tipoId = widget.reunion?.tipoId ?? '';
+  late bool _soloParticipantes = widget.reunion?.soloParticipantes ?? false;
+  late final bool _soloDelMes =
+      widget.reunion?.soloDelMes ?? widget.soloDelMesInicial;
   late final TextEditingController _nota =
       TextEditingController(text: widget.reunion?.nota ?? '');
   final List<FilaCronograma> _filas = [];
@@ -18113,6 +20963,8 @@ class _ReunionEditorScreenState extends State<ReunionEditorScreen> {
           nota: _nota.text,
           filas: i == 0 ? _filas : copiarFilas(_filas),
           columnas: widget.grupo.columnas,
+          soloParticipantes: _soloParticipantes,
+          soloDelMes: _soloDelMes,
         );
       }
       if (mounted) Navigator.pop(context, true);
@@ -18250,7 +21102,7 @@ class _ReunionEditorScreenState extends State<ReunionEditorScreen> {
     final nombres = {for (final i in widget.integrantes) i.id: i.nombre};
     final avisos = avisosDeFilas(g.columnas, _filas, nombres);
     return Scaffold(
-      appBar: AppBar(
+      appBar: AppBarAtras(
         title: Text(widget.reunion == null
             ? l.cronoAgregarFecha
             : l.cronoEditarFecha),
@@ -18294,6 +21146,14 @@ class _ReunionEditorScreenState extends State<ReunionEditorScreen> {
               controller: _nota,
               maxLength: 300,
               decoration: InputDecoration(labelText: l.cronoNota),
+            ),
+            SwitchListTile(
+              contentPadding: EdgeInsets.zero,
+              secondary: const Icon(Icons.lock_outline),
+              title: Text(l.cronoSoloParticipantes),
+              subtitle: Text(l.cronoSoloParticipantesAyuda),
+              value: _soloParticipantes,
+              onChanged: (x) => setState(() => _soloParticipantes = x),
             ),
             if (avisos.isNotEmpty)
               Card(
@@ -18521,7 +21381,7 @@ class _CanalesEditorState extends State<_CanalesEditor> {
     final ctrl = TextEditingController();
     final r = await showDialog<String>(
       context: context,
-      builder: (c) => AlertDialog(
+      builder: (c) => AlertDialog(scrollable: true, 
         title: Text(l.cronoAgregarInstrumento),
         content: TextField(
           controller: ctrl,
