@@ -216,6 +216,10 @@ class Escenario {
   final int version;
   final List<ElementoEscenario> elementos;
 
+  /// La Input List: una fila por canal de la consola, vinculada (o no) a un
+  /// elemento del plano. Se guarda en el mismo documento que el plano.
+  final List<EntradaEscenario> entradas;
+
   /// Cuándo se guardó por última vez (la fecha la pone el servidor); null si
   /// todavía no la tiene.
   final DateTime? actualizadoEn;
@@ -225,6 +229,7 @@ class Escenario {
     required this.duenoUid,
     required this.version,
     this.elementos = const [],
+    this.entradas = const [],
     this.actualizadoEn,
   });
 
@@ -247,12 +252,24 @@ class Escenario {
         if (elementos.length >= kMaxElementosEscenario) break;
       }
     }
+    final idsEntradas = <String>{};
+    final entradas = <EntradaEscenario>[];
+    final crudas = d['entradas'];
+    if (crudas is List) {
+      for (final c in crudas) {
+        final e = EntradaEscenario.deMapa(c);
+        if (e == null || !idsEntradas.add(e.id)) continue;
+        entradas.add(e);
+        if (entradas.length >= kMaxEntradas) break;
+      }
+    }
     final fecha = d['actualizadoEn'];
     return Escenario(
       nombre: _recortar(d['nombre'], kMaxNombreEscenario),
       duenoUid: dueno,
       version: version,
       elementos: elementos,
+      entradas: entradas,
       actualizadoEn: fecha is Timestamp ? fecha.toDate() : null,
     );
   }
@@ -260,6 +277,7 @@ class Escenario {
   Escenario conCambios({
     String? nombre,
     List<ElementoEscenario>? elementos,
+    List<EntradaEscenario>? entradas,
     int? version,
   }) =>
       Escenario(
@@ -269,6 +287,7 @@ class Escenario {
         duenoUid: duenoUid,
         version: version ?? this.version,
         elementos: elementos ?? this.elementos,
+        entradas: entradas ?? this.entradas,
         actualizadoEn: actualizadoEn,
       );
 }
@@ -299,6 +318,353 @@ List<ElementoEscenario> ordenadosParaLista(
   return copia;
 }
 
+// --- INPUT LIST (Etapa 5) ---
+
+/// Tope de canales de la Input List (el mismo que firestore.rules).
+const int kMaxEntradas = 64;
+const int kMaxFuente = 40;
+const int kMaxMicrofono = 40;
+const int kMaxNotasEntrada = 200;
+const int kMaxNotaDeCanal = 200;
+
+enum SoporteMicro {
+  ninguno,
+  pieAlto,
+  pieBajo,
+  boom,
+  clip;
+
+  static SoporteMicro deClave(Object? c) {
+    for (final s in values) {
+      if (s.name == c) return s;
+    }
+    return ninguno;
+  }
+
+  String nombre(AppLocalizations l) => switch (this) {
+        ninguno => l.inputSoporteNinguno,
+        pieAlto => l.inputSoportePieAlto,
+        pieBajo => l.inputSoportePieBajo,
+        boom => l.inputSoporteBoom,
+        clip => l.inputSoporteClip,
+      };
+}
+
+/// Un canal de la consola. Vinculado a un elemento del plano por
+/// [elementoId] (un elemento puede tener varios canales: una batería, un
+/// teclado en estéreo); vacío si se agregó a mano.
+class EntradaEscenario {
+  final String id;
+  final int? canal;
+  final String fuente;
+  final String elementoId;
+  final String integrante;
+  final String microfono;
+  final bool di;
+  final SoporteMicro soporte;
+  final String notas;
+
+  const EntradaEscenario({
+    required this.id,
+    this.canal,
+    this.fuente = '',
+    this.elementoId = '',
+    this.integrante = '',
+    this.microfono = '',
+    this.di = false,
+    this.soporte = SoporteMicro.ninguno,
+    this.notas = '',
+  });
+
+  EntradaEscenario copiar({
+    Object? canal = _sinCambioEntrada,
+    String? fuente,
+    String? integrante,
+    String? microfono,
+    bool? di,
+    SoporteMicro? soporte,
+    String? notas,
+  }) =>
+      EntradaEscenario(
+        id: id,
+        canal: identical(canal, _sinCambioEntrada)
+            ? this.canal
+            : ElementoEscenario._canalValido(canal),
+        fuente: fuente == null ? this.fuente : _recortar(fuente, kMaxFuente),
+        elementoId: elementoId,
+        integrante: integrante == null
+            ? this.integrante
+            : _recortar(integrante, kMaxIntegrante),
+        microfono: microfono == null
+            ? this.microfono
+            : _recortar(microfono, kMaxMicrofono),
+        di: di ?? this.di,
+        soporte: soporte ?? this.soporte,
+        notas: notas == null ? this.notas : _recortar(notas, kMaxNotasEntrada),
+      );
+
+  static const Object _sinCambioEntrada = Object();
+
+  Map<String, dynamic> aMapa() => {
+        'id': id,
+        if (canal != null) 'canal': canal,
+        'fuente': fuente,
+        'elementoId': elementoId,
+        'integrante': integrante,
+        'microfono': microfono,
+        'di': di,
+        'soporte': soporte.name,
+        'notas': notas,
+      };
+
+  /// Lee una entrada guardada; null si no sirve (sin id). Los textos se
+  /// recortan y lo desconocido se ignora.
+  static EntradaEscenario? deMapa(Object? m) {
+    if (m is! Map) return null;
+    final id = m['id'];
+    if (id is! String || id.isEmpty || id.length > 20) return null;
+    final elemento = m['elementoId'];
+    return EntradaEscenario(
+      id: id,
+      canal: ElementoEscenario._canalValido(m['canal']),
+      fuente: _recortar(m['fuente'], kMaxFuente),
+      elementoId: elemento is String && elemento.length <= 20 ? elemento : '',
+      integrante: _recortar(m['integrante'], kMaxIntegrante),
+      microfono: _recortar(m['microfono'], kMaxMicrofono),
+      di: m['di'] == true,
+      soporte: SoporteMicro.deClave(m['soporte']),
+      notas: _recortar(m['notas'], kMaxNotasEntrada),
+    );
+  }
+}
+
+/// El orden típico de una consola: batería, bajo, guitarras, teclados,
+/// percusión, otros, voces y coros.
+const List<TipoElemento> _ordenDeConsola = [
+  TipoElemento.bateria,
+  TipoElemento.bajo,
+  TipoElemento.guitarra,
+  TipoElemento.teclado,
+  TipoElemento.percusion,
+  TipoElemento.otro,
+  TipoElemento.voz,
+  TipoElemento.coro,
+];
+
+typedef _Plantilla = ({String fuente, bool di, SoporteMicro soporte});
+
+/// Los canales que se sugieren para un elemento (estándar de banda): una
+/// batería son 6, un teclado en estéreo 2, los monitores ninguno.
+List<_Plantilla> _plantillasDe(ElementoEscenario e, AppLocalizations l) {
+  final base = e.nombreVisible(l);
+  return switch (e.tipo) {
+    TipoElemento.voz || TipoElemento.coro => [
+        (fuente: base, di: false, soporte: SoporteMicro.pieAlto)
+      ],
+    TipoElemento.guitarra => [
+        (fuente: base, di: false, soporte: SoporteMicro.pieBajo)
+      ],
+    TipoElemento.bajo => [
+        (fuente: base, di: true, soporte: SoporteMicro.ninguno)
+      ],
+    TipoElemento.teclado => [
+        (
+          fuente: l.inputFuenteIzq(base),
+          di: true,
+          soporte: SoporteMicro.ninguno
+        ),
+        (
+          fuente: l.inputFuenteDer(base),
+          di: true,
+          soporte: SoporteMicro.ninguno
+        ),
+      ],
+    TipoElemento.bateria => [
+        (fuente: l.inputFuenteBombo, di: false, soporte: SoporteMicro.pieBajo),
+        (fuente: l.inputFuenteCaja, di: false, soporte: SoporteMicro.pieBajo),
+        (fuente: l.inputFuenteTom(1), di: false, soporte: SoporteMicro.clip),
+        (fuente: l.inputFuenteTom(2), di: false, soporte: SoporteMicro.clip),
+        (fuente: l.inputFuenteOverheadL, di: false, soporte: SoporteMicro.boom),
+        (fuente: l.inputFuenteOverheadR, di: false, soporte: SoporteMicro.boom),
+      ],
+    TipoElemento.percusion => [
+        (fuente: base, di: false, soporte: SoporteMicro.pieBajo)
+      ],
+    TipoElemento.monitor => const [],
+    TipoElemento.otro => [
+        (fuente: base, di: false, soporte: SoporteMicro.ninguno)
+      ],
+  };
+}
+
+/// La lista con los canales sugeridos para los elementos que todavía no
+/// tienen ninguno. **Nunca toca lo que ya existe** (ni lo editado a mano ni lo
+/// que quedó sin elemento): solo agrega. Los nuevos se numeran a continuación
+/// del último canal usado y, si la lista estaba vacía, en el orden de una
+/// consola. Se detiene en [kMaxEntradas].
+List<EntradaEscenario> sugerirEntradas(
+  List<ElementoEscenario> elementos,
+  List<EntradaEscenario> existentes,
+  AppLocalizations l, [
+  Random? azar,
+]) {
+  final vinculados = {
+    for (final e in existentes)
+      if (e.elementoId.isNotEmpty) e.elementoId
+  };
+  final nuevos = elementos
+      .where(
+          (e) => e.tipo != TipoElemento.monitor && !vinculados.contains(e.id))
+      .toList()
+    ..sort((a, b) {
+      final g = _ordenDeConsola
+          .indexOf(a.tipo)
+          .compareTo(_ordenDeConsola.indexOf(b.tipo));
+      return g != 0 ? g : a.x.compareTo(b.x);
+    });
+  final resultado = List.of(existentes);
+  final usados = {for (final e in existentes) e.id};
+  var siguiente = 1 + existentes.fold<int>(0, (m, e) => max(m, e.canal ?? 0));
+  for (final el in nuevos) {
+    for (final p in _plantillasDe(el, l)) {
+      if (resultado.length >= kMaxEntradas || siguiente > kMaxCanal) {
+        return resultado;
+      }
+      final id = idNuevoDeElemento(usados, azar);
+      usados.add(id);
+      resultado.add(EntradaEscenario(
+        id: id,
+        canal: siguiente++,
+        fuente: _recortar(p.fuente, kMaxFuente),
+        elementoId: el.id,
+        integrante: el.integrante,
+        di: p.di,
+        soporte: p.soporte,
+      ));
+    }
+  }
+  return resultado;
+}
+
+/// Los canales por número (los que no tienen, al final), manteniendo el orden
+/// en que están guardados cuando el número es igual.
+List<EntradaEscenario> entradasOrdenadas(List<EntradaEscenario> entradas) {
+  final indexadas = [
+    for (var i = 0; i < entradas.length; i++) (i, entradas[i])
+  ];
+  indexadas.sort((a, b) {
+    final ca = a.$2.canal;
+    final cb = b.$2.canal;
+    if (ca == null && cb != null) return 1;
+    if (ca != null && cb == null) return -1;
+    if (ca != null && cb != null && ca != cb) return ca.compareTo(cb);
+    return a.$1.compareTo(b.$1);
+  });
+  return [for (final x in indexadas) x.$2];
+}
+
+/// Sube o baja un canal ([delta] -1 o +1) intercambiando su número con el del
+/// vecino en el orden de la lista: los huecos que dejó el sonidista se
+/// conservan. Si ya está en el borde, devuelve la lista igual.
+List<EntradaEscenario> moverEntrada(
+    List<EntradaEscenario> entradas, String id, int delta) {
+  final orden = entradasOrdenadas(entradas);
+  final i = orden.indexWhere((e) => e.id == id);
+  final j = i + delta;
+  if (i < 0 || j < 0 || j >= orden.length) return entradas;
+  final a = orden[i];
+  final b = orden[j];
+  if (a.canal == b.canal) return entradas;
+  return [
+    for (final e in entradas)
+      if (e.id == a.id)
+        e.copiar(canal: b.canal)
+      else if (e.id == b.id)
+        e.copiar(canal: a.canal)
+      else
+        e
+  ];
+}
+
+/// El número libre más bajo (de 1 a [kMaxCanal]); null si no queda ninguno.
+int? canalLibre(List<EntradaEscenario> entradas) {
+  final usados = {
+    for (final e in entradas)
+      if (e.canal != null) e.canal!
+  };
+  for (var n = 1; n <= kMaxCanal; n++) {
+    if (!usados.contains(n)) return n;
+  }
+  return null;
+}
+
+/// Un canal agregado a mano, con el primer número libre.
+EntradaEscenario entradaNueva(
+  List<EntradaEscenario> entradas,
+  AppLocalizations l, [
+  Random? azar,
+]) =>
+    EntradaEscenario(
+      id: idNuevoDeElemento({for (final e in entradas) e.id}, azar),
+      canal: canalLibre(entradas),
+      fuente: l.inputNuevoCanal,
+    );
+
+/// Los canales cuyo número aparece más de una vez.
+Set<String> idsConCanalRepetido(List<EntradaEscenario> entradas) {
+  final cuenta = <int, int>{};
+  for (final e in entradas) {
+    if (e.canal != null) cuenta[e.canal!] = (cuenta[e.canal!] ?? 0) + 1;
+  }
+  return {
+    for (final e in entradas)
+      if (e.canal != null && cuenta[e.canal!]! > 1) e.id
+  };
+}
+
+/// Falta la fuente, o no hay micrófono ni caja directa.
+bool entradaIncompleta(EntradaEscenario e) =>
+    e.fuente.isEmpty || (e.microfono.isEmpty && !e.di);
+
+/// Estaba vinculado a un elemento que ya no está en el plano.
+bool entradaSinElemento(EntradaEscenario e, Set<String> idsElementos) =>
+    e.elementoId.isNotEmpty && !idsElementos.contains(e.elementoId);
+
+class ResumenInput {
+  final int total;
+  final int repetidos;
+  final int incompletos;
+  final int sinElemento;
+  const ResumenInput(
+      this.total, this.repetidos, this.incompletos, this.sinElemento);
+  bool get todoBien => repetidos == 0 && incompletos == 0 && sinElemento == 0;
+}
+
+ResumenInput resumenDeInput(
+    List<EntradaEscenario> entradas, List<ElementoEscenario> elementos) {
+  final ids = {for (final e in elementos) e.id};
+  return ResumenInput(
+    entradas.length,
+    idsConCanalRepetido(entradas).length,
+    entradas.where(entradaIncompleta).length,
+    entradas.where((e) => entradaSinElemento(e, ids)).length,
+  );
+}
+
+/// Los elementos que todavía no tienen canal: ni el que se les anotó en la
+/// ficha ni uno de la Input List vinculado a ellos. (Los monitores nunca.)
+Set<String> idsSinCanal(
+    List<ElementoEscenario> elementos, List<EntradaEscenario> entradas) {
+  final conCanal = {
+    for (final e in entradas)
+      if (e.canal != null && e.elementoId.isNotEmpty) e.elementoId
+  };
+  return {
+    for (final e in elementos)
+      if (faltaCanal(e) && !conCanal.contains(e.id)) e.id
+  };
+}
+
 /// ¿Esta persona es la dueña del escenario? Hace falta una cuenta registrada:
 /// un uid anónimo se pierde al reinstalar (decisión D-E1).
 bool esDuenoDelEscenario(Escenario e, String? uid,
@@ -313,8 +679,9 @@ class ResumenEscenario {
 
 /// Cuántos elementos hay y cuántos todavía no tienen canal (los monitores no
 /// llevan canal de entrada y no cuentan como incompletos).
-ResumenEscenario resumenDe(List<ElementoEscenario> elementos) =>
-    ResumenEscenario(elementos.length, elementos.where(faltaCanal).length);
+ResumenEscenario resumenDe(List<ElementoEscenario> elementos,
+        [List<EntradaEscenario> entradas = const []]) =>
+    ResumenEscenario(elementos.length, idsSinCanal(elementos, entradas).length);
 
 const String _alfabetoId = 'abcdefghjkmnpqrstuvwxyz23456789';
 
@@ -426,6 +793,28 @@ class EscenarioService {
   static Future<void> guardar(String codigo, Escenario e) =>
       _ref(codigo).set(_datos(e));
 
+  static CollectionReference<Map<String, dynamic>> _notas(String codigo) =>
+      _ref(codigo).collection('notas');
+
+  /// Las notas del sonido por canal: id del canal -> texto.
+  static Stream<Map<String, String>> streamNotas(String codigo) =>
+      _notas(codigo).snapshots().map((s) => {
+            for (final d in s.docs)
+              if (d.data()['texto'] is String &&
+                  (d.data()['texto'] as String).trim().isNotEmpty)
+                d.id: _recortar(d.data()['texto'], kMaxNotaDeCanal),
+          });
+
+  /// Deja (o cambia) la nota de un canal; un texto vacío la borra. Puede
+  /// hacerlo cualquier persona de la sala.
+  static Future<void> guardarNota(
+      String codigo, String entradaId, String texto) {
+    final t = _recortar(texto, kMaxNotaDeCanal);
+    final doc = _notas(codigo).doc(entradaId);
+    if (t.isEmpty) return doc.delete();
+    return doc.set({'texto': t, 'actualizadoEn': FieldValue.serverTimestamp()});
+  }
+
   static Future<void> eliminar(String codigo) async {
     await _ref(codigo).delete();
     final uid = AuthService.currentUser?.uid;
@@ -459,10 +848,14 @@ class EscenarioTab extends StatefulWidget {
 
 class _EscenarioTabState extends State<EscenarioTab> {
   late Stream<Escenario?> _stream = EscenarioService.stream(widget.codigoSala);
+  late Stream<Map<String, String>> _notas =
+      EscenarioService.streamNotas(widget.codigoSala);
   bool _creando = false;
 
-  void _reintentar() =>
-      setState(() => _stream = EscenarioService.stream(widget.codigoSala));
+  void _reintentar() => setState(() {
+        _stream = EscenarioService.stream(widget.codigoSala);
+        _notas = EscenarioService.streamNotas(widget.codigoSala);
+      });
 
   Future<void> _crear() async {
     final l = context.l10n;
@@ -503,14 +896,20 @@ class _EscenarioTabState extends State<EscenarioTab> {
         }
         final dueno = esDuenoDelEscenario(e, AuthService.currentUser?.uid,
             registrada: AuthService.esUsuarioRegistrado);
-        return EscenarioEditor(
-          key: ValueKey('escenario_${widget.codigoSala}'),
-          escenario: e,
-          soloLectura: !dueno,
-          alGuardar: (n) => EscenarioService.guardar(widget.codigoSala, n),
-          versionRemota: () =>
-              EscenarioService.versionRemota(widget.codigoSala),
-          alEliminar: () => EscenarioService.eliminar(widget.codigoSala),
+        return StreamBuilder<Map<String, String>>(
+          stream: _notas,
+          builder: (context, notas) => EscenarioEditor(
+            key: ValueKey('escenario_${widget.codigoSala}'),
+            escenario: e,
+            soloLectura: !dueno,
+            alGuardar: (n) => EscenarioService.guardar(widget.codigoSala, n),
+            versionRemota: () =>
+                EscenarioService.versionRemota(widget.codigoSala),
+            alEliminar: () => EscenarioService.eliminar(widget.codigoSala),
+            notas: notas.data ?? const {},
+            alGuardarNota: (id, t) =>
+                EscenarioService.guardarNota(widget.codigoSala, id, t),
+          ),
         );
       },
     );
@@ -557,6 +956,12 @@ class EscenarioEditor extends StatefulWidget {
   final Future<int?> Function()? versionRemota;
   final Future<void> Function()? alEliminar;
 
+  /// Las notas del sonido por canal (id del canal -> texto) y cómo guardar
+  /// una. Cualquier persona de la sala puede dejar una; si [alGuardarNota] es
+  /// null no se muestra el campo.
+  final Map<String, String> notas;
+  final Future<void> Function(String entradaId, String texto)? alGuardarNota;
+
   const EscenarioEditor({
     super.key,
     required this.escenario,
@@ -564,6 +969,8 @@ class EscenarioEditor extends StatefulWidget {
     required this.alGuardar,
     this.versionRemota,
     this.alEliminar,
+    this.notas = const {},
+    this.alGuardarNota,
   });
 
   @override
@@ -573,11 +980,14 @@ class EscenarioEditor extends StatefulWidget {
 class _EscenarioEditorState extends State<EscenarioEditor>
     with WidgetsBindingObserver {
   late List<ElementoEscenario> _elementos;
+  late List<EntradaEscenario> _entradas;
   late String _nombre;
 
   /// La versión sobre la que se basa el próximo guardado.
   late int _version;
   String? _sel;
+  String? _selEntrada;
+  _Vista _vista = _Vista.plano;
   bool _sucio = false;
   int _cambios = 0;
   bool _conflicto = false;
@@ -595,12 +1005,16 @@ class _EscenarioEditorState extends State<EscenarioEditor>
 
   void _adoptar(Escenario e) {
     _elementos = List.of(e.elementos);
+    _entradas = List.of(e.entradas);
     _nombre = e.nombre;
     _version = e.version;
     _sucio = false;
     _conflicto = false;
     _estado = _Estado.guardado;
     if (_sel != null && !_elementos.any((x) => x.id == _sel)) _sel = null;
+    if (_selEntrada != null && !_entradas.any((x) => x.id == _selEntrada)) {
+      _selEntrada = null;
+    }
   }
 
   @override
@@ -634,7 +1048,10 @@ class _EscenarioEditorState extends State<EscenarioEditor>
   }
 
   Escenario _actual(int version) => widget.escenario.conCambios(
-      nombre: _nombre, elementos: List.of(_elementos), version: version);
+      nombre: _nombre,
+      elementos: List.of(_elementos),
+      entradas: List.of(_entradas),
+      version: version);
 
   void _cambio() {
     if (widget.soloLectura) return;
@@ -715,6 +1132,65 @@ class _EscenarioEditorState extends State<EscenarioEditor>
     });
   }
 
+  // --- Input List ---
+
+  /// Agrega los canales sugeridos para los elementos que todavía no tienen.
+  void _generarEntradas() {
+    final l = context.l10n;
+    final nuevas = sugerirEntradas(_elementos, _entradas, l);
+    final agregadas = nuevas.length - _entradas.length;
+    setState(() {
+      if (agregadas > 0) {
+        _entradas = nuevas;
+        _cambio();
+      }
+    });
+    final mensaje = (agregadas == 0 && _entradas.length >= kMaxEntradas)
+        ? l.inputMaximo(kMaxEntradas)
+        : l.inputGeneradas(agregadas);
+    ScaffoldMessenger.of(context)
+        .showSnackBar(SnackBar(content: Text(mensaje)));
+  }
+
+  void _agregarEntrada() {
+    final l = context.l10n;
+    if (_entradas.length >= kMaxEntradas) {
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(l.inputMaximo(kMaxEntradas))));
+      return;
+    }
+    final e = entradaNueva(_entradas, l);
+    setState(() {
+      _entradas = [..._entradas, e];
+      _selEntrada = e.id;
+      _cambio();
+    });
+  }
+
+  void _actualizarEntrada(EntradaEscenario nueva) {
+    final i = _entradas.indexWhere((x) => x.id == nueva.id);
+    if (i < 0) return;
+    setState(() {
+      _entradas = List.of(_entradas)..[i] = nueva;
+      _cambio();
+    });
+  }
+
+  void _moverEntrada(String id, int delta) {
+    final movidas = moverEntrada(_entradas, id, delta);
+    if (identical(movidas, _entradas)) return;
+    setState(() {
+      _entradas = movidas;
+      _cambio();
+    });
+  }
+
+  void _eliminarEntrada(String id) => setState(() {
+        _entradas = _entradas.where((x) => x.id != id).toList();
+        _selEntrada = null;
+        _cambio();
+      });
+
   void _eliminarElemento(String id) => setState(() {
         _elementos = _elementos.where((x) => x.id != id).toList();
         _sel = null;
@@ -750,14 +1226,23 @@ class _EscenarioEditorState extends State<EscenarioEditor>
     return null;
   }
 
+  EntradaEscenario? get _entradaSel {
+    for (final e in _entradas) {
+      if (e.id == _selEntrada) return e;
+    }
+    return null;
+  }
+
   @override
   Widget build(BuildContext context) {
     final l = context.l10n;
     return LayoutBuilder(builder: (context, caja) {
       final ancho = caja.maxWidth >= 760;
+      final sinCanal = idsSinCanal(_elementos, _entradas);
       final plano = _verLista
           ? _ListaElementos(
               elementos: ordenadosParaLista(_elementos, l),
+              sinCanal: sinCanal,
               seleccionado: _sel,
               alSeleccionar: (id) =>
                   setState(() => _sel = id == _sel ? null : id),
@@ -767,13 +1252,14 @@ class _EscenarioEditorState extends State<EscenarioEditor>
               seleccionado: _sel,
               soloLectura: widget.soloLectura,
               marcarIncompletos: widget.soloLectura,
+              sinCanal: sinCanal,
               alSeleccionar: (id) =>
                   setState(() => _sel = id == _sel ? null : id),
               alMover: (e, dx, dy, w, h) =>
                   _actualizar(movidoEnPlano(e, dx, dy, w, h)),
             );
       final resumen = _Resumen(
-        resumen: resumenDe(_elementos),
+        resumen: resumenDe(_elementos, _entradas),
         verLista: _verLista,
         alAlternar: () => setState(() => _verLista = !_verLista),
         actualizadoEn:
@@ -803,6 +1289,40 @@ class _EscenarioEditorState extends State<EscenarioEditor>
               alEliminar: () => _eliminarElemento(sel.id),
               alCerrar: () => setState(() => _sel = null),
             );
+      // Input List
+      final entradaSel = _entradaSel;
+      final fichaEntrada = entradaSel == null
+          ? null
+          : _FichaEntrada(
+              key: ValueKey('fila_${entradaSel.id}'),
+              entrada: entradaSel,
+              soloLectura: widget.soloLectura,
+              nota: widget.notas[entradaSel.id] ?? '',
+              alGuardarNota: widget.alGuardarNota == null
+                  ? null
+                  : (t) => widget.alGuardarNota!(entradaSel.id, t),
+              alCambiar: _actualizarEntrada,
+              alSubir: () => _moverEntrada(entradaSel.id, -1),
+              alBajar: () => _moverEntrada(entradaSel.id, 1),
+              alEliminar: () => _eliminarEntrada(entradaSel.id),
+              alCerrar: () => setState(() => _selEntrada = null),
+            );
+      final listaEntradas = _ListaEntradas(
+        entradas: entradasOrdenadas(_entradas),
+        elementos: _elementos,
+        notas: widget.notas,
+        seleccionada: _selEntrada,
+        soloLectura: widget.soloLectura,
+        alSeleccionar: (id) =>
+            setState(() => _selEntrada = id == _selEntrada ? null : id),
+        alGenerar: _generarEntradas,
+        alAgregar: _agregarEntrada,
+      );
+      final selector = _SelectorVista(
+        vista: _vista,
+        alCambiar: (v) => setState(() => _vista = v),
+      );
+      final enEntradas = _vista == _Vista.entradas;
       final cabecera = _Cabecera(
         nombre: _nombre,
         soloLectura: widget.soloLectura,
@@ -844,22 +1364,29 @@ class _EscenarioEditorState extends State<EscenarioEditor>
               child: ListView(children: [
                 cabecera,
                 ...avisos,
-                resumen,
-                plano,
-                if (consultaVacia != null) consultaVacia,
-                if (paleta != null) paleta,
+                selector,
+                if (enEntradas)
+                  listaEntradas
+                else ...[
+                  resumen,
+                  plano,
+                  if (consultaVacia != null) consultaVacia,
+                  if (paleta != null) paleta,
+                ],
               ]),
             ),
             const SizedBox(width: 12),
             SizedBox(
               width: 320,
-              child: ficha ??
+              child: (enEntradas ? fichaEntrada : ficha) ??
                   Padding(
                     padding: const EdgeInsets.all(8),
                     child: Text(
-                        _elementos.isEmpty && !widget.soloLectura
-                            ? l.escenarioPlanoVacio
-                            : l.escenarioTocaUnElemento,
+                        enEntradas
+                            ? l.inputTocaUnCanal
+                            : (_elementos.isEmpty && !widget.soloLectura
+                                ? l.escenarioPlanoVacio
+                                : l.escenarioTocaUnElemento),
                         style: Theme.of(context).textTheme.bodySmall),
                   ),
             ),
@@ -871,18 +1398,24 @@ class _EscenarioEditorState extends State<EscenarioEditor>
         children: [
           cabecera,
           ...avisos,
-          resumen,
-          plano,
-          if (consultaVacia != null) consultaVacia,
-          if (_elementos.isEmpty && !widget.soloLectura)
-            Padding(
-              padding: const EdgeInsets.symmetric(vertical: 6),
-              child: Text(l.escenarioPlanoVacio,
-                  textAlign: TextAlign.center,
-                  style: Theme.of(context).textTheme.bodySmall),
-            ),
-          if (paleta != null) paleta,
-          if (ficha != null) ficha,
+          selector,
+          if (enEntradas) ...[
+            listaEntradas,
+            if (fichaEntrada != null) fichaEntrada,
+          ] else ...[
+            resumen,
+            plano,
+            if (consultaVacia != null) consultaVacia,
+            if (_elementos.isEmpty && !widget.soloLectura)
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 6),
+                child: Text(l.escenarioPlanoVacio,
+                    textAlign: TextAlign.center,
+                    style: Theme.of(context).textTheme.bodySmall),
+              ),
+            if (paleta != null) paleta,
+            if (ficha != null) ficha,
+          ],
         ],
       );
     });
@@ -996,12 +1529,16 @@ class _Plano extends StatelessWidget {
   /// En la consulta se marca con un ícono de aviso lo que no tiene canal.
   final bool marcarIncompletos;
 
+  /// Los elementos sin canal (ni anotado en la ficha ni en la Input List).
+  final Set<String> sinCanal;
+
   const _Plano({
     required this.elementos,
     required this.seleccionado,
     required this.soloLectura,
     required this.alSeleccionar,
     required this.alMover,
+    required this.sinCanal,
     this.marcarIncompletos = false,
   });
 
@@ -1047,7 +1584,7 @@ class _Plano extends StatelessWidget {
                   child: _ElementoVista(
                     elemento: e,
                     seleccionado: e.id == seleccionado,
-                    incompleto: marcarIncompletos && faltaCanal(e),
+                    incompleto: marcarIncompletos && sinCanal.contains(e.id),
                     alTocar: () => alSeleccionar(e.id),
                     alMover: soloLectura
                         ? null
@@ -1227,10 +1764,12 @@ class _Resumen extends StatelessWidget {
 /// pantallas chicas y con lectores de pantalla.
 class _ListaElementos extends StatelessWidget {
   final List<ElementoEscenario> elementos;
+  final Set<String> sinCanal;
   final String? seleccionado;
   final ValueChanged<String> alSeleccionar;
   const _ListaElementos({
     required this.elementos,
+    required this.sinCanal,
     required this.seleccionado,
     required this.alSeleccionar,
   });
@@ -1255,7 +1794,7 @@ class _ListaElementos extends StatelessWidget {
               ];
               final canal = e.canal != null
                   ? Text(l.escenarioCanalN(e.canal!))
-                  : (faltaCanal(e)
+                  : (sinCanal.contains(e.id)
                       ? Row(children: [
                           const Icon(Icons.warning_amber_rounded,
                               size: 18, color: Color(0xFFFFB300)),
@@ -1276,6 +1815,416 @@ class _ListaElementos extends StatelessWidget {
           ),
       ]),
     );
+  }
+}
+
+enum _Vista { plano, entradas }
+
+/// Alterna entre el plano y la Input List.
+class _SelectorVista extends StatelessWidget {
+  final _Vista vista;
+  final ValueChanged<_Vista> alCambiar;
+  const _SelectorVista({required this.vista, required this.alCambiar});
+
+  @override
+  Widget build(BuildContext context) {
+    final l = context.l10n;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 8),
+      child: SizedBox(
+        width: double.infinity,
+        child: SegmentedButton<_Vista>(
+          showSelectedIcon: false,
+          segments: [
+            ButtonSegment(
+                value: _Vista.plano, label: Text(l.escenarioVistaPlano)),
+            ButtonSegment(
+                value: _Vista.entradas, label: Text(l.escenarioVistaEntradas)),
+          ],
+          selected: {vista},
+          onSelectionChanged: (s) => alCambiar(s.first),
+        ),
+      ),
+    );
+  }
+}
+
+/// Una línea con ícono y texto (avisos y notas de un canal).
+class _Etiqueta extends StatelessWidget {
+  final IconData icono;
+  final String texto;
+  final bool aviso;
+  const _Etiqueta(
+      {required this.icono, required this.texto, this.aviso = false});
+
+  @override
+  Widget build(BuildContext context) => Padding(
+        padding: const EdgeInsets.only(top: 2),
+        child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Icon(icono, size: 16, color: aviso ? const Color(0xFFFFB300) : null),
+          const SizedBox(width: 4),
+          Expanded(
+              child: Text(texto, style: Theme.of(context).textTheme.bodySmall)),
+        ]),
+      );
+}
+
+/// La Input List: resumen, acciones (solo el dueño) y una fila por canal.
+class _ListaEntradas extends StatelessWidget {
+  final List<EntradaEscenario> entradas;
+  final List<ElementoEscenario> elementos;
+  final Map<String, String> notas;
+  final String? seleccionada;
+  final bool soloLectura;
+  final ValueChanged<String> alSeleccionar;
+  final VoidCallback alGenerar;
+  final VoidCallback alAgregar;
+
+  const _ListaEntradas({
+    required this.entradas,
+    required this.elementos,
+    required this.notas,
+    required this.seleccionada,
+    required this.soloLectura,
+    required this.alSeleccionar,
+    required this.alGenerar,
+    required this.alAgregar,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final l = context.l10n;
+    final r = resumenDeInput(entradas, elementos);
+    final repetidos = idsConCanalRepetido(entradas);
+    final idsElementos = {for (final e in elementos) e.id};
+    Chip chip(String texto, {bool aviso = false}) => Chip(
+          visualDensity: VisualDensity.compact,
+          avatar: aviso
+              ? const Icon(Icons.warning_amber_rounded,
+                  size: 18, color: Color(0xFFFFB300))
+              : null,
+          label: Text(texto),
+        );
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      Wrap(spacing: 8, runSpacing: 4, children: [
+        chip(l.inputNCanales(r.total)),
+        if (r.total > 0 && r.todoBien)
+          Chip(
+              visualDensity: VisualDensity.compact,
+              avatar: const Icon(Icons.check_circle_outline, size: 18),
+              label: Text(l.inputTodoBien)),
+        if (r.repetidos > 0) chip(l.inputNRepetidos(r.repetidos), aviso: true),
+        if (r.incompletos > 0)
+          chip(l.inputNIncompletos(r.incompletos), aviso: true),
+        if (r.sinElemento > 0)
+          chip(l.inputNSinElemento(r.sinElemento), aviso: true),
+      ]),
+      if (!soloLectura)
+        Padding(
+          padding: const EdgeInsets.only(top: 8),
+          child: Wrap(spacing: 8, runSpacing: 4, children: [
+            OutlinedButton.icon(
+              onPressed: alGenerar,
+              icon: const Icon(Icons.auto_fix_high),
+              label: Text(l.inputGenerar),
+            ),
+            OutlinedButton.icon(
+              onPressed: alAgregar,
+              icon: const Icon(Icons.add),
+              label: Text(l.inputAgregar),
+            ),
+          ]),
+        ),
+      const SizedBox(height: 8),
+      if (entradas.isEmpty)
+        Padding(
+          padding: const EdgeInsets.symmetric(vertical: 16),
+          child: Text(soloLectura ? l.inputVaciaConsulta : l.inputVacia,
+              textAlign: TextAlign.center,
+              style: Theme.of(context).textTheme.bodySmall),
+        )
+      else
+        Card(
+          margin: EdgeInsets.zero,
+          child: Column(children: [
+            for (final e in entradas)
+              ListTile(
+                selected: e.id == seleccionada,
+                leading: CircleAvatar(
+                  radius: 16,
+                  child: Text(e.canal == null ? '–' : '${e.canal}'),
+                ),
+                title: Text(e.fuente.isEmpty ? '—' : e.fuente),
+                subtitle: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      () {
+                        final detalle = [
+                          if (e.integrante.isNotEmpty) e.integrante,
+                          if (e.microfono.isNotEmpty) e.microfono,
+                          if (e.di) 'DI',
+                          if (e.soporte != SoporteMicro.ninguno)
+                            e.soporte.nombre(l),
+                        ];
+                        return detalle.isEmpty
+                            ? const SizedBox.shrink()
+                            : Text(detalle.join(' · '));
+                      }(),
+                      if (repetidos.contains(e.id))
+                        _Etiqueta(
+                            icono: Icons.warning_amber_rounded,
+                            texto: l.inputRepetido,
+                            aviso: true),
+                      if (entradaIncompleta(e))
+                        _Etiqueta(
+                            icono: Icons.warning_amber_rounded,
+                            texto: l.inputIncompleto,
+                            aviso: true),
+                      if (entradaSinElemento(e, idsElementos))
+                        _Etiqueta(
+                            icono: Icons.link_off,
+                            texto: l.inputSinElemento,
+                            aviso: true),
+                      if ((notas[e.id] ?? '').isNotEmpty)
+                        _Etiqueta(
+                            icono: Icons.sticky_note_2_outlined,
+                            texto: notas[e.id]!),
+                    ]),
+                onTap: () => alSeleccionar(e.id),
+              ),
+          ]),
+        ),
+    ]);
+  }
+}
+
+Widget _campoDeTexto(
+    String etiqueta, String valor, int max, ValueChanged<String> alCambiarTexto,
+    {int lineas = 1,
+    TextInputType? teclado,
+    List<TextInputFormatter>? formato}) {
+  return Padding(
+    padding: const EdgeInsets.only(bottom: 8),
+    child: TextFormField(
+      initialValue: valor,
+      maxLength: max,
+      maxLines: lineas,
+      keyboardType: teclado,
+      inputFormatters: formato,
+      decoration: InputDecoration(
+          labelText: etiqueta,
+          counterText: '',
+          isDense: true,
+          border: const OutlineInputBorder()),
+      onChanged: alCambiarTexto,
+    ),
+  );
+}
+
+/// Los datos de un canal. El dueño los edita; el resto los consulta. La nota
+/// del sonido la puede dejar cualquier persona de la sala.
+class _FichaEntrada extends StatelessWidget {
+  final EntradaEscenario entrada;
+  final bool soloLectura;
+  final String nota;
+  final Future<void> Function(String texto)? alGuardarNota;
+  final ValueChanged<EntradaEscenario> alCambiar;
+  final VoidCallback alSubir;
+  final VoidCallback alBajar;
+  final VoidCallback alEliminar;
+  final VoidCallback alCerrar;
+
+  const _FichaEntrada({
+    super.key,
+    required this.entrada,
+    required this.soloLectura,
+    required this.nota,
+    required this.alGuardarNota,
+    required this.alCambiar,
+    required this.alSubir,
+    required this.alBajar,
+    required this.alEliminar,
+    required this.alCerrar,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final l = context.l10n;
+    final tema = Theme.of(context);
+    Widget fila(String etiqueta, String? valor) =>
+        valor == null || valor.isEmpty
+            ? const SizedBox.shrink()
+            : ListTile(
+                dense: true,
+                contentPadding: EdgeInsets.zero,
+                title: Text(etiqueta, style: tema.textTheme.bodySmall),
+                subtitle: Text(valor));
+    return Card(
+      margin: const EdgeInsets.only(top: 8),
+      child: Padding(
+        padding: const EdgeInsets.all(12),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Row(children: [
+            Expanded(
+                child: Text(
+                    entrada.fuente.isEmpty ? l.inputNuevoCanal : entrada.fuente,
+                    style: tema.textTheme.titleMedium)),
+            IconButton(
+                tooltip: l.cerrar,
+                onPressed: alCerrar,
+                icon: const Icon(Icons.close)),
+          ]),
+          const SizedBox(height: 8),
+          if (!soloLectura) ...[
+            _campoDeTexto(l.inputCampoFuente, entrada.fuente, kMaxFuente,
+                (t) => alCambiar(entrada.copiar(fuente: t))),
+            _campoDeTexto(
+              l.escenarioElementoCanal,
+              entrada.canal == null ? '' : '${entrada.canal}',
+              2,
+              (t) => alCambiar(entrada.copiar(canal: int.tryParse(t))),
+              teclado: TextInputType.number,
+              formato: [FilteringTextInputFormatter.digitsOnly],
+            ),
+            _campoDeTexto(
+                l.escenarioElementoIntegrante,
+                entrada.integrante,
+                kMaxIntegrante,
+                (t) => alCambiar(entrada.copiar(integrante: t))),
+            _campoDeTexto(l.inputCampoMicrofono, entrada.microfono,
+                kMaxMicrofono, (t) => alCambiar(entrada.copiar(microfono: t))),
+            SwitchListTile(
+              contentPadding: EdgeInsets.zero,
+              title: Text(l.inputCampoDI),
+              value: entrada.di,
+              onChanged: (v) => alCambiar(entrada.copiar(di: v)),
+            ),
+            Padding(
+              padding: const EdgeInsets.only(bottom: 8),
+              child: DropdownButtonFormField<SoporteMicro>(
+                initialValue: entrada.soporte,
+                isExpanded: true,
+                decoration: InputDecoration(
+                    labelText: l.inputCampoSoporte,
+                    isDense: true,
+                    border: const OutlineInputBorder()),
+                items: [
+                  for (final s in SoporteMicro.values)
+                    DropdownMenuItem(value: s, child: Text(s.nombre(l))),
+                ],
+                onChanged: (s) {
+                  if (s != null) alCambiar(entrada.copiar(soporte: s));
+                },
+              ),
+            ),
+            _campoDeTexto(l.escenarioElementoNotas, entrada.notas,
+                kMaxNotasEntrada, (t) => alCambiar(entrada.copiar(notas: t)),
+                lineas: 2),
+            Wrap(spacing: 4, runSpacing: 4, children: [
+              TextButton.icon(
+                  onPressed: alSubir,
+                  icon: const Icon(Icons.arrow_upward),
+                  label: Text(l.inputSubir)),
+              TextButton.icon(
+                  onPressed: alBajar,
+                  icon: const Icon(Icons.arrow_downward),
+                  label: Text(l.inputBajar)),
+              TextButton.icon(
+                  onPressed: alEliminar,
+                  icon: const Icon(Icons.delete_outline),
+                  label: Text(l.inputEliminar)),
+            ]),
+          ] else ...[
+            fila(l.escenarioElementoCanal,
+                entrada.canal == null ? null : '${entrada.canal}'),
+            fila(l.escenarioElementoIntegrante, entrada.integrante),
+            fila(l.inputCampoMicrofono, entrada.microfono),
+            fila(l.inputCampoDI, entrada.di ? 'DI' : null),
+            fila(
+                l.inputCampoSoporte,
+                entrada.soporte == SoporteMicro.ninguno
+                    ? null
+                    : entrada.soporte.nombre(l)),
+            fila(l.escenarioElementoNotas, entrada.notas),
+          ],
+          if (alGuardarNota != null) ...[
+            const Divider(),
+            _NotaDelSonido(texto: nota, alGuardar: alGuardarNota!),
+          ],
+        ]),
+      ),
+    );
+  }
+}
+
+/// La nota que cualquier persona de la sala deja para el dueño sobre un canal.
+class _NotaDelSonido extends StatefulWidget {
+  final String texto;
+  final Future<void> Function(String texto) alGuardar;
+  const _NotaDelSonido({required this.texto, required this.alGuardar});
+
+  @override
+  State<_NotaDelSonido> createState() => _NotaDelSonidoState();
+}
+
+class _NotaDelSonidoState extends State<_NotaDelSonido> {
+  late final TextEditingController _ctl =
+      TextEditingController(text: widget.texto);
+  bool _guardando = false;
+
+  @override
+  void didUpdateWidget(_NotaDelSonido viejo) {
+    super.didUpdateWidget(viejo);
+    // Una nota que llega de otra persona se ve, salvo que se esté escribiendo.
+    if (widget.texto != viejo.texto && _ctl.text == viejo.texto) {
+      _ctl.text = widget.texto;
+    }
+  }
+
+  @override
+  void dispose() {
+    _ctl.dispose();
+    super.dispose();
+  }
+
+  Future<void> _guardar() async {
+    final l = context.l10n;
+    final mensajero = ScaffoldMessenger.of(context);
+    setState(() => _guardando = true);
+    try {
+      await widget.alGuardar(_ctl.text.trim());
+    } catch (_) {
+      mensajero.showSnackBar(SnackBar(content: Text(l.errorGenerico)));
+    } finally {
+      if (mounted) setState(() => _guardando = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l = context.l10n;
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      TextField(
+        controller: _ctl,
+        maxLength: kMaxNotaDeCanal,
+        maxLines: 2,
+        decoration: InputDecoration(
+          labelText: l.inputNotaSonido,
+          helperText: l.inputNotaSonidoAyuda,
+          helperMaxLines: 3,
+          counterText: '',
+          isDense: true,
+          border: const OutlineInputBorder(),
+        ),
+      ),
+      Align(
+        alignment: Alignment.centerRight,
+        child: TextButton(
+          onPressed: _guardando ? null : _guardar,
+          child: Text(l.guardar),
+        ),
+      ),
+    ]);
   }
 }
 

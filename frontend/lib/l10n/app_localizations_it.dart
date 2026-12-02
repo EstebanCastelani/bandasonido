@@ -2144,6 +2144,157 @@ class AppLocalizationsIt extends AppLocalizations {
   String get escenarioSinElementos => 'Il palco non ha ancora elementi.';
 
   @override
+  String get escenarioVistaPlano => 'Piano';
+
+  @override
+  String get escenarioVistaEntradas => 'Input List';
+
+  @override
+  String get inputVacia =>
+      'Non ci sono ancora canali. Genera l’elenco dal palco o aggiungi i canali a mano.';
+
+  @override
+  String get inputVaciaConsulta =>
+      'Chi ha creato il palco non ha ancora preparato la Input List.';
+
+  @override
+  String get inputGenerar => 'Genera dal palco';
+
+  @override
+  String get inputAgregar => 'Aggiungi canale';
+
+  @override
+  String inputGeneradas(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$n canali aggiunti.',
+      one: '1 canale aggiunto.',
+      zero: 'Nessun elemento nuovo da aggiungere.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String inputNCanales(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$n canali',
+      one: '1 canale',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String inputNRepetidos(int n) {
+    return '$n con numero ripetuto';
+  }
+
+  @override
+  String inputNIncompletos(int n) {
+    return '$n incompleti';
+  }
+
+  @override
+  String inputNSinElemento(int n) {
+    return '$n senza elemento nel piano';
+  }
+
+  @override
+  String get inputTodoBien => 'Tutto completo';
+
+  @override
+  String get inputCampoFuente => 'Sorgente';
+
+  @override
+  String get inputCampoMicrofono => 'Microfono';
+
+  @override
+  String get inputCampoDI => 'Direct box (DI)';
+
+  @override
+  String get inputCampoSoporte => 'Supporto';
+
+  @override
+  String get inputNotaSonido => 'Nota del fonico';
+
+  @override
+  String get inputNotaSonidoAyuda =>
+      'Chiunque nella sala può lasciare una nota al proprietario del palco.';
+
+  @override
+  String get inputSoporteNinguno => 'Nessuno';
+
+  @override
+  String get inputSoportePieAlto => 'Asta alta';
+
+  @override
+  String get inputSoportePieBajo => 'Asta bassa';
+
+  @override
+  String get inputSoporteBoom => 'Giraffa (boom)';
+
+  @override
+  String get inputSoporteClip => 'Clip';
+
+  @override
+  String get inputSubir => 'Su';
+
+  @override
+  String get inputBajar => 'Giù';
+
+  @override
+  String get inputEliminar => 'Elimina canale';
+
+  @override
+  String inputMaximo(int n) {
+    return 'Hai raggiunto il massimo di $n canali.';
+  }
+
+  @override
+  String get inputRepetido => 'Numero ripetuto';
+
+  @override
+  String get inputIncompleto => 'Manca microfono o DI';
+
+  @override
+  String get inputSinElemento => 'Senza elemento nel piano';
+
+  @override
+  String get inputNuevoCanal => 'Nuovo canale';
+
+  @override
+  String get inputFuenteBombo => 'Cassa';
+
+  @override
+  String get inputFuenteCaja => 'Rullante';
+
+  @override
+  String inputFuenteTom(int n) {
+    return 'Tom $n';
+  }
+
+  @override
+  String get inputFuenteOverheadL => 'Overhead L';
+
+  @override
+  String get inputFuenteOverheadR => 'Overhead R';
+
+  @override
+  String inputFuenteIzq(String nombre) {
+    return '$nombre L';
+  }
+
+  @override
+  String inputFuenteDer(String nombre) {
+    return '$nombre R';
+  }
+
+  @override
+  String get inputTocaUnCanal => 'Tocca un canale per vedere i dettagli.';
+
+  @override
   String cronoVacioConCuenta(String correo) {
     return 'Non fai ancora parte di nessun gruppo con l’account $correo. Se il responsabile ti ha aggiunto con un’altra email, chiedigli di usare questa, oppure accedi con l’email che ha usato.';
   }

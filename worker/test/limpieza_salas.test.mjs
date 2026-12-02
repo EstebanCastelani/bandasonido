@@ -23,7 +23,11 @@ function firestore(salas) {
     if (u.includes(':batchWrite')) {
       for (const w of JSON.parse(o.body).writes) {
         borrados.push(w.delete);
-        const [, sala, sub, id] = w.delete.split('/documents/')[1].split('/');
+        // salas/{sala}/{subcolección, puede ser una ruta anidada}/{id}
+        const partes = w.delete.split('/documents/')[1].split('/');
+        const sala = partes[1];
+        const id = partes[partes.length - 1];
+        const sub = partes.slice(2, -1).join('/');
         salas[sala][sub] = salas[sala][sub].filter((d) => d.id !== id);
       }
       return json({});
@@ -39,7 +43,7 @@ function firestore(salas) {
       if (docs.length === 0) return json([{ readTime: 'x' }]);
       return json(docs.map((d) => ({ document: { name: `${RAIZ}/salas/${sala}/${sub}/${d.id}`, fields: d[campo] ? { [campo]: { timestampValue: d[campo] } } : {}, updateTime: d.update } })));
     }
-    const m = u.match(/documents\/salas\/([^/?]+)\/([^/?]+)\?/);
+    const m = u.match(/documents\/salas\/([^/?]+)\/([^?]+)\?/);
     if (m) {
       const docs = (salas[m[1]]?.[m[2]] ?? []).slice(0, 300);
       return json({ documents: docs.map((d) => ({ name: `${RAIZ}/salas/${m[1]}/${m[2]}/${d.id}` })) });
@@ -99,6 +103,23 @@ describe('salas abandonadas', () => {
     const f = firestore(m);
     assert.equal(await ultimaActividad(P, 't', 'CONESCEN', f.buscar), Date.parse(iso(3)));
     assert.deepEqual(await salasAbandonadas(P, 't', AHORA, 180, f.buscar), ['SINESCEN']);
+  });
+
+  test('borrarSala también borra las notas del sonido de la Input List', async () => {
+    const m = {
+      CONNOTAS: {
+        pedidos: [{ id: 'a', createdAt: iso(300), update: iso(300) }],
+        setlist: [],
+        secuencias: [],
+        miembros: [],
+        escenario: [{ id: 'principal', actualizadoEn: iso(250), update: iso(250) }],
+        'escenario/principal/notas': [{ id: 'c1', update: iso(250) }, { id: 'c2', update: iso(250) }],
+      },
+    };
+    const f = firestore(m);
+    assert.equal(await borrarSala(P, 't', 'CONNOTAS', f.buscar), 4);
+    assert.deepEqual(m.CONNOTAS['escenario/principal/notas'], []);
+    assert.deepEqual(m.CONNOTAS.escenario, []);
   });
 
   test('borrarSala también borra el escenario', async () => {

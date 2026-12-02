@@ -394,12 +394,13 @@ service cloud.firestore {
     // y el resto del documento; el contenido de cada elemento lo valida la app.
     match /salas/{salaId}/escenario/{docId} {
       function escenarioValido(d) {
-        return d.keys().hasOnly(['nombre', 'duenoUid', 'version', 'elementos', 'actualizadoEn'])
+        return d.keys().hasOnly(['nombre', 'duenoUid', 'version', 'elementos', 'entradas', 'actualizadoEn'])
             && d.keys().hasAll(['nombre', 'duenoUid', 'version', 'elementos', 'actualizadoEn'])
             && d.nombre is string && d.nombre.size() <= 80
             && d.duenoUid == request.auth.uid
             && d.version is int
             && d.elementos is list && d.elementos.size() <= 40
+            && (!('entradas' in d) || (d.entradas is list && d.entradas.size() <= 64))
             && d.actualizadoEn == request.time;
       }
       allow read: if request.auth != null && salaId != null && salaId.size() > 0;
@@ -410,6 +411,24 @@ service cloud.firestore {
                     && escenarioValido(request.resource.data)
                     && request.resource.data.version == resource.data.version + 1;
       allow delete: if cuentaReal() && resource.data.duenoUid == request.auth.uid;
+    }
+
+    // Notas del sonido sobre los canales de la Input List (Etapa 5): cualquier
+    // sesión de la sala puede dejar una nota corta por canal para el dueño del
+    // escenario (el documento se llama como el id del canal). No cambia nada del
+    // escenario: el dueño decide qué hacer con la nota.
+    match /salas/{salaId}/escenario/principal/notas/{entradaId} {
+      function notaValida(d) {
+        return d.keys().hasOnly(['texto', 'actualizadoEn'])
+            && d.keys().hasAll(['texto', 'actualizadoEn'])
+            && d.texto is string && d.texto.size() > 0 && d.texto.size() <= 200
+            && d.actualizadoEn == request.time;
+      }
+      allow read: if request.auth != null && salaId != null && salaId.size() > 0;
+      allow create, update: if request.auth != null && salaId != null && salaId.size() > 0
+                            && entradaId.size() > 0 && entradaId.size() <= 20
+                            && notaValida(request.resource.data);
+      allow delete: if request.auth != null && salaId != null && salaId.size() > 0;
     }
 
     // Bloqueo total de cualquier otra colección no listada explícitamente.

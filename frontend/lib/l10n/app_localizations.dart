@@ -3710,6 +3710,240 @@ abstract class AppLocalizations {
   /// **'El escenario todavía no tiene elementos.'**
   String get escenarioSinElementos;
 
+  /// No description provided for @escenarioVistaPlano.
+  ///
+  /// In es, this message translates to:
+  /// **'Plano'**
+  String get escenarioVistaPlano;
+
+  /// No description provided for @escenarioVistaEntradas.
+  ///
+  /// In es, this message translates to:
+  /// **'Input List'**
+  String get escenarioVistaEntradas;
+
+  /// No description provided for @inputVacia.
+  ///
+  /// In es, this message translates to:
+  /// **'Todavía no hay canales. Generá la lista a partir del escenario o agregá canales a mano.'**
+  String get inputVacia;
+
+  /// No description provided for @inputVaciaConsulta.
+  ///
+  /// In es, this message translates to:
+  /// **'Quien creó el escenario todavía no armó la Input List.'**
+  String get inputVaciaConsulta;
+
+  /// No description provided for @inputGenerar.
+  ///
+  /// In es, this message translates to:
+  /// **'Generar desde el escenario'**
+  String get inputGenerar;
+
+  /// No description provided for @inputAgregar.
+  ///
+  /// In es, this message translates to:
+  /// **'Agregar canal'**
+  String get inputAgregar;
+
+  /// No description provided for @inputGeneradas.
+  ///
+  /// In es, this message translates to:
+  /// **'{n, plural, =0{No hay elementos nuevos para sumar.} =1{Se agregó 1 canal.} other{Se agregaron {n} canales.}}'**
+  String inputGeneradas(int n);
+
+  /// No description provided for @inputNCanales.
+  ///
+  /// In es, this message translates to:
+  /// **'{n, plural, =1{1 canal} other{{n} canales}}'**
+  String inputNCanales(int n);
+
+  /// No description provided for @inputNRepetidos.
+  ///
+  /// In es, this message translates to:
+  /// **'{n} con número repetido'**
+  String inputNRepetidos(int n);
+
+  /// No description provided for @inputNIncompletos.
+  ///
+  /// In es, this message translates to:
+  /// **'{n} incompletos'**
+  String inputNIncompletos(int n);
+
+  /// No description provided for @inputNSinElemento.
+  ///
+  /// In es, this message translates to:
+  /// **'{n} sin elemento en el plano'**
+  String inputNSinElemento(int n);
+
+  /// No description provided for @inputTodoBien.
+  ///
+  /// In es, this message translates to:
+  /// **'Todo completo'**
+  String get inputTodoBien;
+
+  /// No description provided for @inputCampoFuente.
+  ///
+  /// In es, this message translates to:
+  /// **'Fuente'**
+  String get inputCampoFuente;
+
+  /// No description provided for @inputCampoMicrofono.
+  ///
+  /// In es, this message translates to:
+  /// **'Micrófono'**
+  String get inputCampoMicrofono;
+
+  /// No description provided for @inputCampoDI.
+  ///
+  /// In es, this message translates to:
+  /// **'Caja directa (DI)'**
+  String get inputCampoDI;
+
+  /// No description provided for @inputCampoSoporte.
+  ///
+  /// In es, this message translates to:
+  /// **'Soporte'**
+  String get inputCampoSoporte;
+
+  /// No description provided for @inputNotaSonido.
+  ///
+  /// In es, this message translates to:
+  /// **'Nota del sonido'**
+  String get inputNotaSonido;
+
+  /// No description provided for @inputNotaSonidoAyuda.
+  ///
+  /// In es, this message translates to:
+  /// **'Cualquiera de la sala puede dejar una nota para el dueño del escenario.'**
+  String get inputNotaSonidoAyuda;
+
+  /// No description provided for @inputSoporteNinguno.
+  ///
+  /// In es, this message translates to:
+  /// **'Ninguno'**
+  String get inputSoporteNinguno;
+
+  /// No description provided for @inputSoportePieAlto.
+  ///
+  /// In es, this message translates to:
+  /// **'Pie alto'**
+  String get inputSoportePieAlto;
+
+  /// No description provided for @inputSoportePieBajo.
+  ///
+  /// In es, this message translates to:
+  /// **'Pie bajo'**
+  String get inputSoportePieBajo;
+
+  /// No description provided for @inputSoporteBoom.
+  ///
+  /// In es, this message translates to:
+  /// **'Jirafa (boom)'**
+  String get inputSoporteBoom;
+
+  /// No description provided for @inputSoporteClip.
+  ///
+  /// In es, this message translates to:
+  /// **'Pinza (clip)'**
+  String get inputSoporteClip;
+
+  /// No description provided for @inputSubir.
+  ///
+  /// In es, this message translates to:
+  /// **'Subir'**
+  String get inputSubir;
+
+  /// No description provided for @inputBajar.
+  ///
+  /// In es, this message translates to:
+  /// **'Bajar'**
+  String get inputBajar;
+
+  /// No description provided for @inputEliminar.
+  ///
+  /// In es, this message translates to:
+  /// **'Eliminar canal'**
+  String get inputEliminar;
+
+  /// No description provided for @inputMaximo.
+  ///
+  /// In es, this message translates to:
+  /// **'Llegaste al máximo de {n} canales.'**
+  String inputMaximo(int n);
+
+  /// No description provided for @inputRepetido.
+  ///
+  /// In es, this message translates to:
+  /// **'Número repetido'**
+  String get inputRepetido;
+
+  /// No description provided for @inputIncompleto.
+  ///
+  /// In es, this message translates to:
+  /// **'Falta micrófono o DI'**
+  String get inputIncompleto;
+
+  /// No description provided for @inputSinElemento.
+  ///
+  /// In es, this message translates to:
+  /// **'Sin elemento en el plano'**
+  String get inputSinElemento;
+
+  /// No description provided for @inputNuevoCanal.
+  ///
+  /// In es, this message translates to:
+  /// **'Canal nuevo'**
+  String get inputNuevoCanal;
+
+  /// No description provided for @inputFuenteBombo.
+  ///
+  /// In es, this message translates to:
+  /// **'Bombo'**
+  String get inputFuenteBombo;
+
+  /// No description provided for @inputFuenteCaja.
+  ///
+  /// In es, this message translates to:
+  /// **'Caja'**
+  String get inputFuenteCaja;
+
+  /// No description provided for @inputFuenteTom.
+  ///
+  /// In es, this message translates to:
+  /// **'Tom {n}'**
+  String inputFuenteTom(int n);
+
+  /// No description provided for @inputFuenteOverheadL.
+  ///
+  /// In es, this message translates to:
+  /// **'Overhead L'**
+  String get inputFuenteOverheadL;
+
+  /// No description provided for @inputFuenteOverheadR.
+  ///
+  /// In es, this message translates to:
+  /// **'Overhead R'**
+  String get inputFuenteOverheadR;
+
+  /// No description provided for @inputFuenteIzq.
+  ///
+  /// In es, this message translates to:
+  /// **'{nombre} L'**
+  String inputFuenteIzq(String nombre);
+
+  /// No description provided for @inputFuenteDer.
+  ///
+  /// In es, this message translates to:
+  /// **'{nombre} R'**
+  String inputFuenteDer(String nombre);
+
+  /// No description provided for @inputTocaUnCanal.
+  ///
+  /// In es, this message translates to:
+  /// **'Tocá un canal para ver sus datos.'**
+  String get inputTocaUnCanal;
+
   /// No description provided for @cronoVacioConCuenta.
   ///
   /// In es, this message translates to:

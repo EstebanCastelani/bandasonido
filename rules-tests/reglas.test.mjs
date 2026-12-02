@@ -708,6 +708,94 @@ for (const juego of juegos) {
       });
     });
 
+    describe('Input List: entradas y notas del sonido', () => {
+      const ruta = (sala = SALA) => `salas/${sala}/escenario/principal`;
+      const rutaNota = (id = 'canal1', sala = SALA) => `${ruta(sala)}/notas/${id}`;
+      const entrada = (n) => ({ id: `c${n}`, canal: n, fuente: 'Bombo', elementoId: 'e1', di: false });
+      const esc = (cambios = {}) => ({
+        nombre: 'Escenario',
+        duenoUid: 'u1',
+        version: 1,
+        elementos: [{ id: 'e1', tipo: 'bateria', x: 500, y: 500 }],
+        actualizadoEn: serverTimestamp(),
+        ...cambios,
+      });
+      const nota = (cambios = {}) => ({ texto: 'Falta DI, usar línea', actualizadoEn: serverTimestamp(), ...cambios });
+      const sembrarEsc = (datos = {}) =>
+        sembrar(entorno, ruta(), { ...esc(), actualizadoEn: new Date(), ...datos });
+
+      it('el dueño guarda el escenario con entradas, y también sin ellas', async () => {
+        await limpiar();
+        await assertSucceeds(setDoc(doc(p.usuario, ruta()), esc({ entradas: [entrada(1), entrada(2)] })));
+        await assertSucceeds(setDoc(doc(p.usuario, ruta()), esc({ version: 2 })));
+      });
+      it('acepta hasta 64 entradas y rechaza 65 o algo que no es una lista', async () => {
+        await limpiar();
+        await assertSucceeds(
+          setDoc(doc(p.usuario, ruta()), esc({ entradas: Array.from({ length: 64 }, (_, i) => entrada(i)) })),
+        );
+        await limpiar();
+        await assertFails(
+          setDoc(doc(p.usuario, ruta()), esc({ entradas: Array.from({ length: 65 }, (_, i) => entrada(i)) })),
+        );
+        await assertFails(setDoc(doc(p.usuario, ruta()), esc({ entradas: 'no es lista' })));
+      });
+      it('quien no es dueño no puede escribir entradas', async () => {
+        await limpiar();
+        await sembrarEsc();
+        await assertFails(
+          setDoc(doc(p.otro, ruta()), esc({ duenoUid: 'u2', version: 2, entradas: [entrada(1)] })),
+        );
+        await assertFails(updateDoc(doc(p.otro, ruta()), { entradas: [entrada(1)], version: 2, actualizadoEn: serverTimestamp() }));
+      });
+      it('cualquier sesión de la sala deja una nota por canal, también un invitado anónimo', async () => {
+        await limpiar();
+        await sembrarEsc();
+        await assertSucceeds(setDoc(doc(p.anonimo, rutaNota('c1')), nota()));
+        await assertSucceeds(setDoc(doc(p.otro, rutaNota('c2')), nota({ texto: 'Más grave' })));
+        await assertSucceeds(updateDoc(doc(p.anonimo, rutaNota('c1')), { texto: 'Ya está', actualizadoEn: serverTimestamp() }));
+      });
+      it('sin sesión no se lee ni se escribe una nota', async () => {
+        await limpiar();
+        await assertFails(setDoc(doc(p.sinSesion, rutaNota()), nota()));
+        await entorno.withSecurityRulesDisabled(async (c) => {
+          await setDoc(doc(c.firestore(), rutaNota()), { texto: 'x', actualizadoEn: new Date() });
+        });
+        await assertFails(getDoc(doc(p.sinSesion, rutaNota())));
+        await assertSucceeds(getDoc(doc(p.anonimo, rutaNota())));
+      });
+      it('la nota es corta, de solo texto, sin campos de más y con la fecha del servidor', async () => {
+        await limpiar();
+        await assertFails(setDoc(doc(p.otro, rutaNota()), nota({ texto: '' })));
+        await assertFails(setDoc(doc(p.otro, rutaNota()), nota({ texto: 'a'.repeat(201) })));
+        await assertFails(setDoc(doc(p.otro, rutaNota()), nota({ texto: 123 })));
+        await assertFails(setDoc(doc(p.otro, rutaNota()), nota({ basura: 'x' })));
+        await assertFails(setDoc(doc(p.otro, rutaNota()), nota({ actualizadoEn: new Date(0) })));
+        await assertSucceeds(setDoc(doc(p.otro, rutaNota()), nota({ texto: 'a'.repeat(200) })));
+      });
+      it('el id del canal no puede ser vacío ni de más de 20 caracteres', async () => {
+        await limpiar();
+        await assertFails(setDoc(doc(p.otro, rutaNota('x'.repeat(21))), nota()));
+        await assertSucceeds(setDoc(doc(p.otro, rutaNota('x'.repeat(20))), nota()));
+      });
+      it('una nota se puede borrar y las notas de otra sala son aparte', async () => {
+        await limpiar();
+        await assertSucceeds(setDoc(doc(p.otro, rutaNota('c1', SALA)), nota()));
+        await assertSucceeds(setDoc(doc(p.otro, rutaNota('c1', 'ZZZZ9999')), nota({ texto: 'Otra sala' })));
+        await assertSucceeds(deleteDoc(doc(p.anonimo, rutaNota('c1', SALA))));
+        const otra = await assertSucceeds(getDoc(doc(p.otro, rutaNota('c1', 'ZZZZ9999'))));
+        assert.equal(otra.data().texto, 'Otra sala');
+      });
+      it('una nota no cambia el escenario ni lo deja pisar', async () => {
+        await limpiar();
+        await sembrarEsc({ version: 3 });
+        await assertSucceeds(setDoc(doc(p.otro, rutaNota()), nota()));
+        const e = await assertSucceeds(getDoc(doc(p.otro, ruta())));
+        assert.equal(e.data().version, 3);
+        await assertFails(updateDoc(doc(p.otro, ruta()), { version: 4, actualizadoEn: serverTimestamp() }));
+      });
+    });
+
     describe('lo que no está listado', () => {
       it('cualquier otra colección está cerrada', async () => {
         await limpiar();

@@ -18,7 +18,14 @@ _Etapas 3 y 4 del plan de Escenario (`docs/escenario-etapa-1.md` y `docs/escenar
 - **Eliminar la cuenta borra los escenarios que creó** (D-T2): al crear el escenario se anota `escenarioDueno` en `usuarios/{uid}/mis_salas/{codigo}` y la eliminación de la cuenta existente los borra (solo si el `duenoUid` es el suyo).
 - **Prueba de desborde:** la lista y la ficha entran en 320 px con la letra al doble en los 5 idiomas (el indicador de canal se pasó debajo del nombre porque a la derecha ocupaba toda la fila).
 
-Los 5 idiomas incluyen los textos nuevos (46 claves por idioma).
+### Input List (Etapa 5)
+- **Input List automática:** el dueño toca **Generar desde el escenario** y la app sugiere los canales según una banda estándar (bombo, caja, toms, overheads, bajo, guitarras, teclados, percusión, voces, coros), numerados por grupos de consola. Se puede agregar, editar, reordenar y eliminar canales a mano (máx. 64). Se guarda dentro del documento del escenario (`entradas`).
+- **Vista Plano / Input List** con aviso de canales repetidos, incompletos y sin elemento. Quien no es dueño la consulta sin editar.
+- **Nota del sonidista por canal:** cualquier sesión de la sala deja una nota corta (máx. 200) por canal para el dueño (`escenario/principal/notas/{canal}`).
+- **Reglas y Worker:** `entradas` opcional (lista ≤ 64) y reglas de las notas con 19 pruebas nuevas; el Worker borra también las notas al limpiar una sala inactiva.
+- Pruebas de desborde (320 px, letra al doble, 5 idiomas) y de accesibilidad (etiquetas, 48 px, contraste en las 7 paletas) de la Input List. Los botones de acción usan el estilo con borde porque el relleno celeste con texto blanco no alcanza el contraste en la paleta "escenario".
+
+Los 5 idiomas incluyen los textos nuevos (46 claves de Escenario + las de Input List).
 
 ## [1.3.3] — 2-dic-2026 (código 8) — armada, sin publicar
 

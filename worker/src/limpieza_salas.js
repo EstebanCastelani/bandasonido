@@ -17,6 +17,10 @@ const SUBCOLECCIONES = [
   { id: 'escenario', campo: 'actualizadoEn' },
 ];
 
+// Subcolecciones que se borran con la sala pero no cuentan como actividad (se
+// consultan por ruta completa): las notas del sonido sobre la Input List.
+const SOLO_PARA_BORRAR = ['escenario/principal/notas'];
+
 const base = (proyecto) => `https://firestore.googleapis.com/v1/projects/${proyecto}/databases/(default)/documents`;
 
 async function pedir(buscar, token, url, cuerpo) {
@@ -98,7 +102,8 @@ export async function salasAbandonadas(proyecto, token, ahoraMs, dias = DIAS_SAL
 /** Borra todos los documentos de las subcolecciones de una sala. Devuelve cuántos. */
 export async function borrarSala(proyecto, token, sala, buscar = fetch) {
   let borrados = 0;
-  for (const { id } of SUBCOLECCIONES) {
+  const rutas = [...SUBCOLECCIONES.map((s) => s.id), ...SOLO_PARA_BORRAR];
+  for (const id of rutas) {
     for (;;) {
       const j = await pedir(
         buscar,
