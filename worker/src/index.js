@@ -17,7 +17,7 @@
 // usan y se borra recién cuando ya no la usa nadie. Descargar no cuesta ancho
 // de banda en R2 y, como el nombre es la huella, se puede cachear para siempre.
 
-import { limpiarCronogramas, limpiarInvitados, limpiarSalas } from './limpieza.js';
+import { correrTarea } from './tareas.js';
 
 const MB = 1024 * 1024;
 
@@ -541,26 +541,12 @@ export function crearManejador({
 
 /** Punto de entrada de Cloudflare: lee la configuración de wrangler.toml. */
 export default {
-  /** Cron (ver wrangler.toml): borra invitados que no volvieron en mucho tiempo. */
+  /**
+   * Cron (ver wrangler.toml): una tanda de limpieza por ejecución (ver
+   * tareas.js). Si falla, el error se deja ver: la ejecución figura fallida.
+   */
   async scheduled(evento, env, ctx) {
-    ctx.waitUntil(
-      limpiarInvitados(env)
-        .then((r) => console.log('limpieza de invitados', JSON.stringify(r)))
-        .catch((e) => console.error('limpieza de invitados falló', e.message)),
-    );
-    // Las salas solo se revisan el día 1 de cada mes (cuesta lecturas de Firestore).
-    if (new Date(evento.scheduledTime).getUTCDate() === 1) {
-      ctx.waitUntil(
-        limpiarSalas(env)
-          .then((r) => console.log('limpieza de salas', JSON.stringify(r)))
-          .catch((e) => console.error('limpieza de salas falló', e.message)),
-      );
-      ctx.waitUntil(
-        limpiarCronogramas(env)
-          .then((r) => console.log('limpieza de cronogramas', JSON.stringify(r)))
-          .catch((e) => console.error('limpieza de cronogramas falló', e.message)),
-      );
-    }
+    ctx.waitUntil(correrTarea(env, { ahora: () => evento.scheduledTime }));
   },
 
   fetch(request, env) {

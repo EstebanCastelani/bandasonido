@@ -60,6 +60,13 @@ Los 5 idiomas incluyen los textos nuevos (46 claves de Escenario + las de Input 
 - **Notificaciones push:** solo se evaluó (`docs/notificaciones-push-evaluacion.md`): costos, permisos, privacidad y recomendación; no se implementó nada ni se pide ningún permiso nuevo.
 - Pruebas: formato de tiempos, bloques, cronómetro (estados, reanudar, límites), posición en el plan, pantallas (plan, historial, control, consulta, error, aviso de cambio), desborde en 320 px y contraste en las 7 paletas.
 
+### Limpiezas del servidor por tandas (sin publicar)
+- **Problema comprobado en el panel de Cloudflare:** la corrida del 1-dic-2026 hizo exactamente 50 llamadas externas, el máximo del plan gratis, y aun así figuraba "Success" (el error se atrapaba) con los registros desactivados.
+- El cron pasa a correr cada hora y avanza una sola tarea sin pasar de 45 llamadas; lo pendiente se guarda en D1 (tabla `tareas`, la crea el Worker). La frecuencia de cada pasada no cambia.
+- Una sala en uso se descarta con una sola consulta; las notas se borran primero para no quedar huérfanas; los invitados sin archivos cuestan una sola consulta a D1.
+- Los errores se ven (ejecución fallida) y se activan los registros. 17 pruebas nuevas (92 en el Worker).
+- **Al publicar:** en las primeras horas se hacen las pasadas del período en curso, con `BORRAR_ANONIMOS` y `BORRAR_FECHAS` en "true" (borrados que no se pueden deshacer). `BORRAR_SALAS` sigue en "false".
+
 ### Estabilización antes de publicar (Etapa 11, preparación)
 - **Eliminar la cuenta** ahora borra, además del escenario propio, sus eventos y las notas del sonido (antes los eventos quedaban sin que nadie pudiera borrarlos), y las preferencias de monitoreo en las salas del historial.
 - El historial de salas ya no descarta como "caducada" una sala que tiene escenario.

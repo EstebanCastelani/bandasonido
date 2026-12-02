@@ -56,12 +56,15 @@ const aMs = (iso) => (iso ? Date.parse(iso) : NaN);
 /**
  * Última actividad de una sala (ms), o null si no se puede saber (en ese caso
  * NO se borra). Mira lo más nuevo de cada subcolección; los documentos viejos
- * sin fecha propia cuentan por su fecha de modificación.
+ * sin fecha propia cuentan por su fecha de modificación. Con [alcanza], deja de
+ * consultar apenas ve actividad de esa fecha en adelante (la sala está en uso):
+ * así las salas activas cuestan pocas llamadas.
  */
-export async function ultimaActividad(proyecto, token, sala, buscar = fetch) {
+export async function ultimaActividad(proyecto, token, sala, buscar = fetch, alcanza = Infinity) {
   let mejor = 0;
   let vioDocumentos = false;
   for (const { id, campo } of SUBCOLECCIONES) {
+    if (mejor >= alcanza) return mejor;
     const url = `${base(proyecto)}/salas/${encodeURIComponent(sala)}:runQuery`;
     const ordenada = await pedir(buscar, token, url, {
       structuredQuery: {
@@ -104,7 +107,9 @@ export async function salasAbandonadas(proyecto, token, ahoraMs, dias = DIAS_SAL
 /** Borra todos los documentos de las subcolecciones de una sala. Devuelve cuántos. */
 export async function borrarSala(proyecto, token, sala, buscar = fetch) {
   let borrados = 0;
-  const rutas = [...SUBCOLECCIONES.map((s) => s.id), ...SOLO_PARA_BORRAR];
+  // Primero lo que no cuenta como actividad: si el borrado queda a medias, la
+  // sala sigue teniendo con qué volver a ser detectada.
+  const rutas = [...SOLO_PARA_BORRAR, ...SUBCOLECCIONES.map((s) => s.id)];
   for (const id of rutas) {
     for (;;) {
       const j = await pedir(

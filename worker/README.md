@@ -50,3 +50,13 @@ Usa un R2 de mentira, una base SQLite en memoria con el mismo `schema.sql` y cla
 - Dominio propio para el servidor (en vez de `workers.dev`) y, a escala, servir las lecturas directo desde R2 con caché.
 - Migrar a R2 los archivos que ya están en Supabase.
 - Un trabajo que limpie copias huérfanas por si una carrera entre un borrado y una subida dejó una sin enlaces (hoy solo hay un chequeo al subir).
+
+## Limpiezas programadas (por tandas)
+
+El cron corre **cada hora** y avanza **una** tarea pendiente sin pasar de 45 llamadas externas (el plan gratis permite 50 por ejecución). Lo que falta queda en la tabla `tareas` de D1 y sigue en la próxima. Sin nada pendiente solo consulta D1. Invitados: días 1, 11 y 21; Cronograma y salas: una vez por mes. Código en `src/tareas.js`.
+
+- Los registros están activados (`[observability]`): en el panel, Worker → Observability, buscar "limpieza".
+- Si algo falla, la ejecución figura **fallida** en *Cron events*.
+- Ver el estado: en la consola de D1, `SELECT nombre, periodo, terminada, resultado, actualizado FROM tareas`.
+- Repetir una pasada: `DELETE FROM tareas WHERE nombre = 'salas'`.
+- Límite conocido: armar la lista de salas entra en una ejecución hasta unas 13.000 salas.
