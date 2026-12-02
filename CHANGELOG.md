@@ -39,7 +39,7 @@ _Probado con pruebas automáticas (487 de la app, 70 del Worker, 137 de reglas) 
 
 ### Cuentas y entrada
 - **Sala de ejemplo**: práctica guiada en 3 pasos (Más/Menos, qué cambiar, respuesta simulada del sonidista) sin servidor ni salas reales. Está en "¿Qué querés hacer hoy?" de la primera vez y en el menú ☰.
-- Pantalla nueva **Acerca de** (menú ☰): versión, novedades, "Reportar un problema" (abre el correo con versión, sistema, idioma y cuenta) y contacto de soporte (tebycastelani@hotmail.com), además de la política de privacidad.
+- Pantalla nueva **Acerca de** (menú ☰): versión, novedades, "Reportar un problema" (abre el correo con versión, sistema, idioma y cuenta) y contacto de soporte (checkprosound@gmail.com), además de la política de privacidad.
 - Cronograma: si no aparece ningún grupo, la pantalla dice con qué cuenta (correo) estás y qué hacer si el líder te agregó con otro correo; y si falla la lectura del servidor ya no queda una lista vacía engañosa, sino error con "Reintentar".
 - Sin modo invitado ni "Continuar sin cuenta": hay que registrarse. Entrar por QR o enlace sin sesión pide registrarse y sigue a la sala. La pantalla de ingreso pone **Continuar con Google arriba**, el correo debajo y muestra la sala pendiente.
 - Los mensajes de error de ingreso sugieren "Continuar con Google" si te registraste así.

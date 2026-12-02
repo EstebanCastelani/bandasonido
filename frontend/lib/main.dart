@@ -637,7 +637,7 @@ Future<void> abrirPoliticaPrivacidad(BuildContext context) async {
 }
 
 /// Correo de soporte y de reportes de problemas.
-const String kCorreoSoporte = 'tebycastelani@hotmail.com';
+const String kCorreoSoporte = 'checkprosound@gmail.com';
 
 /// Datos técnicos que acompañan un reporte (versión, sistema, idioma y cuenta).
 String datosTecnicosDeReporte(BuildContext context) {
