@@ -3249,6 +3249,13 @@ class CuentaService {
       await _borrarArchivo(a);
     }
 
+    // Escenarios que creó (marcados en mis_salas al crearlos): se borran con la cuenta.
+    for (final sala in porColeccion['mis_salas']!.docs) {
+      if (sala.data()['escenarioDueno'] == true) {
+        await EscenarioService.eliminarSiEsDueno(sala.id, uid);
+      }
+    }
+
     // Presencia en las salas donde estuvo (para que no quede su nombre).
     for (final sala in porColeccion['mis_salas']!.docs) {
       try {

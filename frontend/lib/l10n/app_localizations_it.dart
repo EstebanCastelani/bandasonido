@@ -2108,6 +2108,42 @@ class AppLocalizationsIt extends AppLocalizations {
   String get escenarioTipoOtro => 'Altro';
 
   @override
+  String escenarioNElementos(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$n elementi',
+      one: '1 elemento',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String escenarioNSinCanal(int n) {
+    return '$n senza canale';
+  }
+
+  @override
+  String get escenarioSinCanal => 'Senza canale';
+
+  @override
+  String get escenarioTodosConCanal => 'Tutti con canale';
+
+  @override
+  String get escenarioVerLista => 'Vedi come elenco';
+
+  @override
+  String get escenarioVerPlano => 'Vedi piano';
+
+  @override
+  String escenarioActualizado(String fecha) {
+    return 'Aggiornato: $fecha';
+  }
+
+  @override
+  String get escenarioSinElementos => 'Il palco non ha ancora elementi.';
+
+  @override
   String cronoVacioConCuenta(String correo) {
     return 'Non fai ancora parte di nessun gruppo con l’account $correo. Se il responsabile ti ha aggiunto con un’altra email, chiedigli di usare questa, oppure accedi con l’email che ha usato.';
   }

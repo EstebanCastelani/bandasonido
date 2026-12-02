@@ -20,6 +20,7 @@ import 'package:appsonido_frontend/main.dart'
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:intl/intl.dart';
 
 // --- LÍMITES (los mismos que firestore.rules y docs/escenario-etapa-2.md) ---
 
@@ -215,11 +216,16 @@ class Escenario {
   final int version;
   final List<ElementoEscenario> elementos;
 
+  /// Cuándo se guardó por última vez (la fecha la pone el servidor); null si
+  /// todavía no la tiene.
+  final DateTime? actualizadoEn;
+
   const Escenario({
     required this.nombre,
     required this.duenoUid,
     required this.version,
     this.elementos = const [],
+    this.actualizadoEn,
   });
 
   /// Lee el documento guardado de forma defensiva: null si no es un
@@ -241,11 +247,13 @@ class Escenario {
         if (elementos.length >= kMaxElementosEscenario) break;
       }
     }
+    final fecha = d['actualizadoEn'];
     return Escenario(
       nombre: _recortar(d['nombre'], kMaxNombreEscenario),
       duenoUid: dueno,
       version: version,
       elementos: elementos,
+      actualizadoEn: fecha is Timestamp ? fecha.toDate() : null,
     );
   }
 
@@ -261,7 +269,34 @@ class Escenario {
         duenoUid: duenoUid,
         version: version ?? this.version,
         elementos: elementos ?? this.elementos,
+        actualizadoEn: actualizadoEn,
       );
+}
+
+/// ¿Al elemento le falta el canal? Los monitores no llevan canal de entrada y
+/// nunca cuentan como incompletos.
+bool faltaCanal(ElementoEscenario e) =>
+    e.tipo != TipoElemento.monitor && e.canal == null;
+
+/// Los elementos ordenados para leerlos como lista: primero los que tienen
+/// canal, por número; después los que no, por nombre; los monitores al final.
+List<ElementoEscenario> ordenadosParaLista(
+    List<ElementoEscenario> elementos, AppLocalizations l) {
+  int grupo(ElementoEscenario e) =>
+      e.tipo == TipoElemento.monitor ? 2 : (e.canal == null ? 1 : 0);
+  final copia = List.of(elementos);
+  copia.sort((a, b) {
+    final g = grupo(a).compareTo(grupo(b));
+    if (g != 0) return g;
+    if (a.canal != null && b.canal != null && a.canal != b.canal) {
+      return a.canal!.compareTo(b.canal!);
+    }
+    return a
+        .nombreVisible(l)
+        .toLowerCase()
+        .compareTo(b.nombreVisible(l).toLowerCase());
+  });
+  return copia;
 }
 
 /// ¿Esta persona es la dueña del escenario? Hace falta una cuenta registrada:
@@ -279,12 +314,7 @@ class ResumenEscenario {
 /// Cuántos elementos hay y cuántos todavía no tienen canal (los monitores no
 /// llevan canal de entrada y no cuentan como incompletos).
 ResumenEscenario resumenDe(List<ElementoEscenario> elementos) =>
-    ResumenEscenario(
-      elementos.length,
-      elementos
-          .where((e) => e.tipo != TipoElemento.monitor && e.canal == null)
-          .length,
-    );
+    ResumenEscenario(elementos.length, elementos.where(faltaCanal).length);
 
 const String _alfabetoId = 'abcdefghjkmnpqrstuvwxyz23456789';
 
@@ -349,15 +379,46 @@ class EscenarioService {
       };
 
   /// Crea el escenario de la sala; quien lo crea queda como dueña.
-  static Future<void> crear(String codigo, String nombre) {
+  static Future<void> crear(String codigo, String nombre) async {
     final uid = AuthService.currentUser?.uid;
     if (uid == null) {
       throw StateError('Hace falta una cuenta para crear el escenario');
     }
-    return _ref(codigo).set(_datos(Escenario(
+    await _ref(codigo).set(_datos(Escenario(
         nombre: _recortar(nombre, kMaxNombreEscenario),
         duenoUid: uid,
         version: 1)));
+    await _marcarDueno(uid, codigo, true);
+  }
+
+  /// Deja anotado en la cuenta (usuarios/{uid}/mis_salas/{codigo}) que es
+  /// dueña del escenario de esa sala, para poder borrarlo cuando elimine la
+  /// cuenta sin recorrer todas las salas (D-T2). Es una ayuda: si falla, el
+  /// escenario igual se creó.
+  static Future<void> _marcarDueno(String uid, String codigo, bool si) async {
+    try {
+      await FirebaseFirestore.instance
+          .collection('usuarios')
+          .doc(uid)
+          .collection('mis_salas')
+          .doc(codigo)
+          .set({'escenarioDueno': si ? true : FieldValue.delete()},
+              SetOptions(merge: true));
+    } catch (e) {
+      debugPrint('No se pudo anotar el escenario en la cuenta: $e');
+    }
+  }
+
+  /// Al eliminar la cuenta: borra el escenario de esa sala solo si es suyo.
+  static Future<void> eliminarSiEsDueno(String codigo, String uid) async {
+    try {
+      final s = await _ref(codigo).get();
+      if (s.exists && s.data()?['duenoUid'] == uid) {
+        await _ref(codigo).delete();
+      }
+    } catch (e) {
+      debugPrint('No se pudo borrar el escenario de $codigo: $e');
+    }
   }
 
   /// Guarda [e], cuya versión ya es la siguiente a la del servidor. Las reglas
@@ -365,7 +426,11 @@ class EscenarioService {
   static Future<void> guardar(String codigo, Escenario e) =>
       _ref(codigo).set(_datos(e));
 
-  static Future<void> eliminar(String codigo) => _ref(codigo).delete();
+  static Future<void> eliminar(String codigo) async {
+    await _ref(codigo).delete();
+    final uid = AuthService.currentUser?.uid;
+    if (uid != null) await _marcarDueno(uid, codigo, false);
+  }
 
   /// La versión que hay hoy en el servidor (null si no hay escenario o no se
   /// pudo leer): sirve para distinguir un conflicto de un error de permisos.
@@ -517,6 +582,7 @@ class _EscenarioEditorState extends State<EscenarioEditor>
   int _cambios = 0;
   bool _conflicto = false;
   _Estado _estado = _Estado.guardado;
+  bool _verLista = false;
   Timer? _reloj;
   Timer? _relojSinRed;
 
@@ -689,14 +755,38 @@ class _EscenarioEditorState extends State<EscenarioEditor>
     final l = context.l10n;
     return LayoutBuilder(builder: (context, caja) {
       final ancho = caja.maxWidth >= 760;
-      final plano = _Plano(
-        elementos: _elementos,
-        seleccionado: _sel,
-        soloLectura: widget.soloLectura,
-        alSeleccionar: (id) => setState(() => _sel = id == _sel ? null : id),
-        alMover: (e, dx, dy, w, h) =>
-            _actualizar(movidoEnPlano(e, dx, dy, w, h)),
+      final plano = _verLista
+          ? _ListaElementos(
+              elementos: ordenadosParaLista(_elementos, l),
+              seleccionado: _sel,
+              alSeleccionar: (id) =>
+                  setState(() => _sel = id == _sel ? null : id),
+            )
+          : _Plano(
+              elementos: _elementos,
+              seleccionado: _sel,
+              soloLectura: widget.soloLectura,
+              marcarIncompletos: widget.soloLectura,
+              alSeleccionar: (id) =>
+                  setState(() => _sel = id == _sel ? null : id),
+              alMover: (e, dx, dy, w, h) =>
+                  _actualizar(movidoEnPlano(e, dx, dy, w, h)),
+            );
+      final resumen = _Resumen(
+        resumen: resumenDe(_elementos),
+        verLista: _verLista,
+        alAlternar: () => setState(() => _verLista = !_verLista),
+        actualizadoEn:
+            widget.soloLectura ? widget.escenario.actualizadoEn : null,
       );
+      final consultaVacia = widget.soloLectura && _elementos.isEmpty
+          ? Padding(
+              padding: const EdgeInsets.symmetric(vertical: 6),
+              child: Text(l.escenarioSinElementos,
+                  textAlign: TextAlign.center,
+                  style: Theme.of(context).textTheme.bodySmall),
+            )
+          : null;
       final paleta = widget.soloLectura
           ? null
           : _Paleta(
@@ -754,7 +844,9 @@ class _EscenarioEditorState extends State<EscenarioEditor>
               child: ListView(children: [
                 cabecera,
                 ...avisos,
+                resumen,
                 plano,
+                if (consultaVacia != null) consultaVacia,
                 if (paleta != null) paleta,
               ]),
             ),
@@ -779,7 +871,9 @@ class _EscenarioEditorState extends State<EscenarioEditor>
         children: [
           cabecera,
           ...avisos,
+          resumen,
           plano,
+          if (consultaVacia != null) consultaVacia,
           if (_elementos.isEmpty && !widget.soloLectura)
             Padding(
               padding: const EdgeInsets.symmetric(vertical: 6),
@@ -899,12 +993,16 @@ class _Plano extends StatelessWidget {
           ElementoEscenario e, double dx, double dy, double ancho, double alto)
       alMover;
 
+  /// En la consulta se marca con un ícono de aviso lo que no tiene canal.
+  final bool marcarIncompletos;
+
   const _Plano({
     required this.elementos,
     required this.seleccionado,
     required this.soloLectura,
     required this.alSeleccionar,
     required this.alMover,
+    this.marcarIncompletos = false,
   });
 
   static const double _mx = 36;
@@ -949,6 +1047,7 @@ class _Plano extends StatelessWidget {
                   child: _ElementoVista(
                     elemento: e,
                     seleccionado: e.id == seleccionado,
+                    incompleto: marcarIncompletos && faltaCanal(e),
                     alTocar: () => alSeleccionar(e.id),
                     alMover: soloLectura
                         ? null
@@ -966,6 +1065,7 @@ class _Plano extends StatelessWidget {
 class _ElementoVista extends StatelessWidget {
   final ElementoEscenario elemento;
   final bool seleccionado;
+  final bool incompleto;
   final VoidCallback alTocar;
   final ValueChanged<Offset>? alMover;
   const _ElementoVista({
@@ -973,6 +1073,7 @@ class _ElementoVista extends StatelessWidget {
     required this.seleccionado,
     required this.alTocar,
     required this.alMover,
+    this.incompleto = false,
   });
 
   @override
@@ -981,8 +1082,9 @@ class _ElementoVista extends StatelessWidget {
     final color = elemento.tipo.color(context);
     final nombre = elemento.nombreVisible(l);
     final canal = elemento.canal;
-    final etiqueta =
-        canal == null ? nombre : '$nombre, ${l.escenarioCanalN(canal)}';
+    final etiqueta = canal != null
+        ? '$nombre, ${l.escenarioCanalN(canal)}'
+        : (incompleto ? '$nombre, ${l.escenarioSinCanal}' : nombre);
     return Semantics(
       label: etiqueta,
       button: true,
@@ -995,25 +1097,34 @@ class _ElementoVista extends StatelessWidget {
           child: Column(
             mainAxisAlignment: MainAxisAlignment.start,
             children: [
-              Container(
-                width: 44,
-                height: 44,
-                decoration: BoxDecoration(
-                  color: color.withValues(alpha: 0.22),
-                  borderRadius: elemento.tipo.forma,
-                  border:
-                      Border.all(color: color, width: seleccionado ? 3 : 1.5),
-                  boxShadow: seleccionado
-                      ? [
-                          BoxShadow(
-                              color: color.withValues(alpha: 0.4),
-                              blurRadius: 8)
-                        ]
-                      : null,
+              Stack(clipBehavior: Clip.none, children: [
+                Container(
+                  width: 44,
+                  height: 44,
+                  decoration: BoxDecoration(
+                    color: color.withValues(alpha: 0.22),
+                    borderRadius: elemento.tipo.forma,
+                    border:
+                        Border.all(color: color, width: seleccionado ? 3 : 1.5),
+                    boxShadow: seleccionado
+                        ? [
+                            BoxShadow(
+                                color: color.withValues(alpha: 0.4),
+                                blurRadius: 8)
+                          ]
+                        : null,
+                  ),
+                  child: Icon(elemento.tipo.icono,
+                      size: 22, color: Theme.of(context).colorScheme.onSurface),
                 ),
-                child: Icon(elemento.tipo.icono,
-                    size: 22, color: Theme.of(context).colorScheme.onSurface),
-              ),
+                if (incompleto)
+                  const Positioned(
+                    top: -6,
+                    right: -6,
+                    child: Icon(Icons.warning_amber_rounded,
+                        size: 18, color: Color(0xFFFFB300)),
+                  ),
+              ]),
               // El plano es un dibujo de tamaño fijo: la etiqueta crece con la
               // letra del sistema, pero con tope para no salirse de su lugar.
               MediaQuery(
@@ -1034,6 +1145,136 @@ class _ElementoVista extends StatelessWidget {
           ),
         ),
       ),
+    );
+  }
+}
+
+String _fechaCorta(BuildContext context, DateTime f) {
+  try {
+    return DateFormat.yMMMd(Localizations.localeOf(context).toString())
+        .add_Hm()
+        .format(f.toLocal());
+  } catch (_) {
+    return f.toLocal().toString().substring(0, 16);
+  }
+}
+
+/// Cuántos elementos hay, cuántos no tienen canal, cuándo se actualizó y el
+/// botón para alternar entre el plano y la lista.
+class _Resumen extends StatelessWidget {
+  final ResumenEscenario resumen;
+  final bool verLista;
+  final VoidCallback alAlternar;
+  final DateTime? actualizadoEn;
+  const _Resumen({
+    required this.resumen,
+    required this.verLista,
+    required this.alAlternar,
+    required this.actualizadoEn,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final l = context.l10n;
+    final incompletos = resumen.sinCanal > 0;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 8),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Wrap(
+          spacing: 8,
+          runSpacing: 4,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          children: [
+            Chip(
+              visualDensity: VisualDensity.compact,
+              label: Text(l.escenarioNElementos(resumen.total)),
+            ),
+            if (resumen.total > 0)
+              Chip(
+                visualDensity: VisualDensity.compact,
+                avatar: Icon(
+                    incompletos
+                        ? Icons.warning_amber_rounded
+                        : Icons.check_circle_outline,
+                    size: 18,
+                    color: incompletos ? const Color(0xFFFFB300) : null),
+                label: Text(incompletos
+                    ? l.escenarioNSinCanal(resumen.sinCanal)
+                    : l.escenarioTodosConCanal),
+              ),
+            TextButton.icon(
+              style: TextButton.styleFrom(
+                  foregroundColor: Theme.of(context).colorScheme.onSurface),
+              onPressed: alAlternar,
+              icon: Icon(verLista ? Icons.grid_view : Icons.list),
+              label: Text(verLista ? l.escenarioVerPlano : l.escenarioVerLista),
+            ),
+          ],
+        ),
+        if (actualizadoEn != null)
+          Padding(
+            padding: const EdgeInsets.only(top: 2),
+            child: Text(
+                l.escenarioActualizado(_fechaCorta(context, actualizadoEn!)),
+                style: Theme.of(context).textTheme.bodySmall),
+          ),
+      ]),
+    );
+  }
+}
+
+/// Los mismos elementos como lista, ordenada por canal: se lee fácil en
+/// pantallas chicas y con lectores de pantalla.
+class _ListaElementos extends StatelessWidget {
+  final List<ElementoEscenario> elementos;
+  final String? seleccionado;
+  final ValueChanged<String> alSeleccionar;
+  const _ListaElementos({
+    required this.elementos,
+    required this.seleccionado,
+    required this.alSeleccionar,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final l = context.l10n;
+    return Card(
+      margin: EdgeInsets.zero,
+      child: Column(children: [
+        for (final e in elementos)
+          ListTile(
+            selected: e.id == seleccionado,
+            leading: Icon(e.tipo.icono, color: e.tipo.color(context)),
+            title: Text(e.nombreVisible(l)),
+            // El canal va debajo del nombre y no a la derecha: con la letra
+            // grande un texto a la derecha se comía todo el ancho de la fila.
+            subtitle: () {
+              final partes = [
+                if (e.integrante.isNotEmpty) e.integrante,
+                if (e.conexion.isNotEmpty) e.conexion,
+              ];
+              final canal = e.canal != null
+                  ? Text(l.escenarioCanalN(e.canal!))
+                  : (faltaCanal(e)
+                      ? Row(children: [
+                          const Icon(Icons.warning_amber_rounded,
+                              size: 18, color: Color(0xFFFFB300)),
+                          const SizedBox(width: 4),
+                          Expanded(child: Text(l.escenarioSinCanal)),
+                        ])
+                      : null);
+              if (partes.isEmpty && canal == null) return null;
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  if (partes.isNotEmpty) Text(partes.join(' · ')),
+                  if (canal != null) canal,
+                ],
+              );
+            }(),
+            onTap: () => alSeleccionar(e.id),
+          ),
+      ]),
     );
   }
 }

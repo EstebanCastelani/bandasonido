@@ -4,7 +4,7 @@ Formato: [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). La versió
 
 ## [1.3.4] — en preparación, sin armar (2-dic-2026)
 
-_Etapa 3 del plan de Escenario (`docs/escenario-etapa-1.md` y `docs/escenario-etapa-2.md`). Probado solo con pruebas automáticas; **sin probar en celular y con las reglas de Firestore sin publicar** (hay que correr `firebase deploy --only firestore:rules` antes de que alguien use el escenario, y desplegar el Worker para la limpieza de salas)._
+_Etapas 3 y 4 del plan de Escenario (`docs/escenario-etapa-1.md` y `docs/escenario-etapa-2.md`). Probado solo con pruebas automáticas; **sin probar en celular y con las reglas de Firestore sin publicar** (hay que correr `firebase deploy --only firestore:rules` antes de que alguien use el escenario, y desplegar el Worker para la limpieza de salas)._
 
 ### Escenario (nuevo)
 - **Pestaña "Escenario" en la sala**: plano 2D donde la banda ubica a cada integrante e instrumento (voz, corista, guitarra, bajo, teclado, batería, percusión, monitor de piso y "otro"), con nombre, integrante, canal, micrófono o conexión y notas. Hasta 40 elementos; las posiciones se guardan como proporción del escenario, así se ven igual en cualquier pantalla.
@@ -13,9 +13,12 @@ _Etapa 3 del plan de Escenario (`docs/escenario-etapa-1.md` y `docs/escenario-et
 - El código vive en un archivo nuevo, `frontend/lib/escenario.dart` (excepción aprobada a la regla de `main.dart`); la CI y `PROCESO.md` ya lo incluyen en el chequeo de formato.
 - **Worker:** la limpieza de salas cuenta el escenario como actividad y lo borra con la sala.
 - **Reglas:** `salas/{codigo}/escenario/principal` con 10 pruebas nuevas (82 en total). Worker: 72 pruebas.
-- **Pendiente de la Etapa 4:** vista de consulta ampliada (resumen "sin canal", "Ver como lista"), pruebas con dos usuarios y borrado de escenarios al eliminar la cuenta (D-T2).
+- **Vista de consulta (Etapa 4):** quien no es dueño ve cuántos elementos hay y cuántos no tienen canal (los monitores no cuentan), con una marca de aviso sobre cada elemento incompleto, cuándo se actualizó el escenario y el botón **Ver como lista** (ordenada por canal; pensada también para lectores de pantalla y pantallas chicas). Si el escenario está vacío lo explica.
+- **Varias personas:** las pruebas simulan un almacén que imita las reglas (versión de a uno): quien consulta ve en vivo lo que guarda el dueño, quien consulta nunca escribe, y si dos dispositivos del dueño editan a la vez el segundo recibe el aviso de conflicto y recarga.
+- **Eliminar la cuenta borra los escenarios que creó** (D-T2): al crear el escenario se anota `escenarioDueno` en `usuarios/{uid}/mis_salas/{codigo}` y la eliminación de la cuenta existente los borra (solo si el `duenoUid` es el suyo).
+- **Prueba de desborde:** la lista y la ficha entran en 320 px con la letra al doble en los 5 idiomas (el indicador de canal se pasó debajo del nombre porque a la derecha ocupaba toda la fila).
 
-Los 5 idiomas incluyen los textos nuevos (38 claves por idioma).
+Los 5 idiomas incluyen los textos nuevos (46 claves por idioma).
 
 ## [1.3.3] — 2-dic-2026 (código 8) — armada, sin publicar
 

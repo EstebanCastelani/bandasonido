@@ -3662,6 +3662,54 @@ abstract class AppLocalizations {
   /// **'Otro'**
   String get escenarioTipoOtro;
 
+  /// No description provided for @escenarioNElementos.
+  ///
+  /// In es, this message translates to:
+  /// **'{n, plural, =1{1 elemento} other{{n} elementos}}'**
+  String escenarioNElementos(int n);
+
+  /// No description provided for @escenarioNSinCanal.
+  ///
+  /// In es, this message translates to:
+  /// **'{n} sin canal'**
+  String escenarioNSinCanal(int n);
+
+  /// No description provided for @escenarioSinCanal.
+  ///
+  /// In es, this message translates to:
+  /// **'Sin canal'**
+  String get escenarioSinCanal;
+
+  /// No description provided for @escenarioTodosConCanal.
+  ///
+  /// In es, this message translates to:
+  /// **'Todos con canal'**
+  String get escenarioTodosConCanal;
+
+  /// No description provided for @escenarioVerLista.
+  ///
+  /// In es, this message translates to:
+  /// **'Ver como lista'**
+  String get escenarioVerLista;
+
+  /// No description provided for @escenarioVerPlano.
+  ///
+  /// In es, this message translates to:
+  /// **'Ver plano'**
+  String get escenarioVerPlano;
+
+  /// No description provided for @escenarioActualizado.
+  ///
+  /// In es, this message translates to:
+  /// **'Actualizado: {fecha}'**
+  String escenarioActualizado(String fecha);
+
+  /// No description provided for @escenarioSinElementos.
+  ///
+  /// In es, this message translates to:
+  /// **'El escenario todavía no tiene elementos.'**
+  String get escenarioSinElementos;
+
   /// No description provided for @cronoVacioConCuenta.
   ///
   /// In es, this message translates to:
