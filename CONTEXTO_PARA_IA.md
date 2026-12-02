@@ -9,6 +9,46 @@
 > 13 y 14-nov-2026: modelo Pro, Worker de Cloudflare, limpiezas automáticas, web en Cloudflare, firma de producción,
 > QR, notas de sonido, borrar todo) y **§7.3** (infraestructura vigente). Lo anterior se conserva por la historia.
 
+> **Estado real al 21-nov-2026 (si hay conflicto, prevalece este bloque):** el aviso de arriba también quedó
+> viejo. Además de §5.51 y §7.3, leer **§5 ítems 52–54** (Cronograma de grupos, accesos del inicio Pro y
+> versión 1.3.1) y `CHANGELOG.md`. Verificado hoy:
+> - **Git:** `desarrollo` = `2da63a9` (v1.3.1 +6), 73 commits por delante de `origin/desarrollo`; `main` =
+>   `8f5ab88` (1.2.1). Correr siempre `git status`: hay trabajo sin commitear.
+> - **Infra:** archivos en **Cloudflare R2** (`storageProvider: 'cloudflare_r2'`); Supabase y Firebase Storage
+>   ya no se usan. Firebase sigue en Spark. Claves de API restringidas el 17-nov.
+> - **Play:** cuenta verificada; 1.2.1 y 1.3.0 en pruebas (1.3.0 publicada en prueba cerrada el 19-nov); el
+>   celular tuvo la **1.3.1 (6) instalada desde Play** el 21-nov, aunque el CHANGELOG diga "sin subir a Play".
+>   **Cambio del 21-nov con autorización del dueño:** se desinstaló esa build de Play (firma de Google) y se
+>   instaló en su lugar el **APK debug del working tree** (`frontend/build/app/outputs/flutter-apk/app-debug.apk`).
+>   Para volver a la de Play hay que reinstalarla desde la Play Store; se perdieron las preferencias locales.
+> - **Correcciones a §8:** sí hay suite de tests (300 pruebas Dart pasan; no existe `widget_test.dart`);
+>   `main.dart` tiene ~18.900 líneas; ya hay keystore de producción, paquete `com.soundcheckpro.app` y
+>   huellas cargadas en Firebase.
+> - **Trabajo sin commitear actual (no figura en §5):** guía de bienvenida recordada en la cuenta, tarjetas
+>   "¿Qué querés hacer hoy?", botón de ayuda `?` por pantalla y coach marks de primera vez en la sala, con
+>   ARBs, l10n generado y pruebas. **No incluir en commits** `docs/politica-de-privacidad-borrador.html`
+>   (cambios del dueño) ni `docs/respaldo-frases-esteban-2026-11-15.txt` (respaldo sin trackear) sin permiso.
+> - **Validaciones al 21-nov:** `flutter analyze --no-fatal-infos` → 12 infos, 0 errores; `flutter test` →
+>   300 pruebas pasan; `npm test` en `rules-tests/` → 111 pruebas pasan.
+> - **Verificado en el Redmi (21-nov, build debug del working tree):** guía de 4 tarjetas, tarjetas
+>   "¿Qué querés hacer hoy?", ayuda `?` (en la consola está dentro de "Más opciones") y coach mark
+>   "Tu primera sala" (solo en la pantalla del músico) funcionan; no hay crashes.
+> - **Correcciones aplicadas el 21-nov (sin commitear):** `GuiaPrimeraVez._mostrarSiHaceFalta()` espera
+>   ahora a `authStateChanges()` antes de mirar la cuenta: en el cold start `currentUser` todavía era
+>   null, `uid` salía null y la guía se marcaba solo en el dispositivo. Además `main()` atrapa
+>   `FirebaseException` con código `duplicate-app`: el `FirebaseInitProvider` de Android ya crea la app
+>   DEFAULT, y el `initializeApp` posterior abortaba el `try`, salteando la persistencia offline de
+>   Firestore, App Check y Crashlytics. Verificado en el celular: el error ya no aparece.
+> - **Pendiente de publicar (NO hecho):** la cuenta `estbncastelani@gmail.com` tiene un documento
+>   `usuarios/<uid>` antiguo **sin campo `esPro`** (solo createdAt, nombre, email, rol). La regla
+>   `allow update` usaba `request.resource.data.esPro == resource.data.esPro`; leer con punto un campo
+>   inexistente da error y Firestore contesta `permission-denied` a **cualquier** update del perfil
+>   (también `guiaVista`, `pista_sala_vista` y `accesosMenu`). Corregido en `firestore.rules` y
+>   `firestore.rules.propuesta` con `.get('esPro', false)` en ambos lados (sigue sin poder
+>   auto-otorgarse Pro) y agregada una prueba de regresión en `rules-tests/reglas.test.mjs`.
+>   **Falta desplegar las reglas a Firebase: no se hizo porque no hay confirmación explícita.** Hasta
+>   entonces la guía se recuerda solo en el dispositivo.
+
 ## 1. Qué es esta app
 
 **Sound Check Pro** (nombre visible en la UI; el repo se llama

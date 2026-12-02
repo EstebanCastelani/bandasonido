@@ -2,6 +2,46 @@
 
 Formato: [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). La versión se escribe en `frontend/pubspec.yaml` (`version: X.Y.Z+N`) y en `kVersionApp` de `frontend/lib/main.dart` (una prueba verifica que coincidan); cada versión publicada lleva un tag `vX.Y.Z` en Git. Para volver a una versión anterior ver `OPERACION.md`.
 
+## [1.3.2] — en preparación, sin armar (1-dic-2026)
+
+_Borrador de lo que lleva la próxima versión. Todo está hecho en el código y probado con pruebas automáticas (481 de la app, 70 del Worker, 137 de reglas); **falta probarlo en dos celulares/web con Firebase real** (ver `docs/plan-de-pruebas-1.3.2.md`) y **publicar las reglas de Firestore antes de subirla** (sin eso "Unirme a sala" dice que el nombre ya está)._
+
+### Cuentas y entrada
+- Sin modo invitado ni "Continuar sin cuenta": hay que registrarse. Entrar por QR o enlace sin sesión pide registrarse y sigue a la sala. La pantalla de ingreso pone **Continuar con Google arriba**, el correo debajo y muestra la sala pendiente.
+- Los mensajes de error de ingreso sugieren "Continuar con Google" si te registraste así.
+- Correo con contraseña: se envía el correo de verificación, y el Cronograma avisa "Verificá tu correo" (Ya lo verifiqué / Reenviar). Era lo que dejaba el cronograma vacío a quienes se registraron con correo.
+
+### Salas
+- El sonidista puede **escribirle a la sala** (a todos o a una persona). Los **nombres son únicos por sala**. Se saca "Acceso sonidista": el rol se elige con fichas (Sonidista / Músico / Cantante / Otro) al crear o unirse, con nombre y rol precargados y **código propio** opcional.
+- **Ayuda "?"** en las pantallas más usadas, tarjetas de primera vez ("¿Qué querés hacer hoy?") y una pista en la primera sala.
+- La guía de bienvenida y la sesión se recuerdan en la cuenta (no reaparecen al reinstalar ni al actualizar). Scroll en todos los diálogos y pantallas.
+
+### Pedidos, frases y setlist
+- **Fuentes de Más/Menos personalizables** (Mis frases → Fuentes) y **frases y fuentes se ordenan arrastrando**.
+- Setlist: **elegir varias canciones a la vez**, las ya agregadas aparecen apagadas (la misma en otro tono se puede agregar y avisa), estados **Próximo / Pendiente / Finalizado**, el **Próximo baja solo** al finalizar uno y se puede marcar a mano; la tarjeta de la consola usa el mismo criterio. Las canciones entran como Pendiente.
+- Subir varios PDFs: primero se acepta o se omite cada uno y **después** se suben todos. El botón dice "Aceptar".
+
+### Cifrado y tono
+- **Editor visual del cifrado** (arrastrar acordes, corregir, agregar, letra, notas) en el visor; en una sala pide confirmar que lo ven todos y tiene "Volver al original".
+- El visor abre con **fondo blanco y letras negras** y un botón para **invertir los colores**; los controles pasan a una segunda fila de la barra.
+- **Cambio de tono**: ahora sube también líneas como "Em x2", "//Em D C Am//", "Intro E" (etiqueta + un solo acorde), ♯/♭ y E#/B#/Fb/Cb, y conserva el fin de línea. 115 pruebas nuevas.
+
+### Inicio y menú
+- Los botones del inicio se **acomodan arrastrando** y se pasan al menú ☰ y de vuelta, también arrastrando **desde el menú hacia el inicio** (el menú pasó a ser un `MenuAnchor` y no una ruta). Pantalla de configuración con las dos listas. Las funciones Pro quedan abiertas para todos mientras `kFuncionesProGratisPorAhora` sea true.
+- Botones de volver con el texto **"Atrás"**; nueva paleta de color **Manzana**.
+
+### Cronograma
+- **"Mes solo para quienes figuran"**: quien figura en alguna fecha ve todo el mes; quien no, ve el mes con un candado. Y **"Solo los que participan"** por fecha. Es una restricción de pantalla (los datos siguen legibles para un miembro técnico). El mes y el año se ven más grandes.
+
+### Arreglos
+- Barra de la sala desbordada (código de sala), pantalla roja al cerrar el diálogo "Nota de sonido", `\r` perdido al transponer, y títulos que no entraban.
+
+### Firebase actualizado (2-dic-2026)
+- Por el aviso de Play Console del 22-nov ("SafetyNet Attestation está obsoleta"): `firebase_core` 3→4.15, `firebase_auth` 5→6.7, `cloud_firestore` 5→6.10, `firebase_app_check` 0.3→0.4.9 y `firebase_crashlytics` 4→5. Ya no entra `play-services-safetynet` (revisado en las dependencias y en el AAB). Un cambio en el código: `activate(webProvider: …)` pasó a `providerWeb:`. Se quedó en Firebase 4 (y no en el 5) porque el 5 pide un Kotlin más nuevo que el del proyecto. `google_sign_in` sigue en 6.x. Compilan el APK, el AAB ofuscado y la web; **falta probar en el celular** ingreso, Google, Firestore y Crashlytics.
+
+### Reglas de Firestore (publicadas el 2-dic-2026)
+- `salas/{id}/presentes` (por nombre) y `mensajes`; `firestore.rules` y `firestore.rules.propuesta` ya las traen; 137 pruebas.
+
 ## [1.3.1] — armada, sin subir a Play todavía (21-nov-2026)
 
 _Versión 1.3.1 (código 6). Trae los botones del inicio personalizables, el nuevo editor de canales del Cronograma, el aviso de correo mal escrito y un arreglo para que la sesión no parezca cerrarse sola. Probada en un Redmi con Firebase real (compilación de prueba). Falta subirla a la prueba cerrada._
