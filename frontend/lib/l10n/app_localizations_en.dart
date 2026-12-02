@@ -1969,6 +1969,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get consolaMensaje => 'Console · message';
 
   @override
+  String get sinConexionAvisoConsola =>
+      'No connection: requests may not be reaching you. Check your internet.';
+
+  @override
   String cronoVacioConCuenta(String correo) {
     return 'You are not in any group yet with the account $correo. If the leader added you with a different email, ask them to use this one, or sign in with the email they used.';
   }

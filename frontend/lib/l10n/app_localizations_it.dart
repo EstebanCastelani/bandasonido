@@ -1977,6 +1977,10 @@ class AppLocalizationsIt extends AppLocalizations {
   String get consolaMensaje => 'Console · messaggio';
 
   @override
+  String get sinConexionAvisoConsola =>
+      'Nessuna connessione: potresti non ricevere le richieste. Controlla internet.';
+
+  @override
   String cronoVacioConCuenta(String correo) {
     return 'Non fai ancora parte di nessun gruppo con l’account $correo. Se il responsabile ti ha aggiunto con un’altra email, chiedigli di usare questa, oppure accedi con l’email che ha usato.';
   }

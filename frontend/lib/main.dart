@@ -17701,6 +17701,12 @@ class _SonidistaPageState extends State<SonidistaPage>
 
   StreamSubscription<QuerySnapshot<Map<String, dynamic>>>? _precargaSub;
 
+  // Aviso fijo de "sin conexión" (B-04): igual que en la pantalla de los músicos.
+  StreamSubscription<DocumentSnapshot<Map<String, dynamic>>>? _conexionSub;
+  ScaffoldMessengerState? _mensajero;
+  bool _vioServidor = false;
+  bool _avisoSinConexion = false;
+
   bool _primerSnapshotPedidos = true;
 
   /// Se vuelve a crear cuando el usuario cambia las pestañas visibles (por
@@ -17742,6 +17748,7 @@ class _SonidistaPageState extends State<SonidistaPage>
 
     _reservarNombreDelSonidista();
     _escucharPedidosNuevos();
+    _vigilarConexion();
     _precargaSub = SecuenciasService.precargarDeSala(widget.codigoSala);
 
     _tabController = TabController(length: _pestanas.length, vsync: this)
@@ -17761,11 +17768,46 @@ class _SonidistaPageState extends State<SonidistaPage>
 
     _pedidosSub?.cancel();
     _precargaSub?.cancel();
+    _conexionSub?.cancel();
+    _mensajero?.hideCurrentMaterialBanner();
     ReproductorSecuencias.liberarListos();
 
     _tabController.dispose();
 
     super.dispose();
+  }
+
+  /// Avisa con un cartel fijo cuando se pierde la conexión con Firestore: así
+  /// el sonidista no cree que no hay pedidos cuando en realidad no le llegan.
+  void _vigilarConexion() {
+    _conexionSub = FirebaseFirestore.instance
+        .collection('salas')
+        .doc(widget.codigoSala)
+        .collection('miembros')
+        .doc(AuthService.currentUser?.uid ?? 'sin-sesion')
+        .snapshots(includeMetadataChanges: true)
+        .listen((s) {
+      final desdeCache = s.metadata.isFromCache;
+      if (!desdeCache) _vioServidor = true;
+      final sin = mostrarAvisoSinConexion(
+          vioServidor: _vioServidor, desdeCache: desdeCache);
+      if (sin == _avisoSinConexion || !mounted) return;
+      _avisoSinConexion = sin;
+      final mensajero = _mensajero = ScaffoldMessenger.of(context);
+      if (sin) {
+        mensajero.showMaterialBanner(MaterialBanner(
+          content: Text(context.l10n.sinConexionAvisoConsola),
+          leading: const Icon(Icons.wifi_off),
+          actions: [
+            TextButton(
+                onPressed: mensajero.hideCurrentMaterialBanner,
+                child: Text(context.l10n.entendido))
+          ],
+        ));
+      } else {
+        mensajero.hideCurrentMaterialBanner();
+      }
+    }, onError: (_) {});
   }
 
   /// Cambia las pestañas visibles quedándose, si sigue visible, en la que

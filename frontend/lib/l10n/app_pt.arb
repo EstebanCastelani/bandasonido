@@ -732,6 +732,7 @@
   "estadNo": "Não, obrigado",
   "estadSi": "Sim, ajudar",
   "consolaMensaje": "Console · mensagem",
+  "sinConexionAvisoConsola": "Sem conexão: talvez os pedidos não estejam chegando. Verifique sua internet.",
   "cronoVacioConCuenta": "Você ainda não está em nenhum grupo com a conta {correo}. Se o líder o adicionou com outro e-mail, peça que use este, ou entre com o e-mail que ele usou.",
   "cronoVacio": "Você ainda não está em nenhum grupo. Crie um ou peça ao líder que o adicione com o seu e-mail.",
   "cronoSoloCuentaReal": "Para usar o cronograma, entre com a sua conta.",

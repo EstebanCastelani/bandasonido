@@ -20,6 +20,9 @@ _Probado con pruebas automáticas (489 de la app). **Antes de publicarla:** actu
 - Los mensajes que el sonidista escribe a la sala o a una persona ahora aparecen como la tarjeta de arriba (igual que las respuestas a los pedidos), durante 10 segundos y sin tapar acordes ni letra; antes salían como una barra abajo.
 - Pruebas nuevas (`test/traducciones_test.dart`): los 5 idiomas tienen los mismos textos y las mismas variables, sin vacíos ni llaves sueltas. Hoy todo coincide.
 
+### Sonidista
+- **Aviso de sin conexión en el panel del sonidista** (B-04): si se pierde la conexión con el servidor aparece un cartel fijo ("puede que no te estén llegando los pedidos"), igual que ya tenían los músicos. Se saca solo al volver la red o al salir de la sala.
+
 ### Estadísticas opcionales de uso
 - **Ayudar a mejorar la app**: aviso de una sola vez (después de la guía; también para quienes ya la vieron) y interruptor en Configuración. **Apagado por defecto**; solo cuenta que se usó una función (sala creada/unida, pedido enviado, cronograma abierto, práctica de ejemplo) con Google Analytics para Firebase. Nunca nombres, correos, códigos ni texto. Sin identificador de publicidad (se quitó el permiso del manifiesto). No corre en la web.
 - Política de privacidad actualizada (2-dic-2026) y fila nueva en la tabla de "Seguridad de los datos" de `PLAY_STORE.md`.

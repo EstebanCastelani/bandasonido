@@ -3428,6 +3428,12 @@ abstract class AppLocalizations {
   /// **'Consola · mensaje'**
   String get consolaMensaje;
 
+  /// No description provided for @sinConexionAvisoConsola.
+  ///
+  /// In es, this message translates to:
+  /// **'Sin conexión: puede que no te estén llegando los pedidos. Revisá tu internet.'**
+  String get sinConexionAvisoConsola;
+
   /// No description provided for @cronoVacioConCuenta.
   ///
   /// In es, this message translates to:
