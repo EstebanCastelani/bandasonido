@@ -9,6 +9,9 @@ _Probado con pruebas automáticas (489 de la app). **Antes de publicarla:** actu
 ### Pantallas en celulares chicos
 - La guía de bienvenida se desbordaba ("Saltar" y "Siguiente" no cabían en una fila) con letra grande en celulares angostos: ahora los botones pasan a la línea siguiente. Pruebas nuevas (`test/desbordes_test.dart`) abren las pantallas y diálogos que se arman sin servidor en 320 px de ancho, letra al doble y los 5 idiomas, para detectar desbordes antes de publicar.
 
+### Accesibilidad (pruebas)
+- Pruebas nuevas (`test/accesibilidad_test.dart`) verifican en las pantallas y diálogos que se arman sin servidor que cada botón tiene etiqueta para lectores de pantalla, áreas táctiles de 48 px y contraste de texto suficiente en las 7 paletas (claro y oscuro). Hoy todo cumple; las pantallas que necesitan Firebase quedan para revisar a mano.
+
 ### Estadísticas opcionales de uso
 - **Ayudar a mejorar la app**: aviso de una sola vez (después de la guía; también para quienes ya la vieron) y interruptor en Configuración. **Apagado por defecto**; solo cuenta que se usó una función (sala creada/unida, pedido enviado, cronograma abierto, práctica de ejemplo) con Google Analytics para Firebase. Nunca nombres, correos, códigos ni texto. Sin identificador de publicidad (se quitó el permiso del manifiesto). No corre en la web.
 - Política de privacidad actualizada (2-dic-2026) y fila nueva en la tabla de "Seguridad de los datos" de `PLAY_STORE.md`.
