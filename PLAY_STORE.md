@@ -72,7 +72,8 @@ Nota original: el *applicationId* **no se puede cambiar una vez publicada** y ti
 | Registros de fallas y diagnóstico (modelo del celular, versión de Android, detalle técnico del error; sin contenido) | Sí, solo en la app instalada | Análisis de fallas | Firebase Crashlytics (Google) |
 | ID de usuario (también el anónimo de invitados) | Sí | Autenticación | Firebase |
 | Cámara | Solo se pide el permiso al usar "Escanear QR" en Unirme a sala; las imágenes no se guardan ni se envían | Funcionalidad de la app | No |
-| Ubicación, contactos, fotos, publicidad, analítica | **No** | — | — |
+| Actividad en la aplicación (que se usó una función; sin contenido) y datos técnicos generales | **Solo si la persona lo acepta** (opcional, apagado por defecto; desde la 1.3.3) | Analítica | Google Analytics para Firebase (sin identificador de publicidad) |
+| Ubicación, contactos, fotos, publicidad | **No** | — | — |
 Cifrado en tránsito: sí (HTTPS). Eliminación: ver §7.
 
 ## 6. Política de privacidad

@@ -10,13 +10,11 @@ _(vacío — elegir 3–5 ítems al comenzar cada sprint, ver `PROCESO.md`)_
 | ID | Prioridad | Ítem | Esf. | Origen | Bloqueo |
 |---|---|---|---|---|---|
 | B-01 | P1 | Activar **App Check** (clave reCAPTCHA) y exigirlo tras un período en modo monitor | M | Calidad E3 · Q3 | 🔑 clave y cuenta de Firebase |
-| B-02 | P1 | Publicar la validación de pedidos en las reglas de Firestore: la propuesta ya está en `firestore.rules.propuesta` y probada con el emulador (`rules-tests/`). Falta ponerle tope en la app a la respuesta, el nombre y el rol (hoy sin límite) y publicar | S | Calidad E3 · Q3 | 🔑 publicar reglas |
+| B-02 | P1 | Publicar la validación de pedidos en las reglas de Firestore: ya está en `firestore.rules` (2-dic-2026, sin publicar) y probada con el emulador (`rules-tests/`). La app ya limita pedido (200), respuesta (300), nombre (60) y el instrumento (40); **falta publicar las reglas junto con la 1.3.3** | S | Calidad E3 · Q3 | 🔑 publicar reglas |
 | B-03 | P1 | **Latencia pedido→panel**: medida con `simulador/` (10 dispositivos, p95 < 0,75 s, 100 % entregado, 13-nov-2026). Falta probar con red 4G simulada y fijar el presupuesto | S | Calidad E4 · Q7 | — |
-| B-04 | P1 | Aviso de "sin conexión" también en el **panel del sonidista** | S | Calidad E1 · Q1 | — |
 | B-05 | P1 | Probar con **dos sonidistas** a la vez (atender/borrar/deshacer el mismo pedido) | M | Testing E5 · DF-05 | — |
 | B-06 | P1 | Decidir **D-03**: validar que la sala exista al unirse (reglas + migrar salas existentes) | M | Testing · DF-04 | 🔑 decisión |
 | B-07 | P2 | Publicar el primer tag `v1.1.0` y **ensayar el rollback** (`OPERACION.md` §2) | S | Calidad E2 · Q4 | tras el próximo despliegue en verde |
-| B-08 | P2 | Correr las **pruebas de reglas** (`rules-tests/`, 51, ya hechas) en la CI (hace falta Java y `firebase-tools`) | S | Testing E4 · T9 | — |
 | B-09 | P2 | Pruebas de **pantallas** con Firebase simulado (formularios, deshacer, salir) | L | Testing E3 · T13 | — |
 | B-10 | P2 | Inventario de planes y cuotas de Firebase y Supabase (¿se pausa por inactividad?) | S | Calidad E1 · Q2 | 🔑 acceso a las consolas |
 | B-11 | P2 | Android: activar el trabajo de CI (secreto + variable) y crear el **keystore** de release | M | Calidad E2 · Q5 | 🔑 |
@@ -24,7 +22,7 @@ _(vacío — elegir 3–5 ítems al comenzar cada sprint, ver `PROCESO.md`)_
 | B-13 | P2 | Usabilidad E0: línea base (tiempos reales, éxito, SUS con 5 personas) | M | Usabilidad E0 | — |
 | B-14 | P2 | Usabilidad E2: ingreso más rápido (nombre/rol precargados, chips de rol, Enter) | M | Usabilidad E2 · H8 | — |
 | B-16 | P2 | Tope y paginación del **Historial** y de otras listas en vivo (requiere un índice nuevo en Firestore) | M | Calidad E4 · DF-08 | 🔑 índice |
-| B-17 | P2 | Accesibilidad: contraste de las 6 paletas, escala de texto 150 %, lector de pantalla | M | Usabilidad E6 | — |
+| B-17 | P2 | Accesibilidad: hechas las pruebas automáticas de contraste (7 paletas), letra al doble y etiquetas/áreas táctiles en lo que se arma sin servidor; falta revisar a mano las pantallas con Firebase y probar con un lector de pantalla real | M | Usabilidad E6 | — |
 | B-18 | P3 | Actualizar dependencias mayores **una por una** (Firebase 5→7, Syncfusion 28→35, `file_picker`, `google_sign_in`…) | L | Calidad E3 · `OPERACION.md` §4 | prueba en celular |
 | B-19 | P3 | Copiar `pdf.js` (y opcionalmente CanvasKit) al proyecto para no depender de CDN externos | S–M | Calidad E1 · Q2 | 🔑 aprobar la descarga |
 | B-20 | P3 | Dividir `main.dart` por dominio (propuesta en `AUDITORIA_CALIDAD_ESTANDARES.md` §5) | L | Calidad E5 · Q8 | 🔑 aprobar (hoy la regla es "todo en `main.dart`") |
@@ -47,9 +45,10 @@ _(vacío — elegir 3–5 ítems al comenzar cada sprint, ver `PROCESO.md`)_
 | B-42 | P3 (producto) | **Bibliotecas de grupo por invitación** (banda o iglesia): comparten canciones entre integrantes, sin buscador público; límite de integrantes, invitaciones que vencen, botón de denuncia. Antes: términos de uso y proceso de retiro | L | Conversación del 12-nov-2026 | 🔑 revisión legal |
 | B-43 | P3 (producto) | **Biblioteca abierta solo con contenido autorizado** (canciones propias, de dominio público o cedidas por escrito); validador de acordes con sugerencias; cifrado guardado como texto | L | Conversación del 12-nov-2026 | 🔑 abogado y acuerdos con autores |
 | B-45 | P2 (producto) | **Plan Pro, qué incluye** (decidido el 13-nov-2026): Mi repertorio, Mis secuencias y subir/bajar el tono (cifrado y secuencias) en una sala donde haya al menos una persona con Pro. Hecha la pantalla informativa `PlanProScreen` (sin cobro). **Falta:** (a) saber en el cliente si la sala tiene a alguien con Pro, con un dato que no se pueda falsificar (lo debe escribir el servidor, no la app: hoy `miembros/{uid}` lo escribe cada persona); (b) bloquear el tono cuando no lo haya; (c) precio; (d) cobro: Mercado Pago en la web (vía el Worker) y Google Play Billing en Android, sin enlaces a otro medio de pago dentro de la app (política de Google); (e) poner `kFuncionesProGratisPorAhora` en `false` | L | Conversación del 13-nov-2026 | 🔑 precio, cuenta de Mercado Pago, cuenta de servicio de Firebase |
-| B-24 | P3 | DF-06: ortografía de acordes según la tonalidad (`Eb` en vez de `D#`) | S | `DEFECTOS.md` | — |
 
 ## Hecho (resumen)
+- B-24 / DF-06: ortografía de acordes según el tono de destino (Eb en vez de D#), dic-2026 (rama `desarrollo`).
+- B-04 aviso de sin conexión en el panel del sonidista y B-08 pruebas de reglas en la CI (`.github/workflows/pruebas.yml`), dic-2026 (rama `desarrollo`).
 - Usabilidad Etapas 1 y 3 (validaciones en línea, errores entendibles, deshacer, confirmación de salida, textos ≥ 14 px, tooltips).
 - Testing Etapas 0, 1 y 2: requisitos, defectos, 100 pruebas, CI con control previo; corregidos DF-01, 02, 03, 05, 07.
 - Calidad (estándares) Etapas 0–7 en lo que no depende de terceros: ver `AUDITORIA_CALIDAD_ESTANDARES.md` §6.

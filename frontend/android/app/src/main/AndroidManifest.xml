@@ -1,4 +1,5 @@
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
     <!-- Sin este permiso una versión release no puede hablar con Firebase ni con
          Supabase (Flutter solo lo agrega a los manifiestos de debug y profile). -->
     <uses-permission android:name="android.permission.INTERNET"/>
@@ -6,10 +7,17 @@
          obligatoria: el código también se puede escribir. -->
     <uses-permission android:name="android.permission.CAMERA"/>
     <uses-feature android:name="android.hardware.camera" android:required="false"/>
+    <!-- Estadísticas anónimas (opcionales, ver EstadisticasService): sin el
+         identificador de publicidad. -->
+    <uses-permission android:name="com.google.android.gms.permission.AD_ID" tools:node="remove"/>
+    <uses-permission android:name="android.permission.ACCESS_ADSERVICES_AD_ID" tools:node="remove"/>
+    <uses-permission android:name="android.permission.ACCESS_ADSERVICES_ATTRIBUTION" tools:node="remove"/>
     <application
         android:label="Sound Check Pro"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher">
+        <meta-data android:name="firebase_analytics_collection_enabled" android:value="false"/>
+        <meta-data android:name="google_analytics_adid_collection_enabled" android:value="false"/>
         <activity
             android:name=".MainActivity"
             android:exported="true"

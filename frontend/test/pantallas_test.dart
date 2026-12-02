@@ -521,6 +521,32 @@ void main() {
     expect(find.text('Más voz'), findsNothing);
   });
 
+  testWidgets('estadísticas: apagadas por defecto, se activan y se recuerdan',
+      (tester) async {
+    SharedPreferences.setMockInitialValues({});
+    await tester.pumpWidget(conApp((context) => const EstadisticasScreen()));
+    await tester.pumpAndSettle();
+    final l = AppLocalizationsEs();
+
+    expect(await EstadisticasService.elegido(), isNull);
+    expect(tester.widget<Switch>(find.byType(Switch)).value, isFalse);
+    expect(find.text(l.estadDetalle), findsOneWidget);
+
+    await tester.tap(find.byType(Switch));
+    await tester.pumpAndSettle();
+    expect(tester.widget<Switch>(find.byType(Switch)).value, isTrue);
+    expect(await EstadisticasService.elegido(), isTrue);
+
+    await tester.tap(find.byType(Switch));
+    await tester.pumpAndSettle();
+    expect(await EstadisticasService.elegido(), isFalse);
+  });
+
+  test('sin Firebase las estadísticas no están disponibles ni fallan', () {
+    expect(EstadisticasService.disponible, isFalse);
+    EstadisticasService.evento('prueba'); // no hace nada y no lanza
+  });
+
   test('el correo de soporte es una dirección válida', () {
     expect(normalizarCorreo(kCorreoSoporte), kCorreoSoporte);
   });

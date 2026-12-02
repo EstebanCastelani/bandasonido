@@ -2,13 +2,44 @@
 
 Formato: [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). La versión se escribe en `frontend/pubspec.yaml` (`version: X.Y.Z+N`) y en `kVersionApp` de `frontend/lib/main.dart` (una prueba verifica que coincidan); cada versión publicada lleva un tag `vX.Y.Z` en Git. Para volver a una versión anterior ver `OPERACION.md`.
 
-## [1.3.2] — 2-dic-2026 (código 7)
+## [1.3.3] — 2-dic-2026 (código 8) — armada, sin publicar
+
+_Probada con pruebas automáticas (590 de la app, 70 del Worker, 72 de reglas); **sin probar todavía en celular**: estadísticas opcionales, sala de ejemplo, Acerca de, mensajes como tarjeta, aviso de sin conexión del sonidista y ortografía de acordes. **Para publicarla, en este orden:** (1) publicar las reglas de Firestore (`firebase deploy --only firestore:rules`), (2) desplegar la web en Cloudflare junto con la política de privacidad nueva, (3) subir el .aab a Play (prueba cerrada) y (4) actualizar "Seguridad de los datos" en Play Console (Actividad en la aplicación, opcional, apagada por defecto)._
+
+### Pantallas en celulares chicos
+- La guía de bienvenida se desbordaba ("Saltar" y "Siguiente" no cabían en una fila) con letra grande en celulares angostos: ahora los botones pasan a la línea siguiente. Pruebas nuevas (`test/desbordes_test.dart`) abren las pantallas y diálogos que se arman sin servidor en 320 px de ancho, letra al doble y los 5 idiomas, para detectar desbordes antes de publicar.
+
+### Accesibilidad (pruebas)
+- Pruebas nuevas (`test/accesibilidad_test.dart`) verifican en las pantallas y diálogos que se arman sin servidor que cada botón tiene etiqueta para lectores de pantalla, áreas táctiles de 48 px y contraste de texto suficiente en las 7 paletas (claro y oscuro). Hoy todo cumple; las pantallas que necesitan Firebase quedan para revisar a mano.
+
+### Seguridad
+- **Reglas de Firestore con validación de pedidos** (antes solo era una propuesta): un pedido solo puede llevar los campos que escribe la app, con tipos y largos válidos (pedido 1–300, nombre y rol hasta 100, respuesta hasta 1000), y no se puede cambiar el texto ni el autor de un pedido ya mandado. Probado con el emulador (72 pruebas). **Sin publicar todavía**: hay que correr `firebase deploy --only firestore:rules` junto con la 1.3.3.
+- El nombre con el que se entra a una sala ahora tiene tope de 60 caracteres en la app. Se eliminó `firestore.rules.propuesta` (ya es `firestore.rules`).
+
+### Mensajes y traducciones
+- Los mensajes que el sonidista escribe a la sala o a una persona ahora aparecen como la tarjeta de arriba (igual que las respuestas a los pedidos), durante 10 segundos y sin tapar acordes ni letra; antes salían como una barra abajo.
+- Pruebas nuevas (`test/traducciones_test.dart`): los 5 idiomas tienen los mismos textos y las mismas variables, sin vacíos ni llaves sueltas. Hoy todo coincide.
+
+### Sonidista
+- **Aviso de sin conexión en el panel del sonidista** (B-04): si se pierde la conexión con el servidor aparece un cartel fijo ("puede que no te estén llegando los pedidos"), igual que ya tenían los músicos. Se saca solo al volver la red o al salir de la sala.
+
+### Cambio de tono
+- **Ortografía de acordes según el tono de destino** (DF-06): `C G Am F` subido 3 semitonos ahora da `Eb Bb Cm Ab` (antes `D# A# Cm G#`). Si el cifrado no trae sostenidos escritos, se usan bemoles cuando el tono de destino es de bemoles y sostenidos en los demás; el tono se toma del primer acorde. Los sostenidos que escribió el autor se respetan y un acorde que ya traía bemol sigue con bemol. Tests de transposición: 123 → 133.
+
+### Setlist
+- **Exportar el setlist** (copiar o compartir como texto) ahora incluye la tonalidad de cada tema entre paréntesis ("1. [ ] Glorioso día (G)"). La lógica pasó a una función con pruebas propias (`setlistComoTexto`).
+
+### Estadísticas opcionales de uso
+- **Ayudar a mejorar la app**: aviso de una sola vez (después de la guía; también para quienes ya la vieron) y interruptor en Configuración. **Apagado por defecto**; solo cuenta que se usó una función (sala creada/unida, pedido enviado, cronograma abierto, práctica de ejemplo) con Google Analytics para Firebase. Nunca nombres, correos, códigos ni texto. Sin identificador de publicidad (se quitó el permiso del manifiesto). No corre en la web.
+- Política de privacidad actualizada (2-dic-2026) y fila nueva en la tabla de "Seguridad de los datos" de `PLAY_STORE.md`.
+
+## [1.3.2] — 2-dic-2026 (código 7) — publicada: web (Cloudflare), GitHub y Play (prueba cerrada Alpha, en revisión)
 
 _Probado con pruebas automáticas (487 de la app, 70 del Worker, 137 de reglas) y en un celular (Redmi) más la web con dos cuentas reales (ver `docs/plan-de-pruebas-1.3.2.md`). Las reglas de Firestore ya están publicadas (2-dic). **Sin probar todavía en dispositivo:** subida de varios PDF a Mi repertorio, cuenta sin Pro y el aviso de correo sin verificar._
 
 ### Cuentas y entrada
 - **Sala de ejemplo**: práctica guiada en 3 pasos (Más/Menos, qué cambiar, respuesta simulada del sonidista) sin servidor ni salas reales. Está en "¿Qué querés hacer hoy?" de la primera vez y en el menú ☰.
-- Pantalla nueva **Acerca de** (menú ☰): versión, novedades, "Reportar un problema" (abre el correo con versión, sistema, idioma y cuenta) y contacto de soporte (tebycastelani@hotmail.com), además de la política de privacidad.
+- Pantalla nueva **Acerca de** (menú ☰): versión, novedades, "Reportar un problema" (abre el correo con versión, sistema, idioma y cuenta) y contacto de soporte (checkprosound@gmail.com), además de la política de privacidad.
 - Cronograma: si no aparece ningún grupo, la pantalla dice con qué cuenta (correo) estás y qué hacer si el líder te agregó con otro correo; y si falla la lectura del servidor ya no queda una lista vacía engañosa, sino error con "Reintentar".
 - Sin modo invitado ni "Continuar sin cuenta": hay que registrarse. Entrar por QR o enlace sin sesión pide registrarse y sigue a la sala. La pantalla de ingreso pone **Continuar con Google arriba**, el correo debajo y muestra la sala pendiente.
 - Los mensajes de error de ingreso sugieren "Continuar con Google" si te registraste así.

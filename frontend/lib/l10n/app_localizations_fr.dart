@@ -1958,6 +1958,40 @@ class AppLocalizationsFr extends AppLocalizations {
   String get ejemploRepetir => 'Réessayer';
 
   @override
+  String get estadTitulo => 'Aider à améliorer l’appli';
+
+  @override
+  String get estadSub =>
+      'Envoyer des statistiques d’usage anonymes. Sans noms, e-mails ni contenu.';
+
+  @override
+  String get estadQueSeEnvia => 'Ce qui est envoyé';
+
+  @override
+  String get estadDetalle =>
+      'On compte seulement qu’une fonction a été utilisée : créer une salle, rejoindre une salle, envoyer une demande, ouvrir le planning ou s’entraîner dans la salle d’exemple. Google Analytics enregistre aussi des données techniques générales, comme le modèle du téléphone, la langue et le pays approximatif. Les noms, e-mails, codes de salle et ce que vous écrivez ne sont jamais envoyés, et l’identifiant publicitaire n’est pas utilisé. Vous pouvez le désactiver à tout moment.';
+
+  @override
+  String get estadPreguntaTitulo => 'Vous nous aidez à progresser ?';
+
+  @override
+  String get estadPreguntaTexto =>
+      'Nous pouvons mesurer, de façon anonyme, les écrans utilisés pour savoir quoi corriger en premier. Aucun nom, e-mail ni texte saisi n’est envoyé. Vous pouvez changer cela à tout moment dans Réglages.';
+
+  @override
+  String get estadNo => 'Non merci';
+
+  @override
+  String get estadSi => 'Oui, aider';
+
+  @override
+  String get consolaMensaje => 'Console · message';
+
+  @override
+  String get sinConexionAvisoConsola =>
+      'Pas de connexion : les demandes peuvent ne pas vous parvenir. Vérifiez votre internet.';
+
+  @override
   String cronoVacioConCuenta(String correo) {
     return 'Vous n’êtes dans aucun groupe avec le compte $correo. Si le responsable vous a ajouté avec un autre e-mail, demandez-lui d’utiliser celui-ci, ou connectez-vous avec l’e-mail qu’il a utilisé.';
   }

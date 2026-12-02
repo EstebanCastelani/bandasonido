@@ -47,6 +47,7 @@ import 'package:http/http.dart' as http;
 import 'package:path_provider/path_provider.dart';
 
 import 'package:mobile_scanner/mobile_scanner.dart';
+import 'package:firebase_analytics/firebase_analytics.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 
@@ -131,6 +132,135 @@ Future<void> _activarRegistroDeErrores() async {
   }
 }
 
+/// Estadísticas anónimas de uso, OPCIONALES: apagadas hasta que la persona
+/// acepte (aviso de una sola vez o interruptor en Configuración). Solo cuentan
+/// que se usó una función; nunca nombres, correos, códigos de sala ni texto.
+/// No corren en la web ni cuando Firebase no está iniciado (pruebas). Hay que
+/// declararlas en la política de privacidad y en "Seguridad de los datos" de
+/// Google Play ("Actividad en la aplicación").
+class EstadisticasService {
+  static const String _clave = 'estadisticas_uso';
+  static bool? _activo;
+
+  /// Si se puede medir en este dispositivo (app instalada con Firebase).
+  static bool get disponible => !kIsWeb && Firebase.apps.isNotEmpty;
+
+  /// null = todavía no eligió.
+  static Future<bool?> elegido() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      return prefs.getBool(_clave);
+    } catch (_) {
+      return null;
+    }
+  }
+
+  static Future<void> iniciar() async {
+    if (!disponible) return;
+    _activo = await elegido();
+    await _aplicar(_activo == true);
+  }
+
+  static Future<void> guardar(bool valor) async {
+    _activo = valor;
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setBool(_clave, valor);
+    } catch (_) {}
+    await _aplicar(valor);
+  }
+
+  static Future<void> _aplicar(bool valor) async {
+    if (!disponible) return;
+    try {
+      await FirebaseAnalytics.instance.setAnalyticsCollectionEnabled(valor);
+    } catch (e) {
+      debugPrint('No se pudo cambiar las estadísticas: $e');
+    }
+  }
+
+  /// Anota que se usó una función. No hace nada si la persona no aceptó.
+  static void evento(String nombre) {
+    if (_activo != true || !disponible) return;
+    try {
+      FirebaseAnalytics.instance.logEvent(name: nombre).catchError((_) {});
+    } catch (_) {}
+  }
+}
+
+/// Pregunta una sola vez si quiere ayudar con estadísticas anónimas.
+Future<void> preguntarEstadisticasSiHaceFalta(BuildContext context) async {
+  if (!EstadisticasService.disponible) return;
+  if (await EstadisticasService.elegido() != null) return;
+  if (!context.mounted) return;
+  final l = context.l10n;
+  final acepta = await showDialog<bool>(
+    context: context,
+    barrierDismissible: false,
+    builder: (c) => AlertDialog(
+      title: Text(l.estadPreguntaTitulo),
+      content: SingleChildScrollView(child: Text(l.estadPreguntaTexto)),
+      actions: [
+        TextButton(
+            onPressed: () => Navigator.pop(c, false), child: Text(l.estadNo)),
+        FilledButton(
+            onPressed: () => Navigator.pop(c, true), child: Text(l.estadSi)),
+      ],
+    ),
+  );
+  await EstadisticasService.guardar(acepta == true);
+}
+
+/// Configuración > estadísticas: interruptor y qué se envía.
+class EstadisticasScreen extends StatefulWidget {
+  const EstadisticasScreen({super.key});
+
+  @override
+  State<EstadisticasScreen> createState() => _EstadisticasScreenState();
+}
+
+class _EstadisticasScreenState extends State<EstadisticasScreen> {
+  bool _activo = false;
+
+  @override
+  void initState() {
+    super.initState();
+    EstadisticasService.elegido().then((v) {
+      if (mounted) setState(() => _activo = v == true);
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l = context.l10n;
+    return Scaffold(
+      appBar: AppBarAtras(title: Text(l.estadTitulo)),
+      body: SafeArea(
+        child: ListView(
+          padding: rellenoFormulario(context),
+          children: [
+            SwitchListTile(
+              contentPadding: EdgeInsets.zero,
+              title: Text(l.estadTitulo),
+              subtitle: Text(l.estadSub),
+              value: _activo,
+              onChanged: (v) {
+                setState(() => _activo = v);
+                EstadisticasService.guardar(v);
+              },
+            ),
+            const SizedBox(height: 16),
+            Text(l.estadQueSeEnvia,
+                style: Theme.of(context).textTheme.titleMedium),
+            const SizedBox(height: 8),
+            Text(l.estadDetalle),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
@@ -174,6 +304,7 @@ void main() async {
 
     await _activarAppCheckSiCorresponde();
     await _activarRegistroDeErrores();
+    await EstadisticasService.iniciar();
   } catch (e) {
     debugPrint("Error inicializando Firebase: $e");
   }
@@ -433,7 +564,7 @@ void irAlSalirDeSala(BuildContext context, {bool volverAMisSalas = false}) {
 
 /// Versión de la app que se muestra en Configuración. Tiene que coincidir
 /// con `version:` de pubspec.yaml (lo verifica una prueba).
-const String kVersionApp = '1.3.2';
+const String kVersionApp = '1.3.3';
 
 /// Dirección pública de la versión web (para armar el enlace de una sala).
 const String kUrlWeb =
@@ -441,6 +572,10 @@ const String kUrlWeb =
 
 /// Largo máximo de un pedido escrito a mano (también se debería exigir en las reglas).
 const int kMaxCaracteresPedido = 200;
+
+/// Largo máximo del nombre con el que se entra a una sala. Las reglas de
+/// Firestore aceptan hasta 80 (presencia) y 100 (pedido): este tope va por debajo.
+const int kMaxCaracteresNombre = 60;
 
 /// Cómo terminó el intento de enviar un pedido.
 enum ResultadoEnvio { enviado, pendiente, fallo }
@@ -502,7 +637,7 @@ Future<void> abrirPoliticaPrivacidad(BuildContext context) async {
 }
 
 /// Correo de soporte y de reportes de problemas.
-const String kCorreoSoporte = 'tebycastelani@hotmail.com';
+const String kCorreoSoporte = 'checkprosound@gmail.com';
 
 /// Datos técnicos que acompañan un reporte (versión, sistema, idioma y cuenta).
 String datosTecnicosDeReporte(BuildContext context) {
@@ -866,11 +1001,11 @@ class AppPalette {
     key: 'manzana',
     nombre: 'Manzana',
     tag: 'Verde manzana, fresco',
-    accentDark: Color(0xFF8DDC3F),
-    accentLight: Color(0xFF5E9E1F),
-    bgDark: Color(0xFF0F160B),
-    bgLight: Color(0xFFF7FBF0),
-    surfaceDark: Color(0xFF18220F),
+    accentDark: Color(0xFF7FDB5B),
+    accentLight: Color(0xFF2F8F3A),
+    bgDark: Color(0xFF0C1710),
+    bgLight: Color(0xFFF2FAEC),
+    surfaceDark: Color(0xFF152A1B),
     surfaceLight: Color(0xFFFFFFFF),
   );
 
@@ -1452,12 +1587,70 @@ class ChordTransposer {
     r'^(Do|Re|Mi|Fa|Sol|La|Si)(#|b)?((?:maj|min|dim|aug|sus|add|-[0-9]|[mM+°ºø#b0-9⁰¹²³⁴⁵⁶⁷⁸⁹])*(?:\([^)\s]*\))?(?:/[0-9]+)?)?(?:/(Do|Re|Mi|Fa|Sol|La|Si)(#|b)?)?$',
   );
 
+  /// Cómo escribir las notas con alteración al transponer este texto: true =
+  /// bemoles (Eb), false = sostenidos (D#), null = como estaban (cada nota
+  /// conserva su signo). Se fija en [transponerTexto] mientras dura el cambio.
+  static bool? _modoBemoles;
+
+  /// Tonos mayores y menores que se escriben con bemoles (F, Bb, Eb, Ab, Db /
+  /// Dm, Gm, Cm, Fm, Bbm, Ebm). El resto, con sostenidos.
+  static const Set<int> _mayoresConBemoles = {5, 10, 3, 8, 1};
+  static const Set<int> _menoresConBemoles = {2, 7, 0, 5, 10, 3};
+
+  /// Decide la ortografía del resultado según el tono de destino. Solo cuando
+  /// el cifrado original NO trae sostenidos escritos (si el autor los puso, se
+  /// respetan). El tono se toma del primer acorde. Devuelve null si no hay
+  /// nada que decidir.
+  static bool? _decidirBemoles(String texto, int semitonos) {
+    String? primero;
+    var haySostenido = false;
+    for (final linea in texto.split('\n')) {
+      final tokens = <String>[];
+      if (_entreCorchetes.hasMatch(linea)) {
+        for (final mm in _entreCorchetes.allMatches(linea)) {
+          tokens.add(mm.group(1)!);
+        }
+      } else if (_esLineaDeAcordes(linea)) {
+        for (final mm in RegExp(r'\S+').allMatches(linea)) {
+          tokens.add(mm.group(0)!);
+        }
+      }
+      for (final t in tokens) {
+        final a = _tokenAcorde.firstMatch(_sinSimbolos(t));
+        if (a == null) continue;
+        if (a.group(2) == '#' || a.group(5) == '#') haySostenido = true;
+        primero ??= _sinSimbolos(t);
+      }
+    }
+    if (primero == null || haySostenido) return null;
+    final a = _tokenAcorde.firstMatch(primero)!;
+    final nota = a.group(1)! + (a.group(2) ?? '');
+    var indice = (nota.contains('b') ? _bemoles : _sostenidos).indexOf(nota);
+    if (indice == -1) indice = _equivalentes[nota] ?? -1;
+    if (indice == -1) return null;
+    final destino = (indice + semitonos) % 12;
+    final destinoPositivo = destino < 0 ? destino + 12 : destino;
+    final sufijo = a.group(3) ?? '';
+    final menor = (sufijo.startsWith('m') && !sufijo.startsWith('maj')) ||
+        sufijo.startsWith('dim') ||
+        sufijo.startsWith('°') ||
+        sufijo.startsWith('º') ||
+        sufijo.startsWith('ø');
+    return (menor ? _menoresConBemoles : _mayoresConBemoles)
+        .contains(destinoPositivo);
+  }
+
   static String transponerTexto(String texto, int semitonos) {
     if (semitonos == 0) return texto;
-    return texto
-        .split('\n')
-        .map((linea) => _transponerLinea(linea, semitonos))
-        .join('\n');
+    _modoBemoles = _decidirBemoles(texto, semitonos);
+    try {
+      return texto
+          .split('\n')
+          .map((linea) => _transponerLinea(linea, semitonos))
+          .join('\n');
+    } finally {
+      _modoBemoles = null;
+    }
   }
 
   static String _transponerLinea(String linea, int semitonos) {
@@ -1670,8 +1863,10 @@ class ChordTransposer {
   static String _transponerNota(String nota, int semitonos) {
     // Con ♯ o ♭ se transpone igual (y el resultado queda con # y b).
     final normal = nota.replaceAll('♯', '#').replaceAll('♭', 'b');
-    final usaBemoles = normal.contains('b');
-    final tablaOrigen = usaBemoles ? _bemoles : _sostenidos;
+    final tablaOrigen = normal.contains('b') ? _bemoles : _sostenidos;
+    // Un acorde que ya traía bemol sigue con bemol; las demás notas siguen la
+    // regla del tono de destino (ver _decidirBemoles).
+    final usaBemoles = normal.contains('b') || (_modoBemoles ?? false);
     var indice = tablaOrigen.indexOf(normal);
     if (indice == -1) indice = _equivalentes[normal] ?? -1;
     if (indice == -1) return nota;
@@ -4159,6 +4354,24 @@ String estadoDeTema(Map<String, dynamic> datos) =>
   return (actual: actual, siguiente: sig < 0 ? null : sig);
 }
 
+/// El setlist como texto para copiar o compartir: una línea por tema, con su
+/// estado ([ ] pendiente, [~] en espera, [X] tocado) y, si la tiene, la
+/// tonalidad entre paréntesis. [encabezado] va arriba, tal cual.
+String setlistComoTexto(String encabezado, List<Map<String, dynamic>> temas) {
+  final b = StringBuffer(encabezado);
+  for (var i = 0; i < temas.length; i++) {
+    final d = temas[i];
+    final titulo = (d['titulo'] as String? ?? '').trim();
+    final estado = (d['estado'] as String?) ??
+        ((d['completado'] as bool? ?? false) ? 'tocado' : 'pendiente');
+    final marca =
+        estado == 'tocado' ? '[X]' : (estado == 'pausado' ? '[~]' : '[ ]');
+    final tono = (d['tonalidad'] as String? ?? '').trim();
+    b.writeln('${i + 1}. $marca $titulo${tono.isEmpty ? '' : ' ($tono)'}');
+  }
+  return b.toString();
+}
+
 class SetlistService {
   static CollectionReference<Map<String, dynamic>> _ref(String codigoSala) =>
       FirebaseFirestore.instance
@@ -5689,6 +5902,7 @@ class FirestoreService {
       'createdAt':
           FieldValue.serverTimestamp(), // Cambiado 'creadoEn' por 'createdAt'
     });
+    EstadisticasService.evento('pedido_enviado');
   }
 
   static Future<void> responderPedido(
@@ -9243,8 +9457,10 @@ class _GuiaTarjetasDialogState extends State<_GuiaTarjetasDialog> {
                 ],
               ),
               const SizedBox(height: 8),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              Wrap(
+                alignment: WrapAlignment.spaceBetween,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                runSpacing: 4,
                 children: [
                   Opacity(
                     opacity: ultima ? 0 : 1,
@@ -9304,7 +9520,10 @@ class _GuiaPrimeraVezState extends State<GuiaPrimeraVez> {
   @override
   void initState() {
     super.initState();
-    _mostrarSiHaceFalta();
+    _mostrarSiHaceFalta().whenComplete(() async {
+      if (!mounted) return;
+      await preguntarEstadisticasSiHaceFalta(context);
+    });
   }
 
   Future<void> _mostrarSiHaceFalta() async {
@@ -9435,7 +9654,10 @@ class _SalaEjemploScreenState extends State<SalaEjemploScreen> {
       _respondido = false;
     });
     Future.delayed(const Duration(milliseconds: 1200), () {
-      if (mounted && tanda == _tanda) setState(() => _respondido = true);
+      if (mounted && tanda == _tanda) {
+        setState(() => _respondido = true);
+        EstadisticasService.evento('ejemplo_completado');
+      }
     });
   }
 
@@ -9924,6 +10146,7 @@ class _MenuHamburguesaState extends State<MenuHamburguesa> {
             'colores' => const PaletaPickerScreen(),
             'idioma' => const IdiomaPickerScreen(),
             'alertas' => const AlertasScreen(),
+            'estadisticas' => const EstadisticasScreen(),
             'eliminar' => const EliminarCuentaScreen(),
             'acerca' => const AcercaDeScreen(),
             'ejemplo' => const SalaEjemploScreen(),
@@ -10207,6 +10430,8 @@ class _ItemConfiguracionState extends State<_ItemConfiguracion> {
                     opcion('colores', l.colores),
                     opcion('idioma', l.idioma),
                     opcion('alertas', l.alertas),
+                    if (EstadisticasService.disponible)
+                      opcion('estadisticas', l.estadTitulo),
                     if (widget.conCuenta)
                       opcion('inicio', l.accesosInicioTitulo),
                     if (widget.conCuenta)
@@ -10593,6 +10818,7 @@ class _CrearSalaScreenState extends State<CrearSalaScreen> {
         return;
       }
 
+      EstadisticasService.evento('sala_creada');
       if (comoSonidista) {
         if (!mounted) return;
         await entrarComoSonidista(context, _pin, nombre: nombre);
@@ -10702,6 +10928,9 @@ class _CrearSalaScreenState extends State<CrearSalaScreen> {
             const SizedBox(height: 24),
             TextField(
               controller: _nameController,
+              inputFormatters: [
+                LengthLimitingTextInputFormatter(kMaxCaracteresNombre)
+              ],
               textInputAction: TextInputAction.next,
               onChanged: (_) {
                 if (_intentado) setState(() {});
@@ -10928,6 +11157,7 @@ class _UnirmeSalaScreenState extends State<UnirmeSalaScreen> {
 
       await prefs.setString('rol', _rolController.text.trim());
 
+      EstadisticasService.evento('sala_unida');
       await _registrarSalaSiCorresponde(
         codigoSala: pin,
         rolUsado: _rolController.text.trim(),
@@ -11015,6 +11245,9 @@ class _UnirmeSalaScreenState extends State<UnirmeSalaScreen> {
             const SizedBox(height: 16),
             TextField(
               controller: _nameController,
+              inputFormatters: [
+                LengthLimitingTextInputFormatter(kMaxCaracteresNombre)
+              ],
               textInputAction: TextInputAction.next,
               onChanged: (_) {
                 if (_intentado) setState(() {});
@@ -11563,13 +11796,9 @@ class _RequestScreenState extends State<RequestScreen>
       if (nuevos.isEmpty || !mounted) return;
       AlertasService.cargar()
           .then((c) => AlertasService.avisar(c, urgente: false));
-      _messenger?.showSnackBar(SnackBar(
-        content: Text(context.l10n.mensajeDeConsola(nuevos.join('\n')),
-            style: const TextStyle(fontWeight: FontWeight.bold)),
-        duration: const Duration(seconds: 12),
-        behavior: SnackBarBehavior.floating,
-        showCloseIcon: true,
-      ));
+      // Como las respuestas: una tarjeta arriba, que no tapa acordes ni letra.
+      AvisoSuperior.mostrar(context.l10n.consolaMensaje, nuevos.join('\n'),
+          duracion: const Duration(seconds: 10));
     }, onError: (_) {});
   }
 
@@ -13018,23 +13247,8 @@ class SetlistTab extends StatelessWidget {
       return;
     }
 
-    final buffer = StringBuffer(context.l10n.setlistSala(codigoSala));
-
-    for (var i = 0; i < docs.length; i++) {
-      final data = docs[i].data();
-
-      final titulo = data['titulo'] as String? ?? '';
-
-      final estado = (data['estado'] as String?) ??
-          ((data['completado'] as bool? ?? false) ? 'tocado' : 'pendiente');
-
-      final marca =
-          estado == 'tocado' ? '[X]' : (estado == 'pausado' ? '[~]' : '[ ]');
-
-      buffer.writeln('${i + 1}. $marca $titulo');
-    }
-
-    final texto = buffer.toString();
+    final texto = setlistComoTexto(
+        context.l10n.setlistSala(codigoSala), [for (final d in docs) d.data()]);
 
     if (!context.mounted) return;
 
@@ -17550,6 +17764,12 @@ class _SonidistaPageState extends State<SonidistaPage>
 
   StreamSubscription<QuerySnapshot<Map<String, dynamic>>>? _precargaSub;
 
+  // Aviso fijo de "sin conexión" (B-04): igual que en la pantalla de los músicos.
+  StreamSubscription<DocumentSnapshot<Map<String, dynamic>>>? _conexionSub;
+  ScaffoldMessengerState? _mensajero;
+  bool _vioServidor = false;
+  bool _avisoSinConexion = false;
+
   bool _primerSnapshotPedidos = true;
 
   /// Se vuelve a crear cuando el usuario cambia las pestañas visibles (por
@@ -17591,6 +17811,7 @@ class _SonidistaPageState extends State<SonidistaPage>
 
     _reservarNombreDelSonidista();
     _escucharPedidosNuevos();
+    _vigilarConexion();
     _precargaSub = SecuenciasService.precargarDeSala(widget.codigoSala);
 
     _tabController = TabController(length: _pestanas.length, vsync: this)
@@ -17610,11 +17831,46 @@ class _SonidistaPageState extends State<SonidistaPage>
 
     _pedidosSub?.cancel();
     _precargaSub?.cancel();
+    _conexionSub?.cancel();
+    _mensajero?.hideCurrentMaterialBanner();
     ReproductorSecuencias.liberarListos();
 
     _tabController.dispose();
 
     super.dispose();
+  }
+
+  /// Avisa con un cartel fijo cuando se pierde la conexión con Firestore: así
+  /// el sonidista no cree que no hay pedidos cuando en realidad no le llegan.
+  void _vigilarConexion() {
+    _conexionSub = FirebaseFirestore.instance
+        .collection('salas')
+        .doc(widget.codigoSala)
+        .collection('miembros')
+        .doc(AuthService.currentUser?.uid ?? 'sin-sesion')
+        .snapshots(includeMetadataChanges: true)
+        .listen((s) {
+      final desdeCache = s.metadata.isFromCache;
+      if (!desdeCache) _vioServidor = true;
+      final sin = mostrarAvisoSinConexion(
+          vioServidor: _vioServidor, desdeCache: desdeCache);
+      if (sin == _avisoSinConexion || !mounted) return;
+      _avisoSinConexion = sin;
+      final mensajero = _mensajero = ScaffoldMessenger.of(context);
+      if (sin) {
+        mensajero.showMaterialBanner(MaterialBanner(
+          content: Text(context.l10n.sinConexionAvisoConsola),
+          leading: const Icon(Icons.wifi_off),
+          actions: [
+            TextButton(
+                onPressed: mensajero.hideCurrentMaterialBanner,
+                child: Text(context.l10n.entendido))
+          ],
+        ));
+      } else {
+        mensajero.hideCurrentMaterialBanner();
+      }
+    }, onError: (_) {});
   }
 
   /// Cambia las pestañas visibles quedándose, si sigue visible, en la que
@@ -19662,6 +19918,12 @@ class GruposScreen extends StatefulWidget {
 
 class _GruposScreenState extends State<GruposScreen> {
   late Future<List<GrupoCronograma>> _futuro = GruposService.cargarMisGrupos();
+
+  @override
+  void initState() {
+    super.initState();
+    EstadisticasService.evento('cronograma_abierto');
+  }
 
   void _recargar() {
     setState(() {
