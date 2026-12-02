@@ -15,6 +15,7 @@ const SUBCOLECCIONES = [
   { id: 'secuencias', campo: 'createdAt' },
   { id: 'miembros', campo: 'ultimaConexion' },
   { id: 'escenario', campo: 'actualizadoEn' },
+  { id: 'monitoreo', campo: 'actualizadoEn' },
 ];
 
 // Subcolecciones que se borran con la sala pero no cuentan como actividad (se

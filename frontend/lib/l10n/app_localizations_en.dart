@@ -2360,6 +2360,82 @@ class AppLocalizationsEn extends AppLocalizations {
       'They appear in the PDF. Don\'t add phone numbers or emails.';
 
   @override
+  String get monitoreoBoton => 'Monitoring';
+
+  @override
+  String get monitoreoAviso =>
+      'These are preferences and requests for the sound engineer: the app does not control the real volume of any console.';
+
+  @override
+  String get monitoreoMio => 'My monitor';
+
+  @override
+  String get monitoreoNombre => 'My name';
+
+  @override
+  String get monitoreoCual => 'Monitor';
+
+  @override
+  String get monitoreoSinAsignar => 'Not assigned';
+
+  @override
+  String monitoreoMonitorN(int n) {
+    return 'Monitor $n';
+  }
+
+  @override
+  String get monitoreoQueQuiero => 'What I want to hear';
+
+  @override
+  String get monitoreoNivelSin => 'Not set';
+
+  @override
+  String get monitoreoNivelNada => 'None';
+
+  @override
+  String get monitoreoNivelPoco => 'Low';
+
+  @override
+  String get monitoreoNivelNormal => 'Normal';
+
+  @override
+  String get monitoreoNivelMas => 'More';
+
+  @override
+  String get monitoreoClick => 'Click';
+
+  @override
+  String get monitoreoPistas => 'Tracks';
+
+  @override
+  String get monitoreoNota => 'Note for the sound engineer';
+
+  @override
+  String get monitoreoGuardar => 'Save';
+
+  @override
+  String get monitoreoGuardado => 'Preferences saved';
+
+  @override
+  String get monitoreoErrorGuardar => 'Couldn\'t save the preferences.';
+
+  @override
+  String get monitoreoResumen => 'Summary for the sound engineer';
+
+  @override
+  String get monitoreoResumenVacio => 'Nobody has set preferences yet.';
+
+  @override
+  String get monitoreoSinMonitor => 'No monitor assigned';
+
+  @override
+  String get monitoreoSinNombre => 'No name';
+
+  @override
+  String get monitoreoTiempoReal =>
+      'To ask for something right now, use Requests.';
+
+  @override
   String cronoVacioConCuenta(String correo) {
     return 'You are not in any group yet with the account $correo. If the leader added you with a different email, ask them to use this one, or sign in with the email they used.';
   }

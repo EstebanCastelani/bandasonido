@@ -432,6 +432,28 @@ service cloud.firestore {
       allow delete: if request.auth != null && salaId != null && salaId.size() > 0;
     }
 
+    // Preferencias de monitoreo (Etapa 7): cada sesión de la sala guarda SOLO la
+    // suya (el documento se llama como su uid) y todas las de la sala se leen
+    // para armar el resumen del sonidista. Son pedidos de escucha, no controlan
+    // nada: los niveles por fuente los valida la app (las reglas no recorren
+    // mapas), aquí se acota el tamaño.
+    match /salas/{salaId}/monitoreo/{usuarioId} {
+      function prefMonitoreoValida(d) {
+        return d.keys().hasOnly(['nombre', 'monitorId', 'niveles', 'nota', 'actualizadoEn'])
+            && d.keys().hasAll(['niveles', 'actualizadoEn'])
+            && d.niveles is map && d.niveles.size() <= 48
+            && (!('nombre' in d) || (d.nombre is string && d.nombre.size() <= 40))
+            && (!('monitorId' in d) || (d.monitorId is string && d.monitorId.size() <= 20))
+            && (!('nota' in d) || (d.nota is string && d.nota.size() <= 200))
+            && d.actualizadoEn == request.time;
+      }
+      allow read: if request.auth != null && salaId != null && salaId.size() > 0;
+      allow create, update: if request.auth != null && request.auth.uid == usuarioId
+                            && salaId != null && salaId.size() > 0
+                            && prefMonitoreoValida(request.resource.data);
+      allow delete: if request.auth != null && request.auth.uid == usuarioId;
+    }
+
     // Bloqueo total de cualquier otra colección no listada explícitamente.
     match /{document=**} {
       allow read, write: if false;

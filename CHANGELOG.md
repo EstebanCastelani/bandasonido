@@ -33,7 +33,15 @@ Los 5 idiomas incluyen los textos nuevos (46 claves de Escenario + las de Input 
 - Los caracteres que la fuente del PDF no dibuja (emojis, ♯, otros alfabetos) se reemplazan por algo parecido o "?".
 - **Arreglo importante:** al guardar, el escenario no escribía las `entradas` (la Input List) en Firestore; las pruebas con almacén simulado no lo detectaban. Ahora se guardan y hay una prueba que lo cubre.
 - Pruebas: contenido del PDF en 5 idiomas, escenario vacío, escenario grande, caracteres raros, pantalla del dueño/consulta, compartir (con y sin error) y desborde en 320 px con letra al doble; 2 pruebas de reglas nuevas. 23 textos nuevos por idioma.
-- Pendiente (Etapa 7): sección de monitoreo del Rider cuando existan las preferencias.
+- Pendiente: sección de monitoreo dentro del Rider (ahora que existen las preferencias, ver Etapa 7).
+
+### Preferencias de monitoreo (Etapa 7)
+- **Botón Monitoreo** junto a Rider PDF: cada músico (también un invitado) indica, por fuente (las del escenario, menos los monitores, más click y pistas), un nivel orientativo — Sin indicar / Nada / Poco / Normal / Más —, elige su monitor del plano, deja su nombre y una nota corta (≤200) y guarda. Sin escenario con fuentes se ofrece una lista fija por tipo.
+- **Resumen para el sonidista** (lo ve toda la sala): agrupado por monitor en el orden del plano; los que no eligieron monitor, o eligieron uno borrado, quedan en "Sin monitor asignado". Ignora fuentes que ya no existen.
+- Aviso claro de que son **preferencias y pedidos**: la app no controla el volumen real de ninguna consola. Para pedir algo en el momento se usa Pedidos (decisión: no se convierten automáticamente en pedidos; los pedidos históricos no se tocan).
+- **Datos:** `salas/{codigo}/monitoreo/{uid}` (un documento por sesión; solo uno escribe el suyo). Reglas con 5 pruebas nuevas; el Worker lo limpia con la sala inactiva (prueba nueva).
+- Es por sala: la versión "por evento sin alterar la plantilla" queda para la gestión de eventos (Etapa 8).
+- Los botones Guardar y Compartir pasaron a estilo con borde por el contraste en la paleta "escenario". 24 textos nuevos por idioma. Pruebas de lógica, pantalla, desborde (320 px, letra al doble, 5 idiomas) y contraste/áreas táctiles en las 7 paletas.
 
 ## [1.3.3] — 2-dic-2026 (código 8) — armada, sin publicar
 

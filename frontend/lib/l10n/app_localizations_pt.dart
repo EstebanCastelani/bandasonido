@@ -2366,6 +2366,82 @@ class AppLocalizationsPt extends AppLocalizations {
   String get riderObsAyuda => 'Saem no PDF. Não coloque telefones nem e-mails.';
 
   @override
+  String get monitoreoBoton => 'Monitoramento';
+
+  @override
+  String get monitoreoAviso =>
+      'São preferências e pedidos para o técnico de som: o app não controla o volume real de nenhuma mesa.';
+
+  @override
+  String get monitoreoMio => 'Meu retorno';
+
+  @override
+  String get monitoreoNombre => 'Meu nome';
+
+  @override
+  String get monitoreoCual => 'Retorno';
+
+  @override
+  String get monitoreoSinAsignar => 'Sem atribuir';
+
+  @override
+  String monitoreoMonitorN(int n) {
+    return 'Retorno $n';
+  }
+
+  @override
+  String get monitoreoQueQuiero => 'O que quero ouvir';
+
+  @override
+  String get monitoreoNivelSin => 'Não indicado';
+
+  @override
+  String get monitoreoNivelNada => 'Nada';
+
+  @override
+  String get monitoreoNivelPoco => 'Pouco';
+
+  @override
+  String get monitoreoNivelNormal => 'Normal';
+
+  @override
+  String get monitoreoNivelMas => 'Mais';
+
+  @override
+  String get monitoreoClick => 'Click';
+
+  @override
+  String get monitoreoPistas => 'Pistas';
+
+  @override
+  String get monitoreoNota => 'Nota para o técnico de som';
+
+  @override
+  String get monitoreoGuardar => 'Salvar';
+
+  @override
+  String get monitoreoGuardado => 'Preferências salvas';
+
+  @override
+  String get monitoreoErrorGuardar =>
+      'Não foi possível salvar as preferências.';
+
+  @override
+  String get monitoreoResumen => 'Resumo para o técnico de som';
+
+  @override
+  String get monitoreoResumenVacio => 'Ninguém indicou preferências ainda.';
+
+  @override
+  String get monitoreoSinMonitor => 'Sem retorno atribuído';
+
+  @override
+  String get monitoreoSinNombre => 'Sem nome';
+
+  @override
+  String get monitoreoTiempoReal => 'Para pedir algo na hora, use Pedidos.';
+
+  @override
   String cronoVacioConCuenta(String correo) {
     return 'Você ainda não está em nenhum grupo com a conta $correo. Se o líder o adicionou com outro e-mail, peça que use este, ou entre com o e-mail que ele usou.';
   }

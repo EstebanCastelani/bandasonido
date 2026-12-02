@@ -128,6 +128,13 @@ describe('salas abandonadas', () => {
     assert.equal(await borrarSala(P, 't', 'VIEJAESC', f.buscar), 2);
     assert.deepEqual(m.VIEJAESC.escenario, []);
   });
+
+  test('borrarSala también borra las preferencias de monitoreo', async () => {
+    const m = { VIEJAMON: { pedidos: [{ id: 'a', createdAt: iso(300), update: iso(300) }], setlist: [], secuencias: [], miembros: [], monitoreo: [{ id: 'u1', actualizadoEn: iso(250), update: iso(250) }, { id: 'u2', actualizadoEn: iso(250), update: iso(250) }] } };
+    const f = firestore(m);
+    assert.equal(await borrarSala(P, 't', 'VIEJAMON', f.buscar), 3);
+    assert.deepEqual(m.VIEJAMON.monitoreo, []);
+  });
 });
 
 describe('limpiarSalas', () => {

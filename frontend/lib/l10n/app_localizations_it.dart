@@ -2369,6 +2369,82 @@ class AppLocalizationsIt extends AppLocalizations {
       'Compaiono nel PDF. Non inserire telefoni o e-mail.';
 
   @override
+  String get monitoreoBoton => 'Monitor';
+
+  @override
+  String get monitoreoAviso =>
+      'Sono preferenze e richieste per il fonico: l\'app non controlla il volume reale di nessun mixer.';
+
+  @override
+  String get monitoreoMio => 'Il mio monitor';
+
+  @override
+  String get monitoreoNombre => 'Il mio nome';
+
+  @override
+  String get monitoreoCual => 'Monitor';
+
+  @override
+  String get monitoreoSinAsignar => 'Non assegnato';
+
+  @override
+  String monitoreoMonitorN(int n) {
+    return 'Monitor $n';
+  }
+
+  @override
+  String get monitoreoQueQuiero => 'Cosa voglio sentire';
+
+  @override
+  String get monitoreoNivelSin => 'Non indicato';
+
+  @override
+  String get monitoreoNivelNada => 'Niente';
+
+  @override
+  String get monitoreoNivelPoco => 'Poco';
+
+  @override
+  String get monitoreoNivelNormal => 'Normale';
+
+  @override
+  String get monitoreoNivelMas => 'Di più';
+
+  @override
+  String get monitoreoClick => 'Click';
+
+  @override
+  String get monitoreoPistas => 'Tracce';
+
+  @override
+  String get monitoreoNota => 'Nota per il fonico';
+
+  @override
+  String get monitoreoGuardar => 'Salva';
+
+  @override
+  String get monitoreoGuardado => 'Preferenze salvate';
+
+  @override
+  String get monitoreoErrorGuardar => 'Impossibile salvare le preferenze.';
+
+  @override
+  String get monitoreoResumen => 'Riepilogo per il fonico';
+
+  @override
+  String get monitoreoResumenVacio => 'Nessuno ha ancora indicato preferenze.';
+
+  @override
+  String get monitoreoSinMonitor => 'Nessun monitor assegnato';
+
+  @override
+  String get monitoreoSinNombre => 'Senza nome';
+
+  @override
+  String get monitoreoTiempoReal =>
+      'Per chiedere qualcosa subito, usa Richieste.';
+
+  @override
   String cronoVacioConCuenta(String correo) {
     return 'Non fai ancora parte di nessun gruppo con l’account $correo. Se il responsabile ti ha aggiunto con un’altra email, chiedigli di usare questa, oppure accedi con l’email che ha usato.';
   }

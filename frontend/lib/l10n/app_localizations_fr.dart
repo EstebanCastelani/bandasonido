@@ -2380,6 +2380,84 @@ class AppLocalizationsFr extends AppLocalizations {
       'Elles figurent dans le PDF. N\'ajoutez ni téléphone ni e-mail.';
 
   @override
+  String get monitoreoBoton => 'Retours';
+
+  @override
+  String get monitoreoAviso =>
+      'Ce sont des préférences et des demandes pour l\'ingénieur du son : l\'appli ne contrôle pas le volume réel d\'une console.';
+
+  @override
+  String get monitoreoMio => 'Mon retour';
+
+  @override
+  String get monitoreoNombre => 'Mon nom';
+
+  @override
+  String get monitoreoCual => 'Retour';
+
+  @override
+  String get monitoreoSinAsignar => 'Non attribué';
+
+  @override
+  String monitoreoMonitorN(int n) {
+    return 'Retour $n';
+  }
+
+  @override
+  String get monitoreoQueQuiero => 'Ce que je veux entendre';
+
+  @override
+  String get monitoreoNivelSin => 'Non indiqué';
+
+  @override
+  String get monitoreoNivelNada => 'Rien';
+
+  @override
+  String get monitoreoNivelPoco => 'Peu';
+
+  @override
+  String get monitoreoNivelNormal => 'Normal';
+
+  @override
+  String get monitoreoNivelMas => 'Plus';
+
+  @override
+  String get monitoreoClick => 'Click';
+
+  @override
+  String get monitoreoPistas => 'Pistes';
+
+  @override
+  String get monitoreoNota => 'Note pour l\'ingénieur du son';
+
+  @override
+  String get monitoreoGuardar => 'Enregistrer';
+
+  @override
+  String get monitoreoGuardado => 'Préférences enregistrées';
+
+  @override
+  String get monitoreoErrorGuardar =>
+      'Impossible d\'enregistrer les préférences.';
+
+  @override
+  String get monitoreoResumen => 'Résumé pour l\'ingénieur du son';
+
+  @override
+  String get monitoreoResumenVacio =>
+      'Personne n\'a encore indiqué de préférences.';
+
+  @override
+  String get monitoreoSinMonitor => 'Aucun retour attribué';
+
+  @override
+  String get monitoreoSinNombre => 'Sans nom';
+
+  @override
+  String get monitoreoTiempoReal =>
+      'Pour demander quelque chose tout de suite, utilisez Demandes.';
+
+  @override
   String cronoVacioConCuenta(String correo) {
     return 'Vous n’êtes dans aucun groupe avec le compte $correo. Si le responsable vous a ajouté avec un autre e-mail, demandez-lui d’utiliser celui-ci, ou connectez-vous avec l’e-mail qu’il a utilisé.';
   }

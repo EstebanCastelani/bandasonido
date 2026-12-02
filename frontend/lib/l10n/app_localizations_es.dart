@@ -2371,6 +2371,83 @@ class AppLocalizationsEs extends AppLocalizations {
       'Salen en el PDF. No pongas teléfonos ni correos.';
 
   @override
+  String get monitoreoBoton => 'Monitoreo';
+
+  @override
+  String get monitoreoAviso =>
+      'Son preferencias y pedidos para el sonidista: la app no controla el volumen real de ninguna consola.';
+
+  @override
+  String get monitoreoMio => 'Mi monitor';
+
+  @override
+  String get monitoreoNombre => 'Mi nombre';
+
+  @override
+  String get monitoreoCual => 'Monitor';
+
+  @override
+  String get monitoreoSinAsignar => 'Sin asignar';
+
+  @override
+  String monitoreoMonitorN(int n) {
+    return 'Monitor $n';
+  }
+
+  @override
+  String get monitoreoQueQuiero => 'Qué quiero escuchar';
+
+  @override
+  String get monitoreoNivelSin => 'Sin indicar';
+
+  @override
+  String get monitoreoNivelNada => 'Nada';
+
+  @override
+  String get monitoreoNivelPoco => 'Poco';
+
+  @override
+  String get monitoreoNivelNormal => 'Normal';
+
+  @override
+  String get monitoreoNivelMas => 'Más';
+
+  @override
+  String get monitoreoClick => 'Click';
+
+  @override
+  String get monitoreoPistas => 'Pistas';
+
+  @override
+  String get monitoreoNota => 'Nota para el sonidista';
+
+  @override
+  String get monitoreoGuardar => 'Guardar';
+
+  @override
+  String get monitoreoGuardado => 'Preferencias guardadas';
+
+  @override
+  String get monitoreoErrorGuardar =>
+      'No se pudieron guardar las preferencias.';
+
+  @override
+  String get monitoreoResumen => 'Resumen para el sonidista';
+
+  @override
+  String get monitoreoResumenVacio => 'Todavía nadie indicó preferencias.';
+
+  @override
+  String get monitoreoSinMonitor => 'Sin monitor asignado';
+
+  @override
+  String get monitoreoSinNombre => 'Sin nombre';
+
+  @override
+  String get monitoreoTiempoReal =>
+      'Para pedir algo en el momento, usá Pedidos.';
+
+  @override
   String cronoVacioConCuenta(String correo) {
     return 'Todavía no estás en ningún grupo con la cuenta $correo. Si el líder te agregó con otro correo, pedile que use este mismo, o iniciá sesión con el correo con el que te agregó.';
   }

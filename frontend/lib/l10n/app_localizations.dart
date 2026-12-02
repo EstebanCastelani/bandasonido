@@ -4082,6 +4082,150 @@ abstract class AppLocalizations {
   /// **'Salen en el PDF. No pongas teléfonos ni correos.'**
   String get riderObsAyuda;
 
+  /// No description provided for @monitoreoBoton.
+  ///
+  /// In es, this message translates to:
+  /// **'Monitoreo'**
+  String get monitoreoBoton;
+
+  /// No description provided for @monitoreoAviso.
+  ///
+  /// In es, this message translates to:
+  /// **'Son preferencias y pedidos para el sonidista: la app no controla el volumen real de ninguna consola.'**
+  String get monitoreoAviso;
+
+  /// No description provided for @monitoreoMio.
+  ///
+  /// In es, this message translates to:
+  /// **'Mi monitor'**
+  String get monitoreoMio;
+
+  /// No description provided for @monitoreoNombre.
+  ///
+  /// In es, this message translates to:
+  /// **'Mi nombre'**
+  String get monitoreoNombre;
+
+  /// No description provided for @monitoreoCual.
+  ///
+  /// In es, this message translates to:
+  /// **'Monitor'**
+  String get monitoreoCual;
+
+  /// No description provided for @monitoreoSinAsignar.
+  ///
+  /// In es, this message translates to:
+  /// **'Sin asignar'**
+  String get monitoreoSinAsignar;
+
+  /// No description provided for @monitoreoMonitorN.
+  ///
+  /// In es, this message translates to:
+  /// **'Monitor {n}'**
+  String monitoreoMonitorN(int n);
+
+  /// No description provided for @monitoreoQueQuiero.
+  ///
+  /// In es, this message translates to:
+  /// **'Qué quiero escuchar'**
+  String get monitoreoQueQuiero;
+
+  /// No description provided for @monitoreoNivelSin.
+  ///
+  /// In es, this message translates to:
+  /// **'Sin indicar'**
+  String get monitoreoNivelSin;
+
+  /// No description provided for @monitoreoNivelNada.
+  ///
+  /// In es, this message translates to:
+  /// **'Nada'**
+  String get monitoreoNivelNada;
+
+  /// No description provided for @monitoreoNivelPoco.
+  ///
+  /// In es, this message translates to:
+  /// **'Poco'**
+  String get monitoreoNivelPoco;
+
+  /// No description provided for @monitoreoNivelNormal.
+  ///
+  /// In es, this message translates to:
+  /// **'Normal'**
+  String get monitoreoNivelNormal;
+
+  /// No description provided for @monitoreoNivelMas.
+  ///
+  /// In es, this message translates to:
+  /// **'Más'**
+  String get monitoreoNivelMas;
+
+  /// No description provided for @monitoreoClick.
+  ///
+  /// In es, this message translates to:
+  /// **'Click'**
+  String get monitoreoClick;
+
+  /// No description provided for @monitoreoPistas.
+  ///
+  /// In es, this message translates to:
+  /// **'Pistas'**
+  String get monitoreoPistas;
+
+  /// No description provided for @monitoreoNota.
+  ///
+  /// In es, this message translates to:
+  /// **'Nota para el sonidista'**
+  String get monitoreoNota;
+
+  /// No description provided for @monitoreoGuardar.
+  ///
+  /// In es, this message translates to:
+  /// **'Guardar'**
+  String get monitoreoGuardar;
+
+  /// No description provided for @monitoreoGuardado.
+  ///
+  /// In es, this message translates to:
+  /// **'Preferencias guardadas'**
+  String get monitoreoGuardado;
+
+  /// No description provided for @monitoreoErrorGuardar.
+  ///
+  /// In es, this message translates to:
+  /// **'No se pudieron guardar las preferencias.'**
+  String get monitoreoErrorGuardar;
+
+  /// No description provided for @monitoreoResumen.
+  ///
+  /// In es, this message translates to:
+  /// **'Resumen para el sonidista'**
+  String get monitoreoResumen;
+
+  /// No description provided for @monitoreoResumenVacio.
+  ///
+  /// In es, this message translates to:
+  /// **'Todavía nadie indicó preferencias.'**
+  String get monitoreoResumenVacio;
+
+  /// No description provided for @monitoreoSinMonitor.
+  ///
+  /// In es, this message translates to:
+  /// **'Sin monitor asignado'**
+  String get monitoreoSinMonitor;
+
+  /// No description provided for @monitoreoSinNombre.
+  ///
+  /// In es, this message translates to:
+  /// **'Sin nombre'**
+  String get monitoreoSinNombre;
+
+  /// No description provided for @monitoreoTiempoReal.
+  ///
+  /// In es, this message translates to:
+  /// **'Para pedir algo en el momento, usá Pedidos.'**
+  String get monitoreoTiempoReal;
+
   /// No description provided for @cronoVacioConCuenta.
   ///
   /// In es, this message translates to:

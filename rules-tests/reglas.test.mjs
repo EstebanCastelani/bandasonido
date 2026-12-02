@@ -810,6 +810,62 @@ for (const juego of juegos) {
       });
     });
 
+    describe('preferencias de monitoreo', () => {
+      const rutaM = (uid, sala = SALA) => `salas/${sala}/monitoreo/${uid}`;
+      const pref = (cambios = {}) => ({
+        nombre: 'Ana',
+        monitorId: 'm1',
+        niveles: { voz1: 3, click: 2 },
+        nota: 'Más grave',
+        actualizadoEn: serverTimestamp(),
+        ...cambios,
+      });
+
+      it('cada sesión guarda solo su documento, también un invitado anónimo', async () => {
+        await limpiar();
+        await assertSucceeds(setDoc(doc(p.usuario, rutaM('u1')), pref()));
+        await assertSucceeds(setDoc(doc(p.otro, rutaM('u2')), pref({ nombre: 'Beto' })));
+        await assertSucceeds(updateDoc(doc(p.usuario, rutaM('u1')), { niveles: { click: 1 }, actualizadoEn: serverTimestamp() }));
+        await assertFails(setDoc(doc(p.otro, rutaM('u1')), pref()));
+        await assertFails(setDoc(doc(p.usuario, rutaM('u2')), pref()));
+      });
+      it('sin sesión no se lee ni se escribe; con sesión se leen las de todos', async () => {
+        await limpiar();
+        await assertFails(setDoc(doc(p.sinSesion, rutaM('u1')), pref()));
+        await assertSucceeds(setDoc(doc(p.usuario, rutaM('u1')), pref()));
+        await assertFails(getDoc(doc(p.sinSesion, rutaM('u1'))));
+        await assertSucceeds(getDoc(doc(p.otro, rutaM('u1'))));
+      });
+      it('valida tipos, largos, campos de más y la fecha del servidor', async () => {
+        await limpiar();
+        await assertFails(setDoc(doc(p.usuario, rutaM('u1')), pref({ niveles: 'no es mapa' })));
+        await assertFails(setDoc(doc(p.usuario, rutaM('u1')), pref({ nombre: 'a'.repeat(41) })));
+        await assertFails(setDoc(doc(p.usuario, rutaM('u1')), pref({ monitorId: 'a'.repeat(21) })));
+        await assertFails(setDoc(doc(p.usuario, rutaM('u1')), pref({ nota: 'a'.repeat(201) })));
+        await assertFails(setDoc(doc(p.usuario, rutaM('u1')), pref({ basura: 'x' })));
+        await assertFails(setDoc(doc(p.usuario, rutaM('u1')), pref({ actualizadoEn: new Date(0) })));
+        await assertFails(
+          setDoc(doc(p.usuario, rutaM('u1')), pref({ niveles: Object.fromEntries(Array.from({ length: 49 }, (_, i) => [`f${i}`, 1])) })),
+        );
+        await assertSucceeds(
+          setDoc(doc(p.usuario, rutaM('u1')), pref({ niveles: Object.fromEntries(Array.from({ length: 48 }, (_, i) => [`f${i}`, 1])) })),
+        );
+      });
+      it('solo hace falta indicar los niveles (el resto es opcional)', async () => {
+        await limpiar();
+        await assertSucceeds(setDoc(doc(p.usuario, rutaM('u1')), { niveles: {}, actualizadoEn: serverTimestamp() }));
+      });
+      it('cada quien borra la suya y las de otra sala son aparte', async () => {
+        await limpiar();
+        await assertSucceeds(setDoc(doc(p.usuario, rutaM('u1')), pref()));
+        await assertSucceeds(setDoc(doc(p.usuario, rutaM('u1', 'ZZZZ9999')), pref({ nombre: 'Otra' })));
+        await assertFails(deleteDoc(doc(p.otro, rutaM('u1'))));
+        await assertSucceeds(deleteDoc(doc(p.usuario, rutaM('u1'))));
+        const otra = await assertSucceeds(getDoc(doc(p.otro, rutaM('u1', 'ZZZZ9999'))));
+        assert.equal(otra.data().nombre, 'Otra');
+      });
+    });
+
     describe('lo que no está listado', () => {
       it('cualquier otra colección está cerrada', async () => {
         await limpiar();

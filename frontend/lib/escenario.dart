@@ -18,6 +18,7 @@ import 'package:appsonido_frontend/l10n/app_localizations.dart';
 import 'package:appsonido_frontend/main.dart'
     show AppColorX, AuthService, L10nContexto;
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:flutter/foundation.dart' show ValueListenable;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
@@ -815,6 +816,29 @@ class EscenarioService {
   static Future<void> guardar(String codigo, Escenario e) =>
       _ref(codigo).set(_datos(e));
 
+  static CollectionReference<Map<String, dynamic>> _monitoreo(String codigo) =>
+      FirebaseFirestore.instance
+          .collection('salas')
+          .doc(codigo)
+          .collection('monitoreo');
+
+  /// Las preferencias de monitoreo de la sala: uid -> preferencia.
+  static Stream<Map<String, PrefMonitoreo>> streamMonitoreo(String codigo) =>
+      _monitoreo(codigo).snapshots().map((s) => {
+            for (final d in s.docs)
+              if (PrefMonitoreo.deDatos(d.id, d.data()) != null)
+                d.id: PrefMonitoreo.deDatos(d.id, d.data())!,
+          });
+
+  /// Lo que se escribe en Firestore para una preferencia.
+  @visibleForTesting
+  static Map<String, dynamic> datosMonitoreo(PrefMonitoreo p) =>
+      {...p.aMapa(), 'actualizadoEn': FieldValue.serverTimestamp()};
+
+  /// Guarda la preferencia de esta sesión (el documento se llama como su uid).
+  static Future<void> guardarMonitoreo(String codigo, PrefMonitoreo p) =>
+      _monitoreo(codigo).doc(p.id).set(datosMonitoreo(p));
+
   static CollectionReference<Map<String, dynamic>> _notas(String codigo) =>
       _ref(codigo).collection('notas');
 
@@ -854,6 +878,183 @@ class EscenarioService {
       return null;
     }
   }
+}
+
+// --- MONITOREO (Etapa 7) ---
+//
+// Cada músico indica qué quiere escuchar en su monitor (un nivel orientativo
+// por fuente) y el sonidista ve el resumen. Son preferencias y pedidos: la app
+// NO controla el volumen de ninguna consola. Se guarda un documento por
+// sesión: salas/{codigo}/monitoreo/{uid}. Es por sala (no por evento): lo de
+// "por evento sin tocar la plantilla" llega con la gestión de eventos.
+
+const int kMaxNombreMonitoreo = 40;
+const int kMaxNotaMonitoreo = 200;
+const int kMaxFuentesMonitoreo = 48;
+const String kFuenteClick = 'click';
+const String kFuentePistas = 'pistas';
+
+enum NivelMonitor {
+  nada,
+  poco,
+  normal,
+  mas;
+
+  static NivelMonitor? deValor(Object? v) {
+    if (v is! num) return null;
+    final i = v.toInt();
+    return (i < 0 || i >= values.length) ? null : values[i];
+  }
+
+  String nombre(AppLocalizations l) => switch (this) {
+        nada => l.monitoreoNivelNada,
+        poco => l.monitoreoNivelPoco,
+        normal => l.monitoreoNivelNormal,
+        mas => l.monitoreoNivelMas,
+      };
+}
+
+/// Lo que una sesión pidió para su monitor.
+class PrefMonitoreo {
+  final String id;
+  final String nombre;
+  final String monitorId;
+
+  /// Fuente (clave) -> nivel; lo que no está no se indicó.
+  final Map<String, NivelMonitor> niveles;
+  final String nota;
+
+  const PrefMonitoreo({
+    required this.id,
+    this.nombre = '',
+    this.monitorId = '',
+    this.niveles = const {},
+    this.nota = '',
+  });
+
+  bool get vacia => niveles.isEmpty && nota.isEmpty;
+
+  Map<String, dynamic> aMapa() => {
+        if (nombre.isNotEmpty) 'nombre': nombre,
+        if (monitorId.isNotEmpty) 'monitorId': monitorId,
+        'niveles': {for (final e in niveles.entries) e.key: e.value.index},
+        if (nota.isNotEmpty) 'nota': nota,
+      };
+
+  /// Lee un documento guardado de forma defensiva (null si no sirve).
+  static PrefMonitoreo? deDatos(String id, Map<String, dynamic>? d) {
+    if (d == null || id.isEmpty) return null;
+    final niveles = <String, NivelMonitor>{};
+    final crudos = d['niveles'];
+    if (crudos is Map) {
+      for (final e in crudos.entries) {
+        final k = e.key;
+        final n = NivelMonitor.deValor(e.value);
+        if (k is! String || k.isEmpty || k.length > 20 || n == null) continue;
+        niveles[k] = n;
+        if (niveles.length >= kMaxFuentesMonitoreo) break;
+      }
+    }
+    return PrefMonitoreo(
+      id: id,
+      nombre: _recortar(d['nombre'], kMaxNombreMonitoreo),
+      monitorId: _recortar(d['monitorId'], 20),
+      niveles: niveles,
+      nota: _recortar(d['nota'], kMaxNotaMonitoreo),
+    );
+  }
+}
+
+/// Una fuente que se puede pedir en el monitor.
+class FuenteMonitoreo {
+  final String clave;
+  final String nombre;
+  const FuenteMonitoreo(this.clave, this.nombre);
+}
+
+/// Las fuentes del escenario (menos los monitores) más click y pistas. Si el
+/// escenario no tiene fuentes se ofrece una lista fija por tipo.
+List<FuenteMonitoreo> fuentesDeMonitoreo(
+    List<ElementoEscenario> elementos, AppLocalizations l) {
+  final fuentes = <FuenteMonitoreo>[];
+  for (final e in elementos) {
+    if (e.tipo == TipoElemento.monitor) continue;
+    final base = e.nombreVisible(l);
+    fuentes.add(FuenteMonitoreo(
+        e.id, e.integrante.isEmpty ? base : '$base (${e.integrante})'));
+  }
+  if (fuentes.isEmpty) {
+    for (final t in TipoElemento.values) {
+      if (t == TipoElemento.monitor || t == TipoElemento.otro) continue;
+      fuentes.add(FuenteMonitoreo('tipo_${t.name}', t.nombre(l)));
+    }
+  }
+  fuentes.add(FuenteMonitoreo(kFuenteClick, l.monitoreoClick));
+  fuentes.add(FuenteMonitoreo(kFuentePistas, l.monitoreoPistas));
+  return fuentes;
+}
+
+/// Los monitores del plano, en el orden en que están.
+List<ElementoEscenario> monitoresDe(List<ElementoEscenario> elementos) => [
+      for (final e in elementos)
+        if (e.tipo == TipoElemento.monitor) e
+    ];
+
+/// El nombre de un monitor: el escrito o "Monitor n".
+String nombreDeMonitor(ElementoEscenario m, List<ElementoEscenario> elementos,
+    AppLocalizations l) {
+  if (m.nombre.isNotEmpty) return m.nombre;
+  final n = monitoresDe(elementos).indexWhere((x) => x.id == m.id) + 1;
+  return l.monitoreoMonitorN(n < 1 ? 1 : n);
+}
+
+/// Las preferencias de los músicos que usan el mismo monitor.
+class GrupoMonitor {
+  final String titulo;
+  final List<PrefMonitoreo> prefs;
+  const GrupoMonitor(this.titulo, this.prefs);
+}
+
+/// El resumen para el sonidista: un grupo por monitor (en el orden del plano)
+/// y al final los que no eligieron monitor (o eligieron uno que ya no existe).
+/// Se omiten las preferencias sin nada indicado.
+List<GrupoMonitor> resumenMonitoreo(Iterable<PrefMonitoreo> prefs,
+    List<ElementoEscenario> elementos, AppLocalizations l) {
+  final conDatos = [
+    for (final p in prefs)
+      if (!p.vacia) p
+  ]..sort((a, b) => a.nombre.toLowerCase().compareTo(b.nombre.toLowerCase()));
+  final monitores = monitoresDe(elementos);
+  final grupos = <GrupoMonitor>[];
+  final usados = <String>{};
+  for (final m in monitores) {
+    final suyos = [
+      for (final p in conDatos)
+        if (p.monitorId == m.id) p
+    ];
+    if (suyos.isEmpty) continue;
+    usados.addAll(suyos.map((p) => p.id));
+    grupos.add(GrupoMonitor(nombreDeMonitor(m, elementos, l), suyos));
+  }
+  final sueltos = [
+    for (final p in conDatos)
+      if (!usados.contains(p.id)) p
+  ];
+  if (sueltos.isNotEmpty) {
+    grupos.add(GrupoMonitor(l.monitoreoSinMonitor, sueltos));
+  }
+  return grupos;
+}
+
+/// "Voz Ana: Más · Bajo: Normal", en el orden de las fuentes; ignora las
+/// fuentes que ya no existen en el escenario.
+String lineaDePreferencia(
+    PrefMonitoreo p, List<FuenteMonitoreo> fuentes, AppLocalizations l) {
+  return [
+    for (final f in fuentes)
+      if (p.niveles[f.clave] != null)
+        '${f.nombre}: ${p.niveles[f.clave]!.nombre(l)}'
+  ].join(' · ');
 }
 
 // --- RIDER TÉCNICO (Etapa 6) ---
@@ -1175,11 +1376,14 @@ class _EscenarioTabState extends State<EscenarioTab> {
   late Stream<Escenario?> _stream = EscenarioService.stream(widget.codigoSala);
   late Stream<Map<String, String>> _notas =
       EscenarioService.streamNotas(widget.codigoSala);
+  late Stream<Map<String, PrefMonitoreo>> _monitoreo =
+      EscenarioService.streamMonitoreo(widget.codigoSala);
   bool _creando = false;
 
   void _reintentar() => setState(() {
         _stream = EscenarioService.stream(widget.codigoSala);
         _notas = EscenarioService.streamNotas(widget.codigoSala);
+        _monitoreo = EscenarioService.streamMonitoreo(widget.codigoSala);
       });
 
   Future<void> _crear() async {
@@ -1223,17 +1427,25 @@ class _EscenarioTabState extends State<EscenarioTab> {
             registrada: AuthService.esUsuarioRegistrado);
         return StreamBuilder<Map<String, String>>(
           stream: _notas,
-          builder: (context, notas) => EscenarioEditor(
-            key: ValueKey('escenario_${widget.codigoSala}'),
-            escenario: e,
-            soloLectura: !dueno,
-            alGuardar: (n) => EscenarioService.guardar(widget.codigoSala, n),
-            versionRemota: () =>
-                EscenarioService.versionRemota(widget.codigoSala),
-            alEliminar: () => EscenarioService.eliminar(widget.codigoSala),
-            notas: notas.data ?? const {},
-            alGuardarNota: (id, t) =>
-                EscenarioService.guardarNota(widget.codigoSala, id, t),
+          builder: (context, notas) =>
+              StreamBuilder<Map<String, PrefMonitoreo>>(
+            stream: _monitoreo,
+            builder: (context, monitoreo) => EscenarioEditor(
+              key: ValueKey('escenario_${widget.codigoSala}'),
+              escenario: e,
+              soloLectura: !dueno,
+              alGuardar: (n) => EscenarioService.guardar(widget.codigoSala, n),
+              versionRemota: () =>
+                  EscenarioService.versionRemota(widget.codigoSala),
+              alEliminar: () => EscenarioService.eliminar(widget.codigoSala),
+              notas: notas.data ?? const {},
+              alGuardarNota: (id, t) =>
+                  EscenarioService.guardarNota(widget.codigoSala, id, t),
+              monitoreo: monitoreo.data ?? const {},
+              miUid: AuthService.currentUser?.uid,
+              alGuardarMonitoreo: (p) =>
+                  EscenarioService.guardarMonitoreo(widget.codigoSala, p),
+            ),
           ),
         );
       },
@@ -1293,6 +1505,13 @@ class EscenarioEditor extends StatefulWidget {
   final Widget Function(Uint8List pdf)? vistaPreviaPdf;
   final Future<void> Function(Uint8List pdf, String nombre)? compartirPdf;
 
+  /// Preferencias de monitoreo de la sala (uid -> preferencia), el uid de esta
+  /// sesión y cómo guardar la suya. Sin [alGuardarMonitoreo] o [miUid] solo se
+  /// ve el resumen.
+  final Map<String, PrefMonitoreo> monitoreo;
+  final String? miUid;
+  final Future<void> Function(PrefMonitoreo pref)? alGuardarMonitoreo;
+
   const EscenarioEditor({
     super.key,
     required this.escenario,
@@ -1304,6 +1523,9 @@ class EscenarioEditor extends StatefulWidget {
     this.alGuardarNota,
     this.vistaPreviaPdf,
     this.compartirPdf,
+    this.monitoreo = const {},
+    this.miUid,
+    this.alGuardarMonitoreo,
   });
 
   @override
@@ -1316,6 +1538,8 @@ class _EscenarioEditorState extends State<EscenarioEditor>
   late List<EntradaEscenario> _entradas;
   late String _nombre;
   late String _observaciones;
+  late final ValueNotifier<Map<String, PrefMonitoreo>> _monitoreo =
+      ValueNotifier(widget.monitoreo);
 
   /// La versión sobre la que se basa el próximo guardado.
   late int _version;
@@ -1355,6 +1579,12 @@ class _EscenarioEditorState extends State<EscenarioEditor>
   @override
   void didUpdateWidget(EscenarioEditor viejo) {
     super.didUpdateWidget(viejo);
+    if (!identical(viejo.monitoreo, widget.monitoreo)) {
+      // Se avisa después de construir: la pantalla de monitoreo escucha.
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _monitoreo.value = widget.monitoreo;
+      });
+    }
     final r = widget.escenario;
     if (r.version > _version) {
       if (_sucio) {
@@ -1373,6 +1603,7 @@ class _EscenarioEditorState extends State<EscenarioEditor>
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
+    _monitoreo.dispose();
     _reloj?.cancel();
     _relojSinRed?.cancel();
     // Al salir de la pantalla no se pierde lo pendiente.
@@ -1388,6 +1619,20 @@ class _EscenarioEditorState extends State<EscenarioEditor>
       entradas: List.of(_entradas),
       observaciones: _observaciones,
       version: version);
+
+  /// Abre las preferencias de monitoreo con el plano actual del editor.
+  void _abrirMonitoreo() {
+    final elementos = List.of(_elementos);
+    Navigator.of(context).push(MaterialPageRoute<void>(
+      fullscreenDialog: true,
+      builder: (_) => _MonitoreoPantalla(
+        elementos: elementos,
+        prefs: _monitoreo,
+        miUid: widget.miUid,
+        alGuardar: widget.alGuardarMonitoreo,
+      ),
+    ));
+  }
 
   /// Abre la pantalla del Rider con lo que hay ahora en el editor (aunque
   /// todavía no se haya guardado).
@@ -1682,11 +1927,18 @@ class _EscenarioEditorState extends State<EscenarioEditor>
           ),
           Padding(
             padding: const EdgeInsets.only(bottom: 8),
-            child: OutlinedButton.icon(
-              onPressed: _abrirRider,
-              icon: const Icon(Icons.picture_as_pdf_outlined),
-              label: Text(l.riderBoton),
-            ),
+            child: Wrap(spacing: 8, runSpacing: 4, children: [
+              OutlinedButton.icon(
+                onPressed: _abrirRider,
+                icon: const Icon(Icons.picture_as_pdf_outlined),
+                label: Text(l.riderBoton),
+              ),
+              OutlinedButton.icon(
+                onPressed: _abrirMonitoreo,
+                icon: const Icon(Icons.headphones_outlined),
+                label: Text(l.monitoreoBoton),
+              ),
+            ]),
           ),
         ],
       );
@@ -2217,6 +2469,239 @@ class _SelectorVista extends StatelessWidget {
   }
 }
 
+/// Preferencias de monitoreo: lo que esta sesión quiere escuchar y el resumen
+/// de toda la sala para el sonidista.
+class _MonitoreoPantalla extends StatefulWidget {
+  final List<ElementoEscenario> elementos;
+  final ValueListenable<Map<String, PrefMonitoreo>> prefs;
+  final String? miUid;
+  final Future<void> Function(PrefMonitoreo pref)? alGuardar;
+  const _MonitoreoPantalla({
+    required this.elementos,
+    required this.prefs,
+    required this.miUid,
+    required this.alGuardar,
+  });
+
+  @override
+  State<_MonitoreoPantalla> createState() => _MonitoreoPantallaState();
+}
+
+class _MonitoreoPantallaState extends State<_MonitoreoPantalla> {
+  final _nombre = TextEditingController();
+  final _nota = TextEditingController();
+  String _monitorId = '';
+  Map<String, NivelMonitor> _niveles = {};
+  bool _tocado = false;
+  bool _cargado = false;
+  bool _guardando = false;
+
+  bool get _puedeEditar => widget.miUid != null && widget.alGuardar != null;
+
+  @override
+  void initState() {
+    super.initState();
+    widget.prefs.addListener(_cuandoCambianPrefs);
+    _adoptar();
+  }
+
+  // El aviso puede llegar mientras el editor se reconstruye: se adopta después.
+  void _cuandoCambianPrefs() {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _adoptar();
+    });
+  }
+
+  /// Toma lo que ya hay guardado de esta sesión (puede llegar tarde), mientras
+  /// no haya empezado a cambiar nada.
+  void _adoptar() {
+    if (_tocado || _cargado) return;
+    final mia = widget.prefs.value[widget.miUid];
+    if (mia == null) return;
+    _cargado = true;
+    void poner() {
+      _nombre.text = mia.nombre;
+      _nota.text = mia.nota;
+      _niveles = Map.of(mia.niveles);
+      _monitorId = widget.elementos.any(
+              (e) => e.id == mia.monitorId && e.tipo == TipoElemento.monitor)
+          ? mia.monitorId
+          : '';
+    }
+
+    if (mounted) {
+      setState(poner);
+    } else {
+      poner();
+    }
+  }
+
+  @override
+  void dispose() {
+    widget.prefs.removeListener(_cuandoCambianPrefs);
+    _nombre.dispose();
+    _nota.dispose();
+    super.dispose();
+  }
+
+  Future<void> _guardar() async {
+    final l = context.l10n;
+    final mensajero = ScaffoldMessenger.of(context);
+    final uid = widget.miUid;
+    if (uid == null || widget.alGuardar == null) return;
+    setState(() => _guardando = true);
+    try {
+      await widget.alGuardar!(PrefMonitoreo(
+        id: uid,
+        nombre: _recortar(_nombre.text, kMaxNombreMonitoreo),
+        monitorId: _monitorId,
+        niveles: Map.of(_niveles),
+        nota: _recortar(_nota.text, kMaxNotaMonitoreo),
+      ));
+      _tocado = false;
+      mensajero.showSnackBar(SnackBar(content: Text(l.monitoreoGuardado)));
+    } catch (_) {
+      mensajero.showSnackBar(SnackBar(content: Text(l.monitoreoErrorGuardar)));
+    } finally {
+      if (mounted) setState(() => _guardando = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l = context.l10n;
+    final fuentes = fuentesDeMonitoreo(widget.elementos, l);
+    final monitores = monitoresDe(widget.elementos);
+    final tema = Theme.of(context);
+    return Scaffold(
+      appBar: AppBar(title: Text(l.monitoreoBoton)),
+      body: SafeArea(
+        child: ListView(padding: const EdgeInsets.all(12), children: [
+          _Aviso(icono: Icons.info_outline, texto: l.monitoreoAviso),
+          if (_puedeEditar) ...[
+            Text(l.monitoreoMio, style: tema.textTheme.titleMedium),
+            const SizedBox(height: 8),
+            TextField(
+              controller: _nombre,
+              maxLength: kMaxNombreMonitoreo,
+              decoration: InputDecoration(
+                  labelText: l.monitoreoNombre, counterText: '', isDense: true),
+              onChanged: (_) => _tocado = true,
+            ),
+            const SizedBox(height: 8),
+            DropdownButtonFormField<String>(
+              isExpanded: true,
+              initialValue: _monitorId,
+              decoration:
+                  InputDecoration(labelText: l.monitoreoCual, isDense: true),
+              items: [
+                DropdownMenuItem(value: '', child: Text(l.monitoreoSinAsignar)),
+                for (final m in monitores)
+                  DropdownMenuItem(
+                      value: m.id,
+                      child: Text(nombreDeMonitor(m, widget.elementos, l),
+                          overflow: TextOverflow.ellipsis)),
+              ],
+              onChanged: (v) => setState(() {
+                _tocado = true;
+                _monitorId = v ?? '';
+              }),
+            ),
+            const SizedBox(height: 12),
+            Text(l.monitoreoQueQuiero, style: tema.textTheme.titleSmall),
+            for (final f in fuentes)
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 2),
+                child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(f.nombre),
+                      DropdownButton<int>(
+                        isExpanded: true,
+                        value: _niveles[f.clave]?.index ?? -1,
+                        underline: const SizedBox.shrink(),
+                        items: [
+                          DropdownMenuItem(
+                              value: -1, child: Text(l.monitoreoNivelSin)),
+                          for (final n in NivelMonitor.values)
+                            DropdownMenuItem(
+                                value: n.index, child: Text(n.nombre(l))),
+                        ],
+                        onChanged: (v) => setState(() {
+                          _tocado = true;
+                          if (v == null || v < 0) {
+                            _niveles.remove(f.clave);
+                          } else {
+                            _niveles[f.clave] = NivelMonitor.values[v];
+                          }
+                        }),
+                      ),
+                    ]),
+              ),
+            const SizedBox(height: 8),
+            TextField(
+              controller: _nota,
+              maxLength: kMaxNotaMonitoreo,
+              minLines: 1,
+              maxLines: 3,
+              decoration:
+                  InputDecoration(labelText: l.monitoreoNota, isDense: true),
+              onChanged: (_) => _tocado = true,
+            ),
+            const SizedBox(height: 8),
+            SizedBox(
+              width: double.infinity,
+              child: OutlinedButton.icon(
+                onPressed: _guardando ? null : _guardar,
+                icon: const Icon(Icons.save_outlined),
+                label: Text(l.monitoreoGuardar),
+              ),
+            ),
+            const SizedBox(height: 16),
+          ],
+          Text(l.monitoreoResumen, style: tema.textTheme.titleMedium),
+          const SizedBox(height: 8),
+          ValueListenableBuilder<Map<String, PrefMonitoreo>>(
+            valueListenable: widget.prefs,
+            builder: (context, prefs, _) {
+              final grupos =
+                  resumenMonitoreo(prefs.values, widget.elementos, l);
+              if (grupos.isEmpty) {
+                return Text(l.monitoreoResumenVacio,
+                    style: tema.textTheme.bodySmall);
+              }
+              return Column(children: [
+                for (final g in grupos)
+                  Card(
+                    margin: const EdgeInsets.only(bottom: 8),
+                    child: Padding(
+                      padding: const EdgeInsets.all(10),
+                      child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(g.titulo, style: tema.textTheme.titleSmall),
+                            for (final p in g.prefs) ...[
+                              const SizedBox(height: 6),
+                              Text(
+                                  '${p.nombre.isEmpty ? l.monitoreoSinNombre : p.nombre}: '
+                                  '${lineaDePreferencia(p, fuentes, l)}'),
+                              if (p.nota.isNotEmpty)
+                                Text(p.nota, style: tema.textTheme.bodySmall),
+                            ],
+                          ]),
+                    ),
+                  ),
+              ]);
+            },
+          ),
+          const SizedBox(height: 4),
+          Text(l.monitoreoTiempoReal, style: tema.textTheme.bodySmall),
+        ]),
+      ),
+    );
+  }
+}
+
 /// La pantalla del Rider: vista previa del PDF, las observaciones (solo las
 /// edita el dueño) y el botón para compartirlo.
 class _RiderPantalla extends StatefulWidget {
@@ -2350,7 +2835,7 @@ class _RiderPantallaState extends State<_RiderPantalla> {
             padding: const EdgeInsets.all(12),
             child: SizedBox(
               width: double.infinity,
-              child: FilledButton.icon(
+              child: OutlinedButton.icon(
                 onPressed: pdf == null ? null : _compartir,
                 icon: const Icon(Icons.share),
                 label: Text(l.riderCompartir),
