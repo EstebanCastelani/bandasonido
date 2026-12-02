@@ -43,6 +43,15 @@ Los 5 idiomas incluyen los textos nuevos (46 claves de Escenario + las de Input 
 - Es por sala: la versión "por evento sin alterar la plantilla" queda para la gestión de eventos (Etapa 8).
 - Los botones Guardar y Compartir pasaron a estilo con borde por el contraste en la paleta "escenario". 24 textos nuevos por idioma. Pruebas de lógica, pantalla, desborde (320 px, letra al doble, 5 idiomas) y contraste/áreas táctiles en las 7 paletas.
 
+### Eventos / shows (Etapa 8)
+- **Botón Eventos** junto a Rider PDF y Monitoreo: lista de eventos de la sala (hasta 20; los próximos primero, con el más cercano arriba, y después los realizados o cancelados) y ficha con nombre, fecha, hora, lugar, estado (En preparación / Confirmado / Realizado / Cancelado) y notas. Los crea, edita, duplica y borra quien es dueño del escenario; el resto consulta.
+- **Resumen del show** (lo ven todos): escenario con cantidad de elementos y canales, integrantes (salen del plano y de la Input List, sin repetir), setlist de la sala en vivo, cuántos músicos indicaron preferencias de monitoreo y el Rider PDF del evento. No se duplica nada: el evento solo guarda sus propios datos.
+- **Versión fijada:** el evento sigue al escenario vivo hasta que se toca **Fijar versión**; ahí guarda una copia congelada (plano, Input List y observaciones) y el Rider y el resumen usan esa copia, así los cambios posteriores no alteran un show armado ni uno pasado. **Volver al vivo** quita la copia.
+- **Duplicar** crea un evento nuevo en preparación, sin fecha, con el lugar, la hora, el vínculo y la versión fijada del original (configuración habitual); el original no cambia.
+- **Cronograma de grupos:** vínculo opcional a un grupo (solo se guardan su id y su nombre; no se copian datos). Si hay fecha, el resumen dice si ese grupo tiene una reunión ese día, o que no se puede saber (sin acceso).
+- **Datos:** `salas/{codigo}/eventos/{id}`; reglas con 7 pruebas nuevas (solo el dueño del escenario de esa sala escribe, fecha/hora/estado/largos validados, copia fijada acotada a 40 elementos y 64 canales); el Worker lo limpia con la sala inactiva (prueba nueva). 42 textos nuevos por idioma.
+- Pruebas: lógica pura, ida y vuelta de datos, orden, versión fijada, duplicar, pantallas (crear, validar, fecha/hora, consulta, fijar, duplicar, máximo, eliminar, error, Cronograma, Rider), desborde en 320 px y contraste en las 7 paletas.
+
 ## [1.3.3] — 2-dic-2026 (código 8) — armada, sin publicar
 
 _Probada con pruebas automáticas (590 de la app, 70 del Worker, 72 de reglas); **sin probar todavía en celular**: estadísticas opcionales, sala de ejemplo, Acerca de, mensajes como tarjeta, aviso de sin conexión del sonidista y ortografía de acordes. **Para publicarla, en este orden:** (1) publicar las reglas de Firestore (`firebase deploy --only firestore:rules`), (2) desplegar la web en Cloudflare junto con la política de privacidad nueva, (3) subir el .aab a Play (prueba cerrada) y (4) actualizar "Seguridad de los datos" en Play Console (Actividad en la aplicación, opcional, apagada por defecto)._

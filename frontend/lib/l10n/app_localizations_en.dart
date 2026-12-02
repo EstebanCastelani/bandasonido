@@ -2436,6 +2436,172 @@ class AppLocalizationsEn extends AppLocalizations {
       'To ask for something right now, use Requests.';
 
   @override
+  String get eventoBoton => 'Events';
+
+  @override
+  String get eventoVacio =>
+      'There are no events yet. Create the first one to bring together the stage, setlist and monitoring of a show.';
+
+  @override
+  String get eventoVacioConsulta => 'No events have been added yet.';
+
+  @override
+  String get eventoNuevo => 'New event';
+
+  @override
+  String get eventoNombre => 'Name';
+
+  @override
+  String get eventoFecha => 'Date';
+
+  @override
+  String get eventoHora => 'Time';
+
+  @override
+  String get eventoLugar => 'Venue';
+
+  @override
+  String get eventoNotas => 'Notes';
+
+  @override
+  String get eventoEstado => 'Status';
+
+  @override
+  String get eventoEstadoPreparacion => 'In preparation';
+
+  @override
+  String get eventoEstadoConfirmado => 'Confirmed';
+
+  @override
+  String get eventoEstadoRealizado => 'Done';
+
+  @override
+  String get eventoEstadoCancelado => 'Cancelled';
+
+  @override
+  String get eventoCronograma => 'Schedule';
+
+  @override
+  String get eventoSinVincular => 'Not linked';
+
+  @override
+  String get eventoGuardar => 'Save';
+
+  @override
+  String get eventoGuardado => 'Event saved';
+
+  @override
+  String get eventoErrorGuardar => 'Couldn\'t save the event.';
+
+  @override
+  String get eventoNombreVacio => 'Enter a name for the event.';
+
+  @override
+  String get eventoDuplicar => 'Duplicate';
+
+  @override
+  String get eventoDuplicado => 'Event duplicated';
+
+  @override
+  String eventoCopia(String nombre) {
+    return '$nombre (copy)';
+  }
+
+  @override
+  String get eventoEliminar => 'Delete event';
+
+  @override
+  String get eventoEliminarConfirma =>
+      'Delete this event? This can\'t be undone.';
+
+  @override
+  String eventoMaximo(int n) {
+    return 'You reached the maximum of $n events per room.';
+  }
+
+  @override
+  String get eventoSinFecha => 'No date';
+
+  @override
+  String get eventoResumen => 'Show summary';
+
+  @override
+  String get eventoEscenarioTitulo => 'Stage';
+
+  @override
+  String get eventoVersionVivo => 'Live: follows the stage changes.';
+
+  @override
+  String eventoVersionFijada(String fecha) {
+    return 'Version locked ($fecha)';
+  }
+
+  @override
+  String get eventoFijarAviso => 'New stage changes don\'t affect this event.';
+
+  @override
+  String eventoElementosCanales(int e, int c) {
+    return '$e items · $c channels';
+  }
+
+  @override
+  String get eventoFijar => 'Lock version';
+
+  @override
+  String get eventoFijarDeNuevo => 'Lock again';
+
+  @override
+  String get eventoVolverVivo => 'Back to live';
+
+  @override
+  String get eventoIntegrantes => 'Members';
+
+  @override
+  String get eventoSinIntegrantes => 'No members listed on the stage.';
+
+  @override
+  String get eventoSetlist => 'Setlist (live)';
+
+  @override
+  String eventoSetlistN(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$n songs',
+      one: '1 song',
+      zero: 'No songs yet',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String eventoMonitoreoN(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$n musicians set preferences',
+      one: '1 musician set preferences',
+      zero: 'Nobody has set preferences',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String eventoHayReunion(String grupo) {
+    return '$grupo: there is a meeting that day';
+  }
+
+  @override
+  String eventoNoHayReunion(String grupo) {
+    return '$grupo: no meeting added that day';
+  }
+
+  @override
+  String eventoCronogramaSinDato(String grupo) {
+    return '$grupo: no date or no access to the Schedule';
+  }
+
+  @override
   String cronoVacioConCuenta(String correo) {
     return 'You are not in any group yet with the account $correo. If the leader added you with a different email, ask them to use this one, or sign in with the email they used.';
   }

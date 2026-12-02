@@ -4226,6 +4226,270 @@ abstract class AppLocalizations {
   /// **'Para pedir algo en el momento, usá Pedidos.'**
   String get monitoreoTiempoReal;
 
+  /// No description provided for @eventoBoton.
+  ///
+  /// In es, this message translates to:
+  /// **'Eventos'**
+  String get eventoBoton;
+
+  /// No description provided for @eventoVacio.
+  ///
+  /// In es, this message translates to:
+  /// **'Todavía no hay eventos. Creá el primero para reunir el escenario, el setlist y el monitoreo de un show.'**
+  String get eventoVacio;
+
+  /// No description provided for @eventoVacioConsulta.
+  ///
+  /// In es, this message translates to:
+  /// **'Todavía no hay eventos cargados.'**
+  String get eventoVacioConsulta;
+
+  /// No description provided for @eventoNuevo.
+  ///
+  /// In es, this message translates to:
+  /// **'Nuevo evento'**
+  String get eventoNuevo;
+
+  /// No description provided for @eventoNombre.
+  ///
+  /// In es, this message translates to:
+  /// **'Nombre'**
+  String get eventoNombre;
+
+  /// No description provided for @eventoFecha.
+  ///
+  /// In es, this message translates to:
+  /// **'Fecha'**
+  String get eventoFecha;
+
+  /// No description provided for @eventoHora.
+  ///
+  /// In es, this message translates to:
+  /// **'Hora'**
+  String get eventoHora;
+
+  /// No description provided for @eventoLugar.
+  ///
+  /// In es, this message translates to:
+  /// **'Lugar'**
+  String get eventoLugar;
+
+  /// No description provided for @eventoNotas.
+  ///
+  /// In es, this message translates to:
+  /// **'Notas'**
+  String get eventoNotas;
+
+  /// No description provided for @eventoEstado.
+  ///
+  /// In es, this message translates to:
+  /// **'Estado'**
+  String get eventoEstado;
+
+  /// No description provided for @eventoEstadoPreparacion.
+  ///
+  /// In es, this message translates to:
+  /// **'En preparación'**
+  String get eventoEstadoPreparacion;
+
+  /// No description provided for @eventoEstadoConfirmado.
+  ///
+  /// In es, this message translates to:
+  /// **'Confirmado'**
+  String get eventoEstadoConfirmado;
+
+  /// No description provided for @eventoEstadoRealizado.
+  ///
+  /// In es, this message translates to:
+  /// **'Realizado'**
+  String get eventoEstadoRealizado;
+
+  /// No description provided for @eventoEstadoCancelado.
+  ///
+  /// In es, this message translates to:
+  /// **'Cancelado'**
+  String get eventoEstadoCancelado;
+
+  /// No description provided for @eventoCronograma.
+  ///
+  /// In es, this message translates to:
+  /// **'Cronograma'**
+  String get eventoCronograma;
+
+  /// No description provided for @eventoSinVincular.
+  ///
+  /// In es, this message translates to:
+  /// **'Sin vincular'**
+  String get eventoSinVincular;
+
+  /// No description provided for @eventoGuardar.
+  ///
+  /// In es, this message translates to:
+  /// **'Guardar'**
+  String get eventoGuardar;
+
+  /// No description provided for @eventoGuardado.
+  ///
+  /// In es, this message translates to:
+  /// **'Evento guardado'**
+  String get eventoGuardado;
+
+  /// No description provided for @eventoErrorGuardar.
+  ///
+  /// In es, this message translates to:
+  /// **'No se pudo guardar el evento.'**
+  String get eventoErrorGuardar;
+
+  /// No description provided for @eventoNombreVacio.
+  ///
+  /// In es, this message translates to:
+  /// **'Escribí un nombre para el evento.'**
+  String get eventoNombreVacio;
+
+  /// No description provided for @eventoDuplicar.
+  ///
+  /// In es, this message translates to:
+  /// **'Duplicar'**
+  String get eventoDuplicar;
+
+  /// No description provided for @eventoDuplicado.
+  ///
+  /// In es, this message translates to:
+  /// **'Evento duplicado'**
+  String get eventoDuplicado;
+
+  /// No description provided for @eventoCopia.
+  ///
+  /// In es, this message translates to:
+  /// **'{nombre} (copia)'**
+  String eventoCopia(String nombre);
+
+  /// No description provided for @eventoEliminar.
+  ///
+  /// In es, this message translates to:
+  /// **'Eliminar evento'**
+  String get eventoEliminar;
+
+  /// No description provided for @eventoEliminarConfirma.
+  ///
+  /// In es, this message translates to:
+  /// **'¿Eliminar este evento? No se puede deshacer.'**
+  String get eventoEliminarConfirma;
+
+  /// No description provided for @eventoMaximo.
+  ///
+  /// In es, this message translates to:
+  /// **'Llegaste al máximo de {n} eventos por sala.'**
+  String eventoMaximo(int n);
+
+  /// No description provided for @eventoSinFecha.
+  ///
+  /// In es, this message translates to:
+  /// **'Sin fecha'**
+  String get eventoSinFecha;
+
+  /// No description provided for @eventoResumen.
+  ///
+  /// In es, this message translates to:
+  /// **'Resumen del show'**
+  String get eventoResumen;
+
+  /// No description provided for @eventoEscenarioTitulo.
+  ///
+  /// In es, this message translates to:
+  /// **'Escenario'**
+  String get eventoEscenarioTitulo;
+
+  /// No description provided for @eventoVersionVivo.
+  ///
+  /// In es, this message translates to:
+  /// **'En vivo: sigue los cambios del escenario.'**
+  String get eventoVersionVivo;
+
+  /// No description provided for @eventoVersionFijada.
+  ///
+  /// In es, this message translates to:
+  /// **'Versión fijada ({fecha})'**
+  String eventoVersionFijada(String fecha);
+
+  /// No description provided for @eventoFijarAviso.
+  ///
+  /// In es, this message translates to:
+  /// **'Los cambios nuevos del escenario no afectan este evento.'**
+  String get eventoFijarAviso;
+
+  /// No description provided for @eventoElementosCanales.
+  ///
+  /// In es, this message translates to:
+  /// **'{e} elementos · {c} canales'**
+  String eventoElementosCanales(int e, int c);
+
+  /// No description provided for @eventoFijar.
+  ///
+  /// In es, this message translates to:
+  /// **'Fijar versión'**
+  String get eventoFijar;
+
+  /// No description provided for @eventoFijarDeNuevo.
+  ///
+  /// In es, this message translates to:
+  /// **'Fijar de nuevo'**
+  String get eventoFijarDeNuevo;
+
+  /// No description provided for @eventoVolverVivo.
+  ///
+  /// In es, this message translates to:
+  /// **'Volver al vivo'**
+  String get eventoVolverVivo;
+
+  /// No description provided for @eventoIntegrantes.
+  ///
+  /// In es, this message translates to:
+  /// **'Integrantes'**
+  String get eventoIntegrantes;
+
+  /// No description provided for @eventoSinIntegrantes.
+  ///
+  /// In es, this message translates to:
+  /// **'Sin integrantes anotados en el escenario.'**
+  String get eventoSinIntegrantes;
+
+  /// No description provided for @eventoSetlist.
+  ///
+  /// In es, this message translates to:
+  /// **'Setlist (en vivo)'**
+  String get eventoSetlist;
+
+  /// No description provided for @eventoSetlistN.
+  ///
+  /// In es, this message translates to:
+  /// **'{n, plural, =0{Sin temas todavía} =1{1 tema} other{{n} temas}}'**
+  String eventoSetlistN(int n);
+
+  /// No description provided for @eventoMonitoreoN.
+  ///
+  /// In es, this message translates to:
+  /// **'{n, plural, =0{Nadie indicó preferencias} =1{1 músico indicó preferencias} other{{n} músicos indicaron preferencias}}'**
+  String eventoMonitoreoN(int n);
+
+  /// No description provided for @eventoHayReunion.
+  ///
+  /// In es, this message translates to:
+  /// **'{grupo}: hay reunión ese día'**
+  String eventoHayReunion(String grupo);
+
+  /// No description provided for @eventoNoHayReunion.
+  ///
+  /// In es, this message translates to:
+  /// **'{grupo}: no hay reunión cargada ese día'**
+  String eventoNoHayReunion(String grupo);
+
+  /// No description provided for @eventoCronogramaSinDato.
+  ///
+  /// In es, this message translates to:
+  /// **'{grupo}: sin fecha o sin acceso al Cronograma'**
+  String eventoCronogramaSinDato(String grupo);
+
   /// No description provided for @cronoVacioConCuenta.
   ///
   /// In es, this message translates to:

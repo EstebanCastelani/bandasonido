@@ -2458,6 +2458,174 @@ class AppLocalizationsFr extends AppLocalizations {
       'Pour demander quelque chose tout de suite, utilisez Demandes.';
 
   @override
+  String get eventoBoton => 'Événements';
+
+  @override
+  String get eventoVacio =>
+      'Aucun événement pour l\'instant. Créez le premier pour réunir la scène, le setlist et les retours d\'un show.';
+
+  @override
+  String get eventoVacioConsulta => 'Aucun événement n\'a encore été ajouté.';
+
+  @override
+  String get eventoNuevo => 'Nouvel événement';
+
+  @override
+  String get eventoNombre => 'Nom';
+
+  @override
+  String get eventoFecha => 'Date';
+
+  @override
+  String get eventoHora => 'Heure';
+
+  @override
+  String get eventoLugar => 'Lieu';
+
+  @override
+  String get eventoNotas => 'Notes';
+
+  @override
+  String get eventoEstado => 'Statut';
+
+  @override
+  String get eventoEstadoPreparacion => 'En préparation';
+
+  @override
+  String get eventoEstadoConfirmado => 'Confirmé';
+
+  @override
+  String get eventoEstadoRealizado => 'Réalisé';
+
+  @override
+  String get eventoEstadoCancelado => 'Annulé';
+
+  @override
+  String get eventoCronograma => 'Calendrier';
+
+  @override
+  String get eventoSinVincular => 'Non lié';
+
+  @override
+  String get eventoGuardar => 'Enregistrer';
+
+  @override
+  String get eventoGuardado => 'Événement enregistré';
+
+  @override
+  String get eventoErrorGuardar => 'Impossible d\'enregistrer l\'événement.';
+
+  @override
+  String get eventoNombreVacio => 'Saisissez un nom pour l\'événement.';
+
+  @override
+  String get eventoDuplicar => 'Dupliquer';
+
+  @override
+  String get eventoDuplicado => 'Événement dupliqué';
+
+  @override
+  String eventoCopia(String nombre) {
+    return '$nombre (copie)';
+  }
+
+  @override
+  String get eventoEliminar => 'Supprimer l\'événement';
+
+  @override
+  String get eventoEliminarConfirma =>
+      'Supprimer cet événement ? Action irréversible.';
+
+  @override
+  String eventoMaximo(int n) {
+    return 'Vous avez atteint le maximum de $n événements par salle.';
+  }
+
+  @override
+  String get eventoSinFecha => 'Sans date';
+
+  @override
+  String get eventoResumen => 'Résumé du show';
+
+  @override
+  String get eventoEscenarioTitulo => 'Scène';
+
+  @override
+  String get eventoVersionVivo =>
+      'En direct : suit les changements de la scène.';
+
+  @override
+  String eventoVersionFijada(String fecha) {
+    return 'Version figée ($fecha)';
+  }
+
+  @override
+  String get eventoFijarAviso =>
+      'Les nouveaux changements de la scène n\'affectent pas cet événement.';
+
+  @override
+  String eventoElementosCanales(int e, int c) {
+    return '$e éléments · $c canaux';
+  }
+
+  @override
+  String get eventoFijar => 'Figer la version';
+
+  @override
+  String get eventoFijarDeNuevo => 'Figer à nouveau';
+
+  @override
+  String get eventoVolverVivo => 'Revenir au direct';
+
+  @override
+  String get eventoIntegrantes => 'Membres';
+
+  @override
+  String get eventoSinIntegrantes => 'Aucun membre indiqué sur la scène.';
+
+  @override
+  String get eventoSetlist => 'Setlist (en direct)';
+
+  @override
+  String eventoSetlistN(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$n morceaux',
+      one: '1 morceau',
+      zero: 'Aucun morceau pour l\'instant',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String eventoMonitoreoN(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$n musiciens ont indiqué leurs préférences',
+      one: '1 musicien a indiqué ses préférences',
+      zero: 'Personne n\'a indiqué de préférences',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String eventoHayReunion(String grupo) {
+    return '$grupo : il y a une réunion ce jour-là';
+  }
+
+  @override
+  String eventoNoHayReunion(String grupo) {
+    return '$grupo : aucune réunion ajoutée ce jour-là';
+  }
+
+  @override
+  String eventoCronogramaSinDato(String grupo) {
+    return '$grupo : sans date ou sans accès au calendrier';
+  }
+
+  @override
   String cronoVacioConCuenta(String correo) {
     return 'Vous n’êtes dans aucun groupe avec le compte $correo. Si le responsable vous a ajouté avec un autre e-mail, demandez-lui d’utiliser celui-ci, ou connectez-vous avec l’e-mail qu’il a utilisé.';
   }

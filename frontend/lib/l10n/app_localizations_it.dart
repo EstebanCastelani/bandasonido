@@ -2445,6 +2445,173 @@ class AppLocalizationsIt extends AppLocalizations {
       'Per chiedere qualcosa subito, usa Richieste.';
 
   @override
+  String get eventoBoton => 'Eventi';
+
+  @override
+  String get eventoVacio =>
+      'Non ci sono ancora eventi. Crea il primo per riunire palco, scaletta e monitor di uno show.';
+
+  @override
+  String get eventoVacioConsulta => 'Non ci sono ancora eventi.';
+
+  @override
+  String get eventoNuevo => 'Nuovo evento';
+
+  @override
+  String get eventoNombre => 'Nome';
+
+  @override
+  String get eventoFecha => 'Data';
+
+  @override
+  String get eventoHora => 'Ora';
+
+  @override
+  String get eventoLugar => 'Luogo';
+
+  @override
+  String get eventoNotas => 'Note';
+
+  @override
+  String get eventoEstado => 'Stato';
+
+  @override
+  String get eventoEstadoPreparacion => 'In preparazione';
+
+  @override
+  String get eventoEstadoConfirmado => 'Confermato';
+
+  @override
+  String get eventoEstadoRealizado => 'Svolto';
+
+  @override
+  String get eventoEstadoCancelado => 'Annullato';
+
+  @override
+  String get eventoCronograma => 'Cronoprogramma';
+
+  @override
+  String get eventoSinVincular => 'Non collegato';
+
+  @override
+  String get eventoGuardar => 'Salva';
+
+  @override
+  String get eventoGuardado => 'Evento salvato';
+
+  @override
+  String get eventoErrorGuardar => 'Impossibile salvare l\'evento.';
+
+  @override
+  String get eventoNombreVacio => 'Scrivi un nome per l\'evento.';
+
+  @override
+  String get eventoDuplicar => 'Duplica';
+
+  @override
+  String get eventoDuplicado => 'Evento duplicato';
+
+  @override
+  String eventoCopia(String nombre) {
+    return '$nombre (copia)';
+  }
+
+  @override
+  String get eventoEliminar => 'Elimina evento';
+
+  @override
+  String get eventoEliminarConfirma =>
+      'Eliminare questo evento? Non si può annullare.';
+
+  @override
+  String eventoMaximo(int n) {
+    return 'Hai raggiunto il massimo di $n eventi per sala.';
+  }
+
+  @override
+  String get eventoSinFecha => 'Senza data';
+
+  @override
+  String get eventoResumen => 'Riepilogo dello show';
+
+  @override
+  String get eventoEscenarioTitulo => 'Palco';
+
+  @override
+  String get eventoVersionVivo => 'In diretta: segue le modifiche del palco.';
+
+  @override
+  String eventoVersionFijada(String fecha) {
+    return 'Versione bloccata ($fecha)';
+  }
+
+  @override
+  String get eventoFijarAviso =>
+      'Le nuove modifiche del palco non influiscono su questo evento.';
+
+  @override
+  String eventoElementosCanales(int e, int c) {
+    return '$e elementi · $c canali';
+  }
+
+  @override
+  String get eventoFijar => 'Blocca versione';
+
+  @override
+  String get eventoFijarDeNuevo => 'Blocca di nuovo';
+
+  @override
+  String get eventoVolverVivo => 'Torna alla diretta';
+
+  @override
+  String get eventoIntegrantes => 'Membri';
+
+  @override
+  String get eventoSinIntegrantes => 'Nessun membro indicato sul palco.';
+
+  @override
+  String get eventoSetlist => 'Scaletta (in diretta)';
+
+  @override
+  String eventoSetlistN(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$n brani',
+      one: '1 brano',
+      zero: 'Ancora nessun brano',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String eventoMonitoreoN(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$n musicisti hanno indicato preferenze',
+      one: '1 musicista ha indicato preferenze',
+      zero: 'Nessuno ha indicato preferenze',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String eventoHayReunion(String grupo) {
+    return '$grupo: c\'è una riunione quel giorno';
+  }
+
+  @override
+  String eventoNoHayReunion(String grupo) {
+    return '$grupo: nessuna riunione per quel giorno';
+  }
+
+  @override
+  String eventoCronogramaSinDato(String grupo) {
+    return '$grupo: senza data o senza accesso al cronoprogramma';
+  }
+
+  @override
   String cronoVacioConCuenta(String correo) {
     return 'Non fai ancora parte di nessun gruppo con l’account $correo. Se il responsabile ti ha aggiunto con un’altra email, chiedigli di usare questa, oppure accedi con l’email che ha usato.';
   }

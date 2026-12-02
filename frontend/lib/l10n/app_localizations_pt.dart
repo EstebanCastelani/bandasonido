@@ -2442,6 +2442,173 @@ class AppLocalizationsPt extends AppLocalizations {
   String get monitoreoTiempoReal => 'Para pedir algo na hora, use Pedidos.';
 
   @override
+  String get eventoBoton => 'Eventos';
+
+  @override
+  String get eventoVacio =>
+      'Ainda não há eventos. Crie o primeiro para reunir o palco, o setlist e o monitoramento de um show.';
+
+  @override
+  String get eventoVacioConsulta => 'Ainda não há eventos cadastrados.';
+
+  @override
+  String get eventoNuevo => 'Novo evento';
+
+  @override
+  String get eventoNombre => 'Nome';
+
+  @override
+  String get eventoFecha => 'Data';
+
+  @override
+  String get eventoHora => 'Hora';
+
+  @override
+  String get eventoLugar => 'Local';
+
+  @override
+  String get eventoNotas => 'Notas';
+
+  @override
+  String get eventoEstado => 'Estado';
+
+  @override
+  String get eventoEstadoPreparacion => 'Em preparação';
+
+  @override
+  String get eventoEstadoConfirmado => 'Confirmado';
+
+  @override
+  String get eventoEstadoRealizado => 'Realizado';
+
+  @override
+  String get eventoEstadoCancelado => 'Cancelado';
+
+  @override
+  String get eventoCronograma => 'Cronograma';
+
+  @override
+  String get eventoSinVincular => 'Sem vínculo';
+
+  @override
+  String get eventoGuardar => 'Salvar';
+
+  @override
+  String get eventoGuardado => 'Evento salvo';
+
+  @override
+  String get eventoErrorGuardar => 'Não foi possível salvar o evento.';
+
+  @override
+  String get eventoNombreVacio => 'Escreva um nome para o evento.';
+
+  @override
+  String get eventoDuplicar => 'Duplicar';
+
+  @override
+  String get eventoDuplicado => 'Evento duplicado';
+
+  @override
+  String eventoCopia(String nombre) {
+    return '$nombre (cópia)';
+  }
+
+  @override
+  String get eventoEliminar => 'Excluir evento';
+
+  @override
+  String get eventoEliminarConfirma =>
+      'Excluir este evento? Não é possível desfazer.';
+
+  @override
+  String eventoMaximo(int n) {
+    return 'Você chegou ao máximo de $n eventos por sala.';
+  }
+
+  @override
+  String get eventoSinFecha => 'Sem data';
+
+  @override
+  String get eventoResumen => 'Resumo do show';
+
+  @override
+  String get eventoEscenarioTitulo => 'Palco';
+
+  @override
+  String get eventoVersionVivo => 'Ao vivo: acompanha as mudanças do palco.';
+
+  @override
+  String eventoVersionFijada(String fecha) {
+    return 'Versão fixada ($fecha)';
+  }
+
+  @override
+  String get eventoFijarAviso =>
+      'As novas mudanças do palco não afetam este evento.';
+
+  @override
+  String eventoElementosCanales(int e, int c) {
+    return '$e elementos · $c canais';
+  }
+
+  @override
+  String get eventoFijar => 'Fixar versão';
+
+  @override
+  String get eventoFijarDeNuevo => 'Fixar de novo';
+
+  @override
+  String get eventoVolverVivo => 'Voltar ao vivo';
+
+  @override
+  String get eventoIntegrantes => 'Integrantes';
+
+  @override
+  String get eventoSinIntegrantes => 'Sem integrantes anotados no palco.';
+
+  @override
+  String get eventoSetlist => 'Setlist (ao vivo)';
+
+  @override
+  String eventoSetlistN(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$n temas',
+      one: '1 tema',
+      zero: 'Sem temas ainda',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String eventoMonitoreoN(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$n músicos indicaram preferências',
+      one: '1 músico indicou preferências',
+      zero: 'Ninguém indicou preferências',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String eventoHayReunion(String grupo) {
+    return '$grupo: há reunião nesse dia';
+  }
+
+  @override
+  String eventoNoHayReunion(String grupo) {
+    return '$grupo: sem reunião cadastrada nesse dia';
+  }
+
+  @override
+  String eventoCronogramaSinDato(String grupo) {
+    return '$grupo: sem data ou sem acesso ao Cronograma';
+  }
+
+  @override
   String cronoVacioConCuenta(String correo) {
     return 'Você ainda não está em nenhum grupo com a conta $correo. Se o líder o adicionou com outro e-mail, peça que use este, ou entre com o e-mail que ele usou.';
   }

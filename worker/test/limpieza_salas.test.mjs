@@ -135,6 +135,13 @@ describe('salas abandonadas', () => {
     assert.equal(await borrarSala(P, 't', 'VIEJAMON', f.buscar), 3);
     assert.deepEqual(m.VIEJAMON.monitoreo, []);
   });
+
+  test('borrarSala también borra los eventos', async () => {
+    const m = { VIEJAEVE: { pedidos: [{ id: 'a', createdAt: iso(300), update: iso(300) }], setlist: [], secuencias: [], miembros: [], eventos: [{ id: 'e1', actualizadoEn: iso(250), update: iso(250) }] } };
+    const f = firestore(m);
+    assert.equal(await borrarSala(P, 't', 'VIEJAEVE', f.buscar), 2);
+    assert.deepEqual(m.VIEJAEVE.eventos, []);
+  });
 });
 
 describe('limpiarSalas', () => {

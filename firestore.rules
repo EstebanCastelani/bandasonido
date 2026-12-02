@@ -454,6 +454,41 @@ service cloud.firestore {
       allow delete: if request.auth != null && request.auth.uid == usuarioId;
     }
 
+    // Eventos / shows de la sala (Etapa 8): los crea, edita y borra solo quien es
+    // dueño del escenario de la sala (cuenta real); toda la sala los lee. Un
+    // evento puede llevar una copia "fijada" del escenario (para que cambios
+    // posteriores no alteren un show pasado): se acota el tamaño, el detalle de
+    // cada elemento lo valida la app.
+    match /salas/{salaId}/eventos/{eventoId} {
+      function esDuenoDelEscenario() {
+        return cuentaReal()
+            && exists(/databases/$(database)/documents/salas/$(salaId)/escenario/principal)
+            && get(/databases/$(database)/documents/salas/$(salaId)/escenario/principal).data.duenoUid == request.auth.uid;
+      }
+      function eventoValido(d) {
+        return d.keys().hasOnly(['nombre', 'fecha', 'hora', 'lugar', 'notas', 'estado', 'grupoId', 'grupoNombre', 'fijado', 'duenoUid', 'actualizadoEn'])
+            && d.keys().hasAll(['nombre', 'fecha', 'estado', 'duenoUid', 'actualizadoEn'])
+            && d.nombre is string && d.nombre.size() > 0 && d.nombre.size() <= 80
+            && d.fecha is string && (d.fecha == '' || d.fecha.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$'))
+            && (!('hora' in d) || (d.hora is string && (d.hora == '' || d.hora.matches('^[0-9]{2}:[0-9]{2}$'))))
+            && (!('lugar' in d) || (d.lugar is string && d.lugar.size() <= 80))
+            && (!('notas' in d) || (d.notas is string && d.notas.size() <= 300))
+            && d.estado in ['preparacion', 'confirmado', 'realizado', 'cancelado']
+            && (!('grupoId' in d) || (d.grupoId is string && d.grupoId.size() <= 40))
+            && (!('grupoNombre' in d) || (d.grupoNombre is string && d.grupoNombre.size() <= 80))
+            && (!('fijado' in d) || (d.fijado is map
+                && d.fijado.keys().hasOnly(['nombre', 'elementos', 'entradas', 'observaciones', 'versionOrigen', 'fijadoEn'])
+                && d.fijado.elementos is list && d.fijado.elementos.size() <= 40
+                && d.fijado.entradas is list && d.fijado.entradas.size() <= 64))
+            && d.duenoUid == request.auth.uid
+            && d.actualizadoEn == request.time;
+      }
+      allow read: if request.auth != null && salaId != null && salaId.size() > 0;
+      allow create, update: if esDuenoDelEscenario() && eventoId.size() > 0 && eventoId.size() <= 20
+                            && eventoValido(request.resource.data);
+      allow delete: if esDuenoDelEscenario();
+    }
+
     // Bloqueo total de cualquier otra colección no listada explícitamente.
     match /{document=**} {
       allow read, write: if false;

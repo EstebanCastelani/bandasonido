@@ -866,6 +866,87 @@ for (const juego of juegos) {
       });
     });
 
+    describe('eventos de la sala', () => {
+      const rutaE = (id = 'ev1', sala = SALA) => `salas/${sala}/eventos/${id}`;
+      const rutaEsc = (sala = SALA) => `salas/${sala}/escenario/principal`;
+      const ev = (cambios = {}) => ({
+        nombre: 'Fiesta',
+        fecha: '2026-12-12',
+        hora: '21:00',
+        lugar: 'Club Sur',
+        notas: 'Llegar 17 h',
+        estado: 'confirmado',
+        grupoId: 'g1',
+        grupoNombre: 'Alabanza',
+        duenoUid: 'u1',
+        actualizadoEn: serverTimestamp(),
+        ...cambios,
+      });
+      const fijado = (c = {}) => ({ nombre: 'E', elementos: [], entradas: [], observaciones: '', versionOrigen: 3, fijadoEn: serverTimestamp(), ...c });
+      const conEscenario = async (sala = SALA) => {
+        await limpiar();
+        await sembrar(entorno, rutaEsc(sala), { nombre: 'E', duenoUid: 'u1', version: 1, elementos: [], actualizadoEn: new Date() });
+      };
+
+      it('el dueño del escenario crea, cambia y borra eventos', async () => {
+        await conEscenario();
+        await assertSucceeds(setDoc(doc(p.usuario, rutaE()), ev()));
+        await assertSucceeds(setDoc(doc(p.usuario, rutaE()), ev({ estado: 'realizado', fijado: fijado() })));
+        await assertSucceeds(deleteDoc(doc(p.usuario, rutaE())));
+      });
+      it('quien no es dueño del escenario no escribe pero sí lee', async () => {
+        await conEscenario();
+        await assertFails(setDoc(doc(p.otro, rutaE()), ev({ duenoUid: 'u2' })));
+        await assertSucceeds(setDoc(doc(p.usuario, rutaE()), ev()));
+        await assertSucceeds(getDoc(doc(p.otro, rutaE())));
+        await assertSucceeds(getDoc(doc(p.anonimo, rutaE())));
+        await assertFails(updateDoc(doc(p.otro, rutaE()), { nombre: 'x', actualizadoEn: serverTimestamp() }));
+        await assertFails(deleteDoc(doc(p.otro, rutaE())));
+        await assertFails(getDoc(doc(p.sinSesion, rutaE())));
+      });
+      it('sin escenario en la sala nadie crea eventos', async () => {
+        await limpiar();
+        await assertFails(setDoc(doc(p.usuario, rutaE()), ev()));
+      });
+      it('el escenario de otra sala no da permiso', async () => {
+        await conEscenario('ZZZZ9999');
+        await assertFails(setDoc(doc(p.usuario, rutaE()), ev()));
+      });
+      it('valida nombre, fecha, hora, estado y largos', async () => {
+        await conEscenario();
+        await assertFails(setDoc(doc(p.usuario, rutaE()), ev({ nombre: '' })));
+        await assertFails(setDoc(doc(p.usuario, rutaE()), ev({ nombre: 'a'.repeat(81) })));
+        await assertFails(setDoc(doc(p.usuario, rutaE()), ev({ fecha: '12/12/2026' })));
+        await assertFails(setDoc(doc(p.usuario, rutaE()), ev({ hora: '9pm' })));
+        await assertFails(setDoc(doc(p.usuario, rutaE()), ev({ estado: 'otro' })));
+        await assertFails(setDoc(doc(p.usuario, rutaE()), ev({ lugar: 'a'.repeat(81) })));
+        await assertFails(setDoc(doc(p.usuario, rutaE()), ev({ notas: 'a'.repeat(301) })));
+        await assertFails(setDoc(doc(p.usuario, rutaE()), ev({ basura: 'x' })));
+        await assertFails(setDoc(doc(p.usuario, rutaE()), ev({ duenoUid: 'u2' })));
+        await assertFails(setDoc(doc(p.usuario, rutaE()), ev({ actualizadoEn: new Date(0) })));
+        await assertSucceeds(setDoc(doc(p.usuario, rutaE()), ev({ fecha: '', hora: '' })));
+      });
+      it('la copia fijada acota elementos y entradas', async () => {
+        await conEscenario();
+        const els = Array.from({ length: 41 }, (_, i) => ({ id: `e${i}`, tipo: 'voz', x: 1, y: 1 }));
+        await assertFails(setDoc(doc(p.usuario, rutaE()), ev({ fijado: fijado({ elementos: els }) })));
+        await assertFails(setDoc(doc(p.usuario, rutaE()), ev({ fijado: fijado({ entradas: Array.from({ length: 65 }, (_, i) => ({ id: `c${i}` })) }) })));
+        await assertFails(setDoc(doc(p.usuario, rutaE()), ev({ fijado: fijado({ basura: 1 }) })));
+        await assertFails(setDoc(doc(p.usuario, rutaE()), ev({ fijado: 'no es mapa' })));
+        await assertSucceeds(setDoc(doc(p.usuario, rutaE()), ev({ fijado: fijado({ elementos: els.slice(0, 40) }) })));
+      });
+      it('el id del evento es corto y los eventos de otra sala son aparte', async () => {
+        await conEscenario();
+        await assertFails(setDoc(doc(p.usuario, rutaE('x'.repeat(21))), ev()));
+        await assertSucceeds(setDoc(doc(p.usuario, rutaE('x'.repeat(20))), ev()));
+        await entorno.withSecurityRulesDisabled(async (c) => {
+          await setDoc(doc(c.firestore(), rutaE('ev1', 'ZZZZ9999')), { nombre: 'Otra sala' });
+        });
+        const otra = await assertSucceeds(getDoc(doc(p.otro, rutaE('ev1', 'ZZZZ9999'))));
+        assert.equal(otra.data().nombre, 'Otra sala');
+      });
+    });
+
     describe('lo que no está listado', () => {
       it('cualquier otra colección está cerrada', async () => {
         await limpiar();

@@ -16,7 +16,13 @@ import 'dart:math';
 
 import 'package:appsonido_frontend/l10n/app_localizations.dart';
 import 'package:appsonido_frontend/main.dart'
-    show AppColorX, AuthService, L10nContexto;
+    show
+        AppColorX,
+        AuthService,
+        GruposService,
+        L10nContexto,
+        SetlistService,
+        fechaIso;
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/foundation.dart' show ValueListenable;
 import 'package:flutter/material.dart';
@@ -839,6 +845,36 @@ class EscenarioService {
   static Future<void> guardarMonitoreo(String codigo, PrefMonitoreo p) =>
       _monitoreo(codigo).doc(p.id).set(datosMonitoreo(p));
 
+  static CollectionReference<Map<String, dynamic>> _eventos(String codigo) =>
+      FirebaseFirestore.instance
+          .collection('salas')
+          .doc(codigo)
+          .collection('eventos');
+
+  /// Los eventos de la sala, ya ordenados.
+  static Stream<List<EventoShow>> streamEventos(String codigo) =>
+      _eventos(codigo).snapshots().map((s) => ordenarEventos([
+            for (final d in s.docs)
+              if (EventoShow.deDatos(d.id, d.data()) != null)
+                EventoShow.deDatos(d.id, d.data())!,
+          ]));
+
+  /// Lo que se escribe en Firestore para un evento.
+  @visibleForTesting
+  static Map<String, dynamic> datosEvento(EventoShow e, String duenoUid) =>
+      {...e.aMapa(duenoUid), 'actualizadoEn': FieldValue.serverTimestamp()};
+
+  static Future<void> guardarEvento(String codigo, EventoShow e) {
+    final uid = AuthService.currentUser?.uid;
+    if (uid == null) {
+      throw StateError('Hace falta una cuenta para guardar el evento');
+    }
+    return _eventos(codigo).doc(e.id).set(datosEvento(e, uid));
+  }
+
+  static Future<void> eliminarEvento(String codigo, String id) =>
+      _eventos(codigo).doc(id).delete();
+
   static CollectionReference<Map<String, dynamic>> _notas(String codigo) =>
       _ref(codigo).collection('notas');
 
@@ -1055,6 +1091,309 @@ String lineaDePreferencia(
       if (p.niveles[f.clave] != null)
         '${f.nombre}: ${p.niveles[f.clave]!.nombre(l)}'
   ].join(' · ');
+}
+
+// --- EVENTOS / SHOWS (Etapa 8) ---
+//
+// Un evento es una ficha dentro de la sala (salas/{codigo}/eventos/{id}) que
+// reúne lo que ya existe sin duplicarlo: el escenario con su Input List y el
+// Rider, los integrantes (salen del escenario), el setlist de la sala (en
+// vivo), las preferencias de monitoreo y, si se quiere, un vínculo a un grupo
+// del Cronograma (solo el id y el nombre; sus datos no se copian). Los crea y
+// edita quien es dueño del escenario; el resto consulta.
+//
+// El escenario del evento sigue al vivo hasta que se "fija la versión": ahí se
+// guarda una copia congelada y el evento muestra esa copia, así los cambios
+// posteriores del escenario no alteran un show ya armado ni uno pasado.
+
+const int kMaxEventos = 20;
+const int kMaxNombreEvento = 80;
+const int kMaxLugarEvento = 80;
+const int kMaxNotasEvento = 300;
+
+enum EstadoEvento {
+  preparacion,
+  confirmado,
+  realizado,
+  cancelado;
+
+  static EstadoEvento deClave(Object? c) {
+    for (final e in values) {
+      if (e.name == c) return e;
+    }
+    return preparacion;
+  }
+
+  /// Los que todavía están por hacerse.
+  bool get activo => this == preparacion || this == confirmado;
+
+  String nombre(AppLocalizations l) => switch (this) {
+        preparacion => l.eventoEstadoPreparacion,
+        confirmado => l.eventoEstadoConfirmado,
+        realizado => l.eventoEstadoRealizado,
+        cancelado => l.eventoEstadoCancelado,
+      };
+}
+
+/// 'AAAA-MM-DD' si es una fecha real; si no, ''.
+String fechaEventoValida(Object? v) {
+  if (v is! String || !RegExp(r'^\d{4}-\d{2}-\d{2}$').hasMatch(v)) return '';
+  final d = DateTime.tryParse(v);
+  return (d == null || d.toIso8601String().substring(0, 10) != v) ? '' : v;
+}
+
+/// 'HH:MM' si es una hora real; si no, ''.
+String horaEventoValida(Object? v) {
+  if (v is! String || !RegExp(r'^\d{2}:\d{2}$').hasMatch(v)) return '';
+  final h = int.parse(v.substring(0, 2));
+  final m = int.parse(v.substring(3));
+  return (h > 23 || m > 59) ? '' : v;
+}
+
+/// La copia congelada del escenario que lleva un evento.
+class FijadoEvento {
+  final String nombre;
+  final List<ElementoEscenario> elementos;
+  final List<EntradaEscenario> entradas;
+  final String observaciones;
+
+  /// La versión del escenario de la que salió la copia.
+  final int versionOrigen;
+
+  /// Cuándo se fijó; null mientras no se guardó (el servidor pone la fecha).
+  final DateTime? fijadoEn;
+
+  const FijadoEvento({
+    required this.nombre,
+    required this.elementos,
+    required this.entradas,
+    required this.observaciones,
+    required this.versionOrigen,
+    this.fijadoEn,
+  });
+
+  static FijadoEvento desdeEscenario(Escenario e) => FijadoEvento(
+        nombre: e.nombre,
+        elementos: List.of(e.elementos),
+        entradas: List.of(e.entradas),
+        observaciones: e.observaciones,
+        versionOrigen: e.version,
+      );
+
+  /// El escenario que se muestra cuando el evento tiene versión fijada.
+  Escenario comoEscenario(String duenoUid) => Escenario(
+        nombre: nombre,
+        duenoUid: duenoUid,
+        version: versionOrigen,
+        elementos: elementos,
+        entradas: entradas,
+        observaciones: observaciones,
+        actualizadoEn: fijadoEn,
+      );
+
+  Map<String, dynamic> aMapa() => {
+        'nombre': nombre,
+        'elementos': [for (final x in elementos) x.aMapa()],
+        'entradas': [for (final x in entradas) x.aMapa()],
+        'observaciones': observaciones,
+        'versionOrigen': versionOrigen,
+        'fijadoEn': fijadoEn == null
+            ? FieldValue.serverTimestamp()
+            : Timestamp.fromDate(fijadoEn!),
+      };
+
+  /// Lee la copia guardada de forma defensiva (null si no sirve).
+  static FijadoEvento? deMapa(Object? m) {
+    if (m is! Map) return null;
+    final version = m['versionOrigen'];
+    final e = Escenario.deDatos({
+      'duenoUid': '-',
+      'version': version is int ? version : 0,
+      'nombre': m['nombre'],
+      'elementos': m['elementos'],
+      'entradas': m['entradas'],
+      'observaciones': m['observaciones'],
+    });
+    if (e == null) return null;
+    final fecha = m['fijadoEn'];
+    return FijadoEvento(
+      nombre: e.nombre,
+      elementos: e.elementos,
+      entradas: e.entradas,
+      observaciones: e.observaciones,
+      versionOrigen: e.version,
+      fijadoEn: fecha is Timestamp ? fecha.toDate() : null,
+    );
+  }
+}
+
+class EventoShow {
+  final String id;
+  final String nombre;
+
+  /// 'AAAA-MM-DD' o '' si todavía no tiene fecha.
+  final String fecha;
+
+  /// 'HH:MM' o ''.
+  final String hora;
+  final String lugar;
+  final String notas;
+  final EstadoEvento estado;
+
+  /// Vínculo opcional a un grupo del Cronograma (solo id y nombre).
+  final String grupoId;
+  final String grupoNombre;
+  final FijadoEvento? fijado;
+
+  const EventoShow({
+    required this.id,
+    required this.nombre,
+    this.fecha = '',
+    this.hora = '',
+    this.lugar = '',
+    this.notas = '',
+    this.estado = EstadoEvento.preparacion,
+    this.grupoId = '',
+    this.grupoNombre = '',
+    this.fijado,
+  });
+
+  static const Object _igual = Object();
+
+  EventoShow copiar({
+    String? nombre,
+    String? fecha,
+    String? hora,
+    String? lugar,
+    String? notas,
+    EstadoEvento? estado,
+    String? grupoId,
+    String? grupoNombre,
+    Object? fijado = _igual,
+  }) =>
+      EventoShow(
+        id: id,
+        nombre:
+            nombre == null ? this.nombre : _recortar(nombre, kMaxNombreEvento),
+        fecha: fecha == null ? this.fecha : fechaEventoValida(fecha),
+        hora: hora == null ? this.hora : horaEventoValida(hora),
+        lugar: lugar == null ? this.lugar : _recortar(lugar, kMaxLugarEvento),
+        notas: notas == null ? this.notas : _recortar(notas, kMaxNotasEvento),
+        estado: estado ?? this.estado,
+        grupoId: grupoId == null ? this.grupoId : _recortar(grupoId, 40),
+        grupoNombre:
+            grupoNombre == null ? this.grupoNombre : _recortar(grupoNombre, 80),
+        fijado:
+            identical(fijado, _igual) ? this.fijado : fijado as FijadoEvento?,
+      );
+
+  Map<String, dynamic> aMapa(String duenoUid) => {
+        'nombre': nombre,
+        'fecha': fecha,
+        'hora': hora,
+        'lugar': lugar,
+        'notas': notas,
+        'estado': estado.name,
+        if (grupoId.isNotEmpty) 'grupoId': grupoId,
+        if (grupoId.isNotEmpty) 'grupoNombre': grupoNombre,
+        if (fijado != null) 'fijado': fijado!.aMapa(),
+        'duenoUid': duenoUid,
+      };
+
+  /// Lee un evento guardado de forma defensiva (null si no sirve).
+  static EventoShow? deDatos(String id, Map<String, dynamic>? d) {
+    if (d == null || id.isEmpty) return null;
+    final nombre = _recortar(d['nombre'], kMaxNombreEvento);
+    if (nombre.isEmpty) return null;
+    return EventoShow(
+      id: id,
+      nombre: nombre,
+      fecha: fechaEventoValida(d['fecha']),
+      hora: horaEventoValida(d['hora']),
+      lugar: _recortar(d['lugar'], kMaxLugarEvento),
+      notas: _recortar(d['notas'], kMaxNotasEvento),
+      estado: EstadoEvento.deClave(d['estado']),
+      grupoId: _recortar(d['grupoId'], 40),
+      grupoNombre: _recortar(d['grupoNombre'], 80),
+      fijado: FijadoEvento.deMapa(d['fijado']),
+    );
+  }
+}
+
+/// Un id corto para un evento nuevo.
+String idEvento([Random? azar]) {
+  final r = azar ?? Random();
+  const letras = 'abcdefghijklmnopqrstuvwxyz0123456789';
+  return List.generate(8, (_) => letras[r.nextInt(letras.length)]).join();
+}
+
+/// Primero los que están por hacerse (la fecha más próxima arriba, los que
+/// todavía no tienen fecha al final de ese grupo) y después los realizados o
+/// cancelados (el más reciente primero).
+List<EventoShow> ordenarEventos(Iterable<EventoShow> eventos) {
+  int clave(EventoShow e) => e.estado.activo ? 0 : 1;
+  final lista = List.of(eventos);
+  lista.sort((a, b) {
+    final g = clave(a).compareTo(clave(b));
+    if (g != 0) return g;
+    if (a.fecha.isEmpty != b.fecha.isEmpty) return a.fecha.isEmpty ? 1 : -1;
+    final c = a.estado.activo
+        ? a.fecha.compareTo(b.fecha)
+        : b.fecha.compareTo(a.fecha);
+    return c != 0
+        ? c
+        : a.nombre.toLowerCase().compareTo(b.nombre.toLowerCase());
+  });
+  return lista;
+}
+
+/// El escenario que muestra un evento: la copia fijada o, si no hay, el vivo.
+Escenario escenarioDelEvento(Escenario vivo, EventoShow e) =>
+    e.fijado?.comoEscenario(vivo.duenoUid) ?? vivo;
+
+/// Fija la versión: copia el escenario actual dentro del evento.
+EventoShow fijarVersion(EventoShow e, Escenario vivo) =>
+    e.copiar(fijado: FijadoEvento.desdeEscenario(vivo));
+
+/// Un evento nuevo a partir de otro (configuración habitual): mismo lugar,
+/// hora, vínculo y versión fijada; sin fecha y en preparación.
+EventoShow duplicarEvento(EventoShow e, String id, String nombre) => EventoShow(
+      id: id,
+      nombre: _recortar(nombre, kMaxNombreEvento),
+      hora: e.hora,
+      lugar: e.lugar,
+      notas: e.notas,
+      grupoId: e.grupoId,
+      grupoNombre: e.grupoNombre,
+      fijado: e.fijado == null
+          ? null
+          : FijadoEvento(
+              nombre: e.fijado!.nombre,
+              elementos: e.fijado!.elementos,
+              entradas: e.fijado!.entradas,
+              observaciones: e.fijado!.observaciones,
+              versionOrigen: e.fijado!.versionOrigen,
+              fijadoEn: e.fijado!.fijadoEn),
+    );
+
+/// Los integrantes que figuran en el escenario (plano e Input List), sin
+/// repetir y por orden alfabético.
+List<String> integrantesDe(Escenario e) {
+  final vistos = <String, String>{};
+  void sumar(String nombre) {
+    final n = nombre.trim();
+    if (n.isNotEmpty) vistos.putIfAbsent(n.toLowerCase(), () => n);
+  }
+
+  for (final x in e.elementos) {
+    sumar(x.integrante);
+  }
+  for (final x in e.entradas) {
+    sumar(x.integrante);
+  }
+  final lista = vistos.values.toList()
+    ..sort((a, b) => a.toLowerCase().compareTo(b.toLowerCase()));
+  return lista;
 }
 
 // --- RIDER TÉCNICO (Etapa 6) ---
@@ -1378,12 +1717,24 @@ class _EscenarioTabState extends State<EscenarioTab> {
       EscenarioService.streamNotas(widget.codigoSala);
   late Stream<Map<String, PrefMonitoreo>> _monitoreo =
       EscenarioService.streamMonitoreo(widget.codigoSala);
+  late Stream<List<EventoShow>> _eventos =
+      EscenarioService.streamEventos(widget.codigoSala);
+  late Stream<List<String>> _setlist = _titulosDelSetlist(widget.codigoSala);
+
+  static Stream<List<String>> _titulosDelSetlist(String codigo) =>
+      SetlistService.streamSetlist(codigo).map((s) => [
+            for (final d in s.docs)
+              if ((d.data()['titulo'] as String? ?? '').trim().isNotEmpty)
+                (d.data()['titulo'] as String).trim()
+          ]);
   bool _creando = false;
 
   void _reintentar() => setState(() {
         _stream = EscenarioService.stream(widget.codigoSala);
         _notas = EscenarioService.streamNotas(widget.codigoSala);
         _monitoreo = EscenarioService.streamMonitoreo(widget.codigoSala);
+        _eventos = EscenarioService.streamEventos(widget.codigoSala);
+        _setlist = _titulosDelSetlist(widget.codigoSala);
       });
 
   Future<void> _crear() async {
@@ -1396,6 +1747,30 @@ class _EscenarioTabState extends State<EscenarioTab> {
       mensajero.showSnackBar(SnackBar(content: Text(l.errorGenerico)));
     } finally {
       if (mounted) setState(() => _creando = false);
+    }
+  }
+
+  /// Los grupos del Cronograma a los que esta cuenta puede acceder.
+  static Future<List<({String id, String nombre})>>
+      _gruposDelCronograma() async {
+    try {
+      final grupos = await GruposService.cargarMisGrupos();
+      return [for (final g in grupos) (id: g.id, nombre: g.nombre)];
+    } catch (_) {
+      return const [];
+    }
+  }
+
+  /// ¿Hay una reunión de ese grupo en esa fecha? null si no se puede saber
+  /// (sin acceso o sin conexión).
+  static Future<bool?> _hayReunion(String grupoId, String fecha) async {
+    try {
+      final f = DateTime.parse(fecha);
+      final reuniones =
+          await GruposService.cargarReunionesDelMes(grupoId, f.year, f.month);
+      return reuniones.any((r) => r.fecha == fecha);
+    } catch (_) {
+      return null;
     }
   }
 
@@ -1430,21 +1805,37 @@ class _EscenarioTabState extends State<EscenarioTab> {
           builder: (context, notas) =>
               StreamBuilder<Map<String, PrefMonitoreo>>(
             stream: _monitoreo,
-            builder: (context, monitoreo) => EscenarioEditor(
-              key: ValueKey('escenario_${widget.codigoSala}'),
-              escenario: e,
-              soloLectura: !dueno,
-              alGuardar: (n) => EscenarioService.guardar(widget.codigoSala, n),
-              versionRemota: () =>
-                  EscenarioService.versionRemota(widget.codigoSala),
-              alEliminar: () => EscenarioService.eliminar(widget.codigoSala),
-              notas: notas.data ?? const {},
-              alGuardarNota: (id, t) =>
-                  EscenarioService.guardarNota(widget.codigoSala, id, t),
-              monitoreo: monitoreo.data ?? const {},
-              miUid: AuthService.currentUser?.uid,
-              alGuardarMonitoreo: (p) =>
-                  EscenarioService.guardarMonitoreo(widget.codigoSala, p),
+            builder: (context, monitoreo) => StreamBuilder<List<EventoShow>>(
+              stream: _eventos,
+              builder: (context, eventos) => StreamBuilder<List<String>>(
+                stream: _setlist,
+                builder: (context, setlist) => EscenarioEditor(
+                  key: ValueKey('escenario_${widget.codigoSala}'),
+                  escenario: e,
+                  soloLectura: !dueno,
+                  alGuardar: (n) =>
+                      EscenarioService.guardar(widget.codigoSala, n),
+                  versionRemota: () =>
+                      EscenarioService.versionRemota(widget.codigoSala),
+                  alEliminar: () =>
+                      EscenarioService.eliminar(widget.codigoSala),
+                  notas: notas.data ?? const {},
+                  alGuardarNota: (id, t) =>
+                      EscenarioService.guardarNota(widget.codigoSala, id, t),
+                  monitoreo: monitoreo.data ?? const {},
+                  miUid: AuthService.currentUser?.uid,
+                  alGuardarMonitoreo: (p) =>
+                      EscenarioService.guardarMonitoreo(widget.codigoSala, p),
+                  eventos: eventos.data ?? const [],
+                  alGuardarEvento: (e) =>
+                      EscenarioService.guardarEvento(widget.codigoSala, e),
+                  alEliminarEvento: (id) =>
+                      EscenarioService.eliminarEvento(widget.codigoSala, id),
+                  titulosSetlist: setlist.data ?? const [],
+                  gruposCronograma: _gruposDelCronograma,
+                  hayReunionCronograma: _hayReunion,
+                ),
+              ),
             ),
           ),
         );
@@ -1512,6 +1903,18 @@ class EscenarioEditor extends StatefulWidget {
   final String? miUid;
   final Future<void> Function(PrefMonitoreo pref)? alGuardarMonitoreo;
 
+  /// Eventos / shows de la sala y cómo guardarlos o borrarlos (solo el dueño
+  /// del escenario). [titulosSetlist] es el setlist de la sala en vivo;
+  /// [gruposCronograma] y [hayReunionCronograma] enlazan con el Cronograma de
+  /// grupos (opcional).
+  final List<EventoShow> eventos;
+  final Future<void> Function(EventoShow evento)? alGuardarEvento;
+  final Future<void> Function(String id)? alEliminarEvento;
+  final List<String> titulosSetlist;
+  final Future<List<({String id, String nombre})>> Function()? gruposCronograma;
+  final Future<bool?> Function(String grupoId, String fecha)?
+      hayReunionCronograma;
+
   const EscenarioEditor({
     super.key,
     required this.escenario,
@@ -1526,6 +1929,12 @@ class EscenarioEditor extends StatefulWidget {
     this.monitoreo = const {},
     this.miUid,
     this.alGuardarMonitoreo,
+    this.eventos = const [],
+    this.alGuardarEvento,
+    this.alEliminarEvento,
+    this.titulosSetlist = const [],
+    this.gruposCronograma,
+    this.hayReunionCronograma,
   });
 
   @override
@@ -1540,6 +1949,10 @@ class _EscenarioEditorState extends State<EscenarioEditor>
   late String _observaciones;
   late final ValueNotifier<Map<String, PrefMonitoreo>> _monitoreo =
       ValueNotifier(widget.monitoreo);
+  late final ValueNotifier<_DatosShow> _show = ValueNotifier(_datosShow());
+
+  _DatosShow _datosShow() => _DatosShow(widget.eventos, widget.titulosSetlist,
+      widget.monitoreo.values.where((p) => !p.vacia).length);
 
   /// La versión sobre la que se basa el próximo guardado.
   late int _version;
@@ -1579,10 +1992,15 @@ class _EscenarioEditorState extends State<EscenarioEditor>
   @override
   void didUpdateWidget(EscenarioEditor viejo) {
     super.didUpdateWidget(viejo);
-    if (!identical(viejo.monitoreo, widget.monitoreo)) {
-      // Se avisa después de construir: la pantalla de monitoreo escucha.
+    if (!identical(viejo.monitoreo, widget.monitoreo) ||
+        !identical(viejo.eventos, widget.eventos) ||
+        !identical(viejo.titulosSetlist, widget.titulosSetlist)) {
+      // Se avisa después de construir: las pantallas de monitoreo y de
+      // eventos escuchan.
       WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted) _monitoreo.value = widget.monitoreo;
+        if (!mounted) return;
+        _monitoreo.value = widget.monitoreo;
+        _show.value = _datosShow();
       });
     }
     final r = widget.escenario;
@@ -1604,6 +2022,7 @@ class _EscenarioEditorState extends State<EscenarioEditor>
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     _monitoreo.dispose();
+    _show.dispose();
     _reloj?.cancel();
     _relojSinRed?.cancel();
     // Al salir de la pantalla no se pierde lo pendiente.
@@ -1619,6 +2038,26 @@ class _EscenarioEditorState extends State<EscenarioEditor>
       entradas: List.of(_entradas),
       observaciones: _observaciones,
       version: version);
+
+  /// Abre la lista de eventos con el escenario actual del editor.
+  void _abrirEventos() {
+    final vivo = _actual(_version);
+    Navigator.of(context).push(MaterialPageRoute<void>(
+      builder: (_) => _EventosPantalla(
+        datos: _show,
+        vivo: vivo,
+        soloLectura: widget.soloLectura,
+        acciones: _AccionesEventos(
+          alGuardar: widget.alGuardarEvento,
+          alEliminar: widget.alEliminarEvento,
+          grupos: widget.gruposCronograma,
+          hayReunion: widget.hayReunionCronograma,
+          vistaPrevia: widget.vistaPreviaPdf,
+          compartir: widget.compartirPdf,
+        ),
+      ),
+    ));
+  }
 
   /// Abre las preferencias de monitoreo con el plano actual del editor.
   void _abrirMonitoreo() {
@@ -1937,6 +2376,11 @@ class _EscenarioEditorState extends State<EscenarioEditor>
                 onPressed: _abrirMonitoreo,
                 icon: const Icon(Icons.headphones_outlined),
                 label: Text(l.monitoreoBoton),
+              ),
+              OutlinedButton.icon(
+                onPressed: _abrirEventos,
+                icon: const Icon(Icons.event_note_outlined),
+                label: Text(l.eventoBoton),
               ),
             ]),
           ),
@@ -2463,6 +2907,534 @@ class _SelectorVista extends StatelessWidget {
           ],
           selected: {vista},
           onSelectionChanged: (s) => alCambiar(s.first),
+        ),
+      ),
+    );
+  }
+}
+
+/// Lo que se ve de la sala en el resumen de un show (todo en vivo).
+class _DatosShow {
+  final List<EventoShow> eventos;
+  final List<String> setlist;
+  final int musicosConPreferencias;
+  const _DatosShow(this.eventos, this.setlist, this.musicosConPreferencias);
+}
+
+/// Lo que las pantallas de eventos necesitan del exterior (se puede cambiar
+/// para probar sin Firebase).
+class _AccionesEventos {
+  final Future<void> Function(EventoShow)? alGuardar;
+  final Future<void> Function(String id)? alEliminar;
+  final Future<List<({String id, String nombre})>> Function()? grupos;
+  final Future<bool?> Function(String grupoId, String fecha)? hayReunion;
+  final Widget Function(Uint8List pdf)? vistaPrevia;
+  final Future<void> Function(Uint8List pdf, String nombre)? compartir;
+  const _AccionesEventos({
+    this.alGuardar,
+    this.alEliminar,
+    this.grupos,
+    this.hayReunion,
+    this.vistaPrevia,
+    this.compartir,
+  });
+}
+
+String _fechaLegible(BuildContext context, String iso) {
+  final l = context.l10n;
+  final f = fechaEventoValida(iso);
+  if (f.isEmpty) return l.eventoSinFecha;
+  return DateFormat.yMMMd(Localizations.localeOf(context).toString())
+      .format(DateTime.parse(f));
+}
+
+String _cuando(BuildContext context, EventoShow e) => [
+      _fechaLegible(context, e.fecha),
+      if (e.hora.isNotEmpty) e.hora,
+      if (e.lugar.isNotEmpty) e.lugar,
+    ].join(' · ');
+
+/// La lista de eventos de la sala.
+class _EventosPantalla extends StatelessWidget {
+  final ValueListenable<_DatosShow> datos;
+  final Escenario vivo;
+  final bool soloLectura;
+  final _AccionesEventos acciones;
+  const _EventosPantalla({
+    required this.datos,
+    required this.vivo,
+    required this.soloLectura,
+    required this.acciones,
+  });
+
+  void _abrir(BuildContext context, EventoShow e) {
+    Navigator.of(context).push(MaterialPageRoute<void>(
+      builder: (_) => _EventoPantalla(
+        inicial: e,
+        datos: datos,
+        vivo: vivo,
+        soloLectura: soloLectura,
+        acciones: acciones,
+      ),
+    ));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l = context.l10n;
+    final tema = Theme.of(context);
+    return Scaffold(
+      appBar: AppBar(title: Text(l.eventoBoton)),
+      body: SafeArea(
+        child: ValueListenableBuilder<_DatosShow>(
+          valueListenable: datos,
+          builder: (context, d, _) {
+            final lista = ordenarEventos(d.eventos);
+            return ListView(padding: const EdgeInsets.all(12), children: [
+              if (lista.isEmpty)
+                Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 12),
+                  child: Text(
+                      soloLectura ? l.eventoVacioConsulta : l.eventoVacio,
+                      textAlign: TextAlign.center,
+                      style: tema.textTheme.bodySmall),
+                ),
+              for (final e in lista)
+                Card(
+                  margin: const EdgeInsets.only(bottom: 8),
+                  child: ListTile(
+                    title: Text(e.nombre),
+                    subtitle:
+                        Text('${_cuando(context, e)}\n${e.estado.nombre(l)}'),
+                    isThreeLine: true,
+                    onTap: () => _abrir(context, e),
+                  ),
+                ),
+              if (!soloLectura && acciones.alGuardar != null)
+                OutlinedButton.icon(
+                  onPressed: () {
+                    if (lista.length >= kMaxEventos) {
+                      ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(content: Text(l.eventoMaximo(kMaxEventos))));
+                      return;
+                    }
+                    _abrir(
+                        context,
+                        EventoShow(
+                            id: idEvento(),
+                            nombre: vivo.nombre.isEmpty
+                                ? l.escenarioNombreDefecto
+                                : vivo.nombre));
+                  },
+                  icon: const Icon(Icons.add),
+                  label: Text(l.eventoNuevo),
+                ),
+            ]);
+          },
+        ),
+      ),
+    );
+  }
+}
+
+/// La ficha de un evento (el dueño la edita) y el resumen del show.
+class _EventoPantalla extends StatefulWidget {
+  final EventoShow inicial;
+  final ValueListenable<_DatosShow> datos;
+  final Escenario vivo;
+  final bool soloLectura;
+  final _AccionesEventos acciones;
+  const _EventoPantalla({
+    required this.inicial,
+    required this.datos,
+    required this.vivo,
+    required this.soloLectura,
+    required this.acciones,
+  });
+
+  @override
+  State<_EventoPantalla> createState() => _EventoPantallaState();
+}
+
+class _EventoPantallaState extends State<_EventoPantalla> {
+  late final TextEditingController _nombre =
+      TextEditingController(text: widget.inicial.nombre);
+  late final TextEditingController _lugar =
+      TextEditingController(text: widget.inicial.lugar);
+  late final TextEditingController _notas =
+      TextEditingController(text: widget.inicial.notas);
+  late String _fecha = widget.inicial.fecha;
+  late String _hora = widget.inicial.hora;
+  late EstadoEvento _estado = widget.inicial.estado;
+  late String _grupoId = widget.inicial.grupoId;
+  late String _grupoNombre = widget.inicial.grupoNombre;
+  bool _ocupado = false;
+  late final Future<List<({String id, String nombre})>>? _grupos =
+      widget.acciones.grupos?.call();
+
+  bool get _edita => !widget.soloLectura && widget.acciones.alGuardar != null;
+
+  @override
+  void dispose() {
+    _nombre.dispose();
+    _lugar.dispose();
+    _notas.dispose();
+    super.dispose();
+  }
+
+  /// Lo último que hay guardado de este evento (o el inicial si es nuevo).
+  EventoShow _guardado(_DatosShow d) {
+    for (final e in d.eventos) {
+      if (e.id == widget.inicial.id) return e;
+    }
+    return widget.inicial;
+  }
+
+  Future<void> _guardar(EventoShow nuevo, {String? mensaje}) async {
+    final l = context.l10n;
+    final mensajero = ScaffoldMessenger.of(context);
+    setState(() => _ocupado = true);
+    try {
+      await widget.acciones.alGuardar!(nuevo);
+      mensajero
+          .showSnackBar(SnackBar(content: Text(mensaje ?? l.eventoGuardado)));
+    } catch (_) {
+      mensajero.showSnackBar(SnackBar(content: Text(l.eventoErrorGuardar)));
+    } finally {
+      if (mounted) setState(() => _ocupado = false);
+    }
+  }
+
+  Future<void> _guardarFicha(EventoShow base) {
+    final l = context.l10n;
+    if (_nombre.text.trim().isEmpty) {
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(l.eventoNombreVacio)));
+      return Future.value();
+    }
+    return _guardar(base.copiar(
+      nombre: _nombre.text.trim(),
+      fecha: _fecha,
+      hora: _hora,
+      lugar: _lugar.text.trim(),
+      notas: _notas.text.trim(),
+      estado: _estado,
+      grupoId: _grupoId,
+      grupoNombre: _grupoId.isEmpty ? '' : _grupoNombre,
+    ));
+  }
+
+  Future<void> _elegirFecha() async {
+    final hoy = DateTime.now();
+    final actual = DateTime.tryParse(_fecha) ?? hoy;
+    final r = await showDatePicker(
+      context: context,
+      initialDate: actual,
+      firstDate: DateTime(hoy.year - 5),
+      lastDate: DateTime(hoy.year + 10),
+    );
+    if (r != null) setState(() => _fecha = fechaIso(r));
+  }
+
+  Future<void> _elegirHora() async {
+    final partes = _hora.split(':');
+    final inicial = partes.length == 2
+        ? TimeOfDay(
+            hour: int.tryParse(partes[0]) ?? 20,
+            minute: int.tryParse(partes[1]) ?? 0)
+        : const TimeOfDay(hour: 20, minute: 0);
+    final r = await showTimePicker(context: context, initialTime: inicial);
+    if (r != null) {
+      setState(() => _hora =
+          '${r.hour.toString().padLeft(2, '0')}:${r.minute.toString().padLeft(2, '0')}');
+    }
+  }
+
+  Future<void> _duplicar(EventoShow base) async {
+    final l = context.l10n;
+    if (widget.datos.value.eventos.length >= kMaxEventos) {
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(l.eventoMaximo(kMaxEventos))));
+      return;
+    }
+    await _guardar(duplicarEvento(base, idEvento(), l.eventoCopia(base.nombre)),
+        mensaje: l.eventoDuplicado);
+  }
+
+  Future<void> _eliminar() async {
+    final l = context.l10n;
+    final navegador = Navigator.of(context);
+    final si = await showDialog<bool>(
+      context: context,
+      builder: (c) => AlertDialog(
+        title: Text(l.eventoEliminar),
+        content: Text(l.eventoEliminarConfirma),
+        actions: [
+          TextButton(
+              onPressed: () => Navigator.pop(c, false),
+              child: Text(l.cancelar)),
+          TextButton(
+              onPressed: () => Navigator.pop(c, true), child: Text(l.eliminar)),
+        ],
+      ),
+    );
+    if (si != true) return;
+    try {
+      await widget.acciones.alEliminar?.call(widget.inicial.id);
+      navegador.pop();
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(l.eventoErrorGuardar)));
+      }
+    }
+  }
+
+  void _verRider(EventoShow e) {
+    Navigator.of(context).push(MaterialPageRoute<void>(
+      fullscreenDialog: true,
+      builder: (_) => _RiderPantalla(
+        base: escenarioDelEvento(widget.vivo, e),
+        soloLectura: true,
+        vistaPrevia: widget.acciones.vistaPrevia,
+        compartir: widget.acciones.compartir,
+        alCambiarObservaciones: (_) {},
+      ),
+    ));
+  }
+
+  Widget _bloque(String titulo, List<Widget> hijos) => Card(
+        margin: const EdgeInsets.only(bottom: 8),
+        child: Padding(
+          padding: const EdgeInsets.all(10),
+          child:
+              Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(titulo, style: Theme.of(context).textTheme.titleSmall),
+            const SizedBox(height: 4),
+            ...hijos,
+          ]),
+        ),
+      );
+
+  Widget _formulario(EventoShow base) {
+    final l = context.l10n;
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      TextField(
+        controller: _nombre,
+        maxLength: kMaxNombreEvento,
+        decoration: InputDecoration(
+            labelText: l.eventoNombre, counterText: '', isDense: true),
+      ),
+      const SizedBox(height: 8),
+      Wrap(spacing: 8, runSpacing: 4, children: [
+        OutlinedButton.icon(
+          onPressed: _elegirFecha,
+          icon: const Icon(Icons.event),
+          label: Text('${l.eventoFecha}: ${_fechaLegible(context, _fecha)}'),
+        ),
+        OutlinedButton.icon(
+          onPressed: _elegirHora,
+          icon: const Icon(Icons.schedule),
+          label: Text('${l.eventoHora}: ${_hora.isEmpty ? '-' : _hora}'),
+        ),
+      ]),
+      const SizedBox(height: 8),
+      TextField(
+        controller: _lugar,
+        maxLength: kMaxLugarEvento,
+        decoration: InputDecoration(
+            labelText: l.eventoLugar, counterText: '', isDense: true),
+      ),
+      const SizedBox(height: 8),
+      DropdownButtonFormField<EstadoEvento>(
+        isExpanded: true,
+        initialValue: _estado,
+        decoration: InputDecoration(labelText: l.eventoEstado, isDense: true),
+        items: [
+          for (final e in EstadoEvento.values)
+            DropdownMenuItem(value: e, child: Text(e.nombre(l))),
+        ],
+        onChanged: (v) => setState(() => _estado = v ?? _estado),
+      ),
+      if (_grupos != null)
+        FutureBuilder<List<({String id, String nombre})>>(
+          future: _grupos,
+          builder: (context, snap) {
+            final grupos = snap.data ?? const [];
+            if (grupos.isEmpty && _grupoId.isEmpty) {
+              return const SizedBox.shrink();
+            }
+            final conActual = [
+              ...grupos,
+              if (_grupoId.isNotEmpty && !grupos.any((g) => g.id == _grupoId))
+                (id: _grupoId, nombre: _grupoNombre),
+            ];
+            return Padding(
+              padding: const EdgeInsets.only(top: 8),
+              child: DropdownButtonFormField<String>(
+                isExpanded: true,
+                initialValue: _grupoId,
+                decoration: InputDecoration(
+                    labelText: l.eventoCronograma, isDense: true),
+                items: [
+                  DropdownMenuItem(value: '', child: Text(l.eventoSinVincular)),
+                  for (final g in conActual)
+                    DropdownMenuItem(
+                        value: g.id,
+                        child: Text(g.nombre, overflow: TextOverflow.ellipsis)),
+                ],
+                onChanged: (v) => setState(() {
+                  _grupoId = v ?? '';
+                  _grupoNombre = conActual
+                      .firstWhere((g) => g.id == _grupoId,
+                          orElse: () => (id: '', nombre: ''))
+                      .nombre;
+                }),
+              ),
+            );
+          },
+        ),
+      const SizedBox(height: 8),
+      TextField(
+        controller: _notas,
+        maxLength: kMaxNotasEvento,
+        minLines: 1,
+        maxLines: 3,
+        decoration: InputDecoration(labelText: l.eventoNotas, isDense: true),
+      ),
+      const SizedBox(height: 8),
+      Wrap(spacing: 8, runSpacing: 4, children: [
+        OutlinedButton.icon(
+          onPressed: _ocupado ? null : () => _guardarFicha(base),
+          icon: const Icon(Icons.save_outlined),
+          label: Text(l.eventoGuardar),
+        ),
+        OutlinedButton.icon(
+          onPressed: _ocupado ? null : () => _duplicar(base),
+          icon: const Icon(Icons.copy),
+          label: Text(l.eventoDuplicar),
+        ),
+        OutlinedButton.icon(
+          onPressed: _ocupado ? null : _eliminar,
+          icon: const Icon(Icons.delete_outline),
+          label: Text(l.eventoEliminar),
+        ),
+      ]),
+    ]);
+  }
+
+  Widget _datosDeSoloLectura(EventoShow e) {
+    final l = context.l10n;
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      Text(e.nombre, style: Theme.of(context).textTheme.titleLarge),
+      const SizedBox(height: 4),
+      Text(_cuando(context, e)),
+      Text(e.estado.nombre(l)),
+      if (e.notas.isNotEmpty) ...[const SizedBox(height: 4), Text(e.notas)],
+    ]);
+  }
+
+  Widget _resumen(EventoShow e, _DatosShow d) {
+    final l = context.l10n;
+    final esc = escenarioDelEvento(widget.vivo, e);
+    final integrantes = integrantesDe(esc);
+    final fijado = e.fijado;
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      Text(l.eventoResumen, style: Theme.of(context).textTheme.titleMedium),
+      const SizedBox(height: 8),
+      _bloque(l.eventoEscenarioTitulo, [
+        Text(fijado == null
+            ? l.eventoVersionVivo
+            : l.eventoVersionFijada(_fechaLegible(context,
+                fijado.fijadoEn == null ? '' : fechaIso(fijado.fijadoEn!)))),
+        Text(l.eventoElementosCanales(
+            esc.elementos.length, esc.entradas.length)),
+        if (fijado != null)
+          Text(l.eventoFijarAviso,
+              style: Theme.of(context).textTheme.bodySmall),
+        const SizedBox(height: 6),
+        Wrap(spacing: 8, runSpacing: 4, children: [
+          OutlinedButton.icon(
+            onPressed: () => _verRider(e),
+            icon: const Icon(Icons.picture_as_pdf_outlined),
+            label: Text(l.riderBoton),
+          ),
+          if (_edita && d.eventos.any((x) => x.id == e.id)) ...[
+            OutlinedButton.icon(
+              onPressed: _ocupado
+                  ? null
+                  : () => _guardar(fijarVersion(e, widget.vivo)),
+              icon: const Icon(Icons.lock_outline),
+              label:
+                  Text(fijado == null ? l.eventoFijar : l.eventoFijarDeNuevo),
+            ),
+            if (fijado != null)
+              OutlinedButton.icon(
+                onPressed:
+                    _ocupado ? null : () => _guardar(e.copiar(fijado: null)),
+                icon: const Icon(Icons.sync),
+                label: Text(l.eventoVolverVivo),
+              ),
+          ],
+        ]),
+      ]),
+      _bloque(l.eventoIntegrantes, [
+        Text(integrantes.isEmpty
+            ? l.eventoSinIntegrantes
+            : integrantes.join(', ')),
+      ]),
+      _bloque(l.eventoSetlist, [
+        Text(l.eventoSetlistN(d.setlist.length)),
+        if (d.setlist.isNotEmpty)
+          Text(
+              d.setlist.length > 4
+                  ? '${d.setlist.take(4).join(', ')}…'
+                  : d.setlist.join(', '),
+              style: Theme.of(context).textTheme.bodySmall),
+      ]),
+      _bloque(l.monitoreoBoton, [
+        Text(l.eventoMonitoreoN(d.musicosConPreferencias)),
+      ]),
+      if (e.grupoId.isNotEmpty)
+        _bloque(l.eventoCronograma, [
+          FutureBuilder<bool?>(
+            future: e.fecha.isEmpty || widget.acciones.hayReunion == null
+                ? Future.value(null)
+                : widget.acciones.hayReunion!(e.grupoId, e.fecha),
+            builder: (context, snap) {
+              final nombre = e.grupoNombre.isEmpty ? e.grupoId : e.grupoNombre;
+              if (snap.connectionState != ConnectionState.done) {
+                return Text(nombre);
+              }
+              return Text(switch (snap.data) {
+                true => l.eventoHayReunion(nombre),
+                false => l.eventoNoHayReunion(nombre),
+                null => l.eventoCronogramaSinDato(nombre),
+              });
+            },
+          ),
+        ]),
+    ]);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l = context.l10n;
+    return Scaffold(
+      appBar: AppBar(title: Text(widget.inicial.nombre)),
+      body: SafeArea(
+        child: ValueListenableBuilder<_DatosShow>(
+          valueListenable: widget.datos,
+          builder: (context, d, _) {
+            final e = _guardado(d);
+            return ListView(padding: const EdgeInsets.all(12), children: [
+              if (_edita) _formulario(e) else _datosDeSoloLectura(e),
+              const SizedBox(height: 16),
+              _resumen(e, d),
+              Text(l.monitoreoAviso,
+                  style: Theme.of(context).textTheme.bodySmall),
+            ]);
+          },
         ),
       ),
     );

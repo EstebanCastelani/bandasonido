@@ -234,7 +234,7 @@ void main() {
 
     void celular(WidgetTester tester) {
       tester.view.devicePixelRatio = 1;
-      tester.view.physicalSize = const Size(420, 1000);
+      tester.view.physicalSize = const Size(420, 1300);
       addTearDown(tester.view.reset);
     }
 

@@ -2448,6 +2448,174 @@ class AppLocalizationsEs extends AppLocalizations {
       'Para pedir algo en el momento, usá Pedidos.';
 
   @override
+  String get eventoBoton => 'Eventos';
+
+  @override
+  String get eventoVacio =>
+      'Todavía no hay eventos. Creá el primero para reunir el escenario, el setlist y el monitoreo de un show.';
+
+  @override
+  String get eventoVacioConsulta => 'Todavía no hay eventos cargados.';
+
+  @override
+  String get eventoNuevo => 'Nuevo evento';
+
+  @override
+  String get eventoNombre => 'Nombre';
+
+  @override
+  String get eventoFecha => 'Fecha';
+
+  @override
+  String get eventoHora => 'Hora';
+
+  @override
+  String get eventoLugar => 'Lugar';
+
+  @override
+  String get eventoNotas => 'Notas';
+
+  @override
+  String get eventoEstado => 'Estado';
+
+  @override
+  String get eventoEstadoPreparacion => 'En preparación';
+
+  @override
+  String get eventoEstadoConfirmado => 'Confirmado';
+
+  @override
+  String get eventoEstadoRealizado => 'Realizado';
+
+  @override
+  String get eventoEstadoCancelado => 'Cancelado';
+
+  @override
+  String get eventoCronograma => 'Cronograma';
+
+  @override
+  String get eventoSinVincular => 'Sin vincular';
+
+  @override
+  String get eventoGuardar => 'Guardar';
+
+  @override
+  String get eventoGuardado => 'Evento guardado';
+
+  @override
+  String get eventoErrorGuardar => 'No se pudo guardar el evento.';
+
+  @override
+  String get eventoNombreVacio => 'Escribí un nombre para el evento.';
+
+  @override
+  String get eventoDuplicar => 'Duplicar';
+
+  @override
+  String get eventoDuplicado => 'Evento duplicado';
+
+  @override
+  String eventoCopia(String nombre) {
+    return '$nombre (copia)';
+  }
+
+  @override
+  String get eventoEliminar => 'Eliminar evento';
+
+  @override
+  String get eventoEliminarConfirma =>
+      '¿Eliminar este evento? No se puede deshacer.';
+
+  @override
+  String eventoMaximo(int n) {
+    return 'Llegaste al máximo de $n eventos por sala.';
+  }
+
+  @override
+  String get eventoSinFecha => 'Sin fecha';
+
+  @override
+  String get eventoResumen => 'Resumen del show';
+
+  @override
+  String get eventoEscenarioTitulo => 'Escenario';
+
+  @override
+  String get eventoVersionVivo => 'En vivo: sigue los cambios del escenario.';
+
+  @override
+  String eventoVersionFijada(String fecha) {
+    return 'Versión fijada ($fecha)';
+  }
+
+  @override
+  String get eventoFijarAviso =>
+      'Los cambios nuevos del escenario no afectan este evento.';
+
+  @override
+  String eventoElementosCanales(int e, int c) {
+    return '$e elementos · $c canales';
+  }
+
+  @override
+  String get eventoFijar => 'Fijar versión';
+
+  @override
+  String get eventoFijarDeNuevo => 'Fijar de nuevo';
+
+  @override
+  String get eventoVolverVivo => 'Volver al vivo';
+
+  @override
+  String get eventoIntegrantes => 'Integrantes';
+
+  @override
+  String get eventoSinIntegrantes =>
+      'Sin integrantes anotados en el escenario.';
+
+  @override
+  String get eventoSetlist => 'Setlist (en vivo)';
+
+  @override
+  String eventoSetlistN(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$n temas',
+      one: '1 tema',
+      zero: 'Sin temas todavía',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String eventoMonitoreoN(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$n músicos indicaron preferencias',
+      one: '1 músico indicó preferencias',
+      zero: 'Nadie indicó preferencias',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String eventoHayReunion(String grupo) {
+    return '$grupo: hay reunión ese día';
+  }
+
+  @override
+  String eventoNoHayReunion(String grupo) {
+    return '$grupo: no hay reunión cargada ese día';
+  }
+
+  @override
+  String eventoCronogramaSinDato(String grupo) {
+    return '$grupo: sin fecha o sin acceso al Cronograma';
+  }
+
+  @override
   String cronoVacioConCuenta(String correo) {
     return 'Todavía no estás en ningún grupo con la cuenta $correo. Si el líder te agregó con otro correo, pedile que use este mismo, o iniciá sesión con el correo con el que te agregó.';
   }
