@@ -26,6 +26,9 @@ _Probado con pruebas automáticas (489 de la app). **Antes de publicarla:** actu
 ### Cambio de tono
 - **Ortografía de acordes según el tono de destino** (DF-06): `C G Am F` subido 3 semitonos ahora da `Eb Bb Cm Ab` (antes `D# A# Cm G#`). Si el cifrado no trae sostenidos escritos, se usan bemoles cuando el tono de destino es de bemoles y sostenidos en los demás; el tono se toma del primer acorde. Los sostenidos que escribió el autor se respetan y un acorde que ya traía bemol sigue con bemol. Tests de transposición: 123 → 133.
 
+### Setlist
+- **Exportar el setlist** (copiar o compartir como texto) ahora incluye la tonalidad de cada tema entre paréntesis ("1. [ ] Glorioso día (G)"). La lógica pasó a una función con pruebas propias (`setlistComoTexto`).
+
 ### Estadísticas opcionales de uso
 - **Ayudar a mejorar la app**: aviso de una sola vez (después de la guía; también para quienes ya la vieron) y interruptor en Configuración. **Apagado por defecto**; solo cuenta que se usó una función (sala creada/unida, pedido enviado, cronograma abierto, práctica de ejemplo) con Google Analytics para Firebase. Nunca nombres, correos, códigos ni texto. Sin identificador de publicidad (se quitó el permiso del manifiesto). No corre en la web.
 - Política de privacidad actualizada (2-dic-2026) y fila nueva en la tabla de "Seguridad de los datos" de `PLAY_STORE.md`.

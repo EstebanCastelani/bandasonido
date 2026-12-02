@@ -4354,6 +4354,24 @@ String estadoDeTema(Map<String, dynamic> datos) =>
   return (actual: actual, siguiente: sig < 0 ? null : sig);
 }
 
+/// El setlist como texto para copiar o compartir: una línea por tema, con su
+/// estado ([ ] pendiente, [~] en espera, [X] tocado) y, si la tiene, la
+/// tonalidad entre paréntesis. [encabezado] va arriba, tal cual.
+String setlistComoTexto(String encabezado, List<Map<String, dynamic>> temas) {
+  final b = StringBuffer(encabezado);
+  for (var i = 0; i < temas.length; i++) {
+    final d = temas[i];
+    final titulo = (d['titulo'] as String? ?? '').trim();
+    final estado = (d['estado'] as String?) ??
+        ((d['completado'] as bool? ?? false) ? 'tocado' : 'pendiente');
+    final marca =
+        estado == 'tocado' ? '[X]' : (estado == 'pausado' ? '[~]' : '[ ]');
+    final tono = (d['tonalidad'] as String? ?? '').trim();
+    b.writeln('${i + 1}. $marca $titulo${tono.isEmpty ? '' : ' ($tono)'}');
+  }
+  return b.toString();
+}
+
 class SetlistService {
   static CollectionReference<Map<String, dynamic>> _ref(String codigoSala) =>
       FirebaseFirestore.instance
@@ -13229,23 +13247,8 @@ class SetlistTab extends StatelessWidget {
       return;
     }
 
-    final buffer = StringBuffer(context.l10n.setlistSala(codigoSala));
-
-    for (var i = 0; i < docs.length; i++) {
-      final data = docs[i].data();
-
-      final titulo = data['titulo'] as String? ?? '';
-
-      final estado = (data['estado'] as String?) ??
-          ((data['completado'] as bool? ?? false) ? 'tocado' : 'pendiente');
-
-      final marca =
-          estado == 'tocado' ? '[X]' : (estado == 'pausado' ? '[~]' : '[ ]');
-
-      buffer.writeln('${i + 1}. $marca $titulo');
-    }
-
-    final texto = buffer.toString();
+    final texto = setlistComoTexto(
+        context.l10n.setlistSala(codigoSala), [for (final d in docs) d.data()]);
 
     if (!context.mounted) return;
 
