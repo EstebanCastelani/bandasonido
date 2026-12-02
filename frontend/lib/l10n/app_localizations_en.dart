@@ -1939,6 +1939,33 @@ class AppLocalizationsEn extends AppLocalizations {
   String get ejemploRepetir => 'Try again';
 
   @override
+  String get estadTitulo => 'Help improve the app';
+
+  @override
+  String get estadSub =>
+      'Send anonymous usage statistics. No names, emails or content.';
+
+  @override
+  String get estadQueSeEnvia => 'What is sent';
+
+  @override
+  String get estadDetalle =>
+      'We only count that a feature was used: creating a room, joining a room, sending a request, opening the schedule or practicing in the example room. Google Analytics also records general technical data, such as phone model, language and approximate country. Names, emails, room codes and what you type are never sent, and the advertising ID is not used. You can turn it off any time.';
+
+  @override
+  String get estadPreguntaTitulo => 'Help us improve?';
+
+  @override
+  String get estadPreguntaTexto =>
+      'We can anonymously measure which screens are used so we know what to fix first. No names, emails or anything you type is sent. You can change this any time in Settings.';
+
+  @override
+  String get estadNo => 'No, thanks';
+
+  @override
+  String get estadSi => 'Yes, help';
+
+  @override
   String cronoVacioConCuenta(String correo) {
     return 'You are not in any group yet with the account $correo. If the leader added you with a different email, ask them to use this one, or sign in with the email they used.';
   }

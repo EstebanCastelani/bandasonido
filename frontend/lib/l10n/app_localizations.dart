@@ -3374,6 +3374,54 @@ abstract class AppLocalizations {
   /// **'Probar de nuevo'**
   String get ejemploRepetir;
 
+  /// No description provided for @estadTitulo.
+  ///
+  /// In es, this message translates to:
+  /// **'Ayudar a mejorar la app'**
+  String get estadTitulo;
+
+  /// No description provided for @estadSub.
+  ///
+  /// In es, this message translates to:
+  /// **'Enviar estadísticas anónimas de uso. Sin nombres, correos ni contenido.'**
+  String get estadSub;
+
+  /// No description provided for @estadQueSeEnvia.
+  ///
+  /// In es, this message translates to:
+  /// **'Qué se envía'**
+  String get estadQueSeEnvia;
+
+  /// No description provided for @estadDetalle.
+  ///
+  /// In es, this message translates to:
+  /// **'Solo se cuenta que se usó una función: crear una sala, unirse a una sala, enviar un pedido, abrir el cronograma o practicar con la sala de ejemplo. Además, Google Analytics registra datos técnicos generales, como el modelo del celular, el idioma y el país aproximado. No se envían nombres, correos, códigos de sala ni lo que escribís, y no se usa el identificador de publicidad. Podés apagarlo cuando quieras.'**
+  String get estadDetalle;
+
+  /// No description provided for @estadPreguntaTitulo.
+  ///
+  /// In es, this message translates to:
+  /// **'¿Nos ayudás a mejorar?'**
+  String get estadPreguntaTitulo;
+
+  /// No description provided for @estadPreguntaTexto.
+  ///
+  /// In es, this message translates to:
+  /// **'Podemos medir, de forma anónima, qué pantallas se usan para saber qué arreglar primero. No se envían nombres, correos ni lo que escribís. Lo cambiás cuando quieras en Configuración.'**
+  String get estadPreguntaTexto;
+
+  /// No description provided for @estadNo.
+  ///
+  /// In es, this message translates to:
+  /// **'No, gracias'**
+  String get estadNo;
+
+  /// No description provided for @estadSi.
+  ///
+  /// In es, this message translates to:
+  /// **'Sí, ayudar'**
+  String get estadSi;
+
   /// No description provided for @cronoVacioConCuenta.
   ///
   /// In es, this message translates to:

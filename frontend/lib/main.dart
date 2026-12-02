@@ -47,6 +47,7 @@ import 'package:http/http.dart' as http;
 import 'package:path_provider/path_provider.dart';
 
 import 'package:mobile_scanner/mobile_scanner.dart';
+import 'package:firebase_analytics/firebase_analytics.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 
@@ -131,6 +132,135 @@ Future<void> _activarRegistroDeErrores() async {
   }
 }
 
+/// Estadísticas anónimas de uso, OPCIONALES: apagadas hasta que la persona
+/// acepte (aviso de una sola vez o interruptor en Configuración). Solo cuentan
+/// que se usó una función; nunca nombres, correos, códigos de sala ni texto.
+/// No corren en la web ni cuando Firebase no está iniciado (pruebas). Hay que
+/// declararlas en la política de privacidad y en "Seguridad de los datos" de
+/// Google Play ("Actividad en la aplicación").
+class EstadisticasService {
+  static const String _clave = 'estadisticas_uso';
+  static bool? _activo;
+
+  /// Si se puede medir en este dispositivo (app instalada con Firebase).
+  static bool get disponible => !kIsWeb && Firebase.apps.isNotEmpty;
+
+  /// null = todavía no eligió.
+  static Future<bool?> elegido() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      return prefs.getBool(_clave);
+    } catch (_) {
+      return null;
+    }
+  }
+
+  static Future<void> iniciar() async {
+    if (!disponible) return;
+    _activo = await elegido();
+    await _aplicar(_activo == true);
+  }
+
+  static Future<void> guardar(bool valor) async {
+    _activo = valor;
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setBool(_clave, valor);
+    } catch (_) {}
+    await _aplicar(valor);
+  }
+
+  static Future<void> _aplicar(bool valor) async {
+    if (!disponible) return;
+    try {
+      await FirebaseAnalytics.instance.setAnalyticsCollectionEnabled(valor);
+    } catch (e) {
+      debugPrint('No se pudo cambiar las estadísticas: $e');
+    }
+  }
+
+  /// Anota que se usó una función. No hace nada si la persona no aceptó.
+  static void evento(String nombre) {
+    if (_activo != true || !disponible) return;
+    try {
+      FirebaseAnalytics.instance.logEvent(name: nombre).catchError((_) {});
+    } catch (_) {}
+  }
+}
+
+/// Pregunta una sola vez si quiere ayudar con estadísticas anónimas.
+Future<void> preguntarEstadisticasSiHaceFalta(BuildContext context) async {
+  if (!EstadisticasService.disponible) return;
+  if (await EstadisticasService.elegido() != null) return;
+  if (!context.mounted) return;
+  final l = context.l10n;
+  final acepta = await showDialog<bool>(
+    context: context,
+    barrierDismissible: false,
+    builder: (c) => AlertDialog(
+      title: Text(l.estadPreguntaTitulo),
+      content: SingleChildScrollView(child: Text(l.estadPreguntaTexto)),
+      actions: [
+        TextButton(
+            onPressed: () => Navigator.pop(c, false), child: Text(l.estadNo)),
+        FilledButton(
+            onPressed: () => Navigator.pop(c, true), child: Text(l.estadSi)),
+      ],
+    ),
+  );
+  await EstadisticasService.guardar(acepta == true);
+}
+
+/// Configuración > estadísticas: interruptor y qué se envía.
+class EstadisticasScreen extends StatefulWidget {
+  const EstadisticasScreen({super.key});
+
+  @override
+  State<EstadisticasScreen> createState() => _EstadisticasScreenState();
+}
+
+class _EstadisticasScreenState extends State<EstadisticasScreen> {
+  bool _activo = false;
+
+  @override
+  void initState() {
+    super.initState();
+    EstadisticasService.elegido().then((v) {
+      if (mounted) setState(() => _activo = v == true);
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l = context.l10n;
+    return Scaffold(
+      appBar: AppBarAtras(title: Text(l.estadTitulo)),
+      body: SafeArea(
+        child: ListView(
+          padding: rellenoFormulario(context),
+          children: [
+            SwitchListTile(
+              contentPadding: EdgeInsets.zero,
+              title: Text(l.estadTitulo),
+              subtitle: Text(l.estadSub),
+              value: _activo,
+              onChanged: (v) {
+                setState(() => _activo = v);
+                EstadisticasService.guardar(v);
+              },
+            ),
+            const SizedBox(height: 16),
+            Text(l.estadQueSeEnvia,
+                style: Theme.of(context).textTheme.titleMedium),
+            const SizedBox(height: 8),
+            Text(l.estadDetalle),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
@@ -174,6 +304,7 @@ void main() async {
 
     await _activarAppCheckSiCorresponde();
     await _activarRegistroDeErrores();
+    await EstadisticasService.iniciar();
   } catch (e) {
     debugPrint("Error inicializando Firebase: $e");
   }
@@ -5689,6 +5820,7 @@ class FirestoreService {
       'createdAt':
           FieldValue.serverTimestamp(), // Cambiado 'creadoEn' por 'createdAt'
     });
+    EstadisticasService.evento('pedido_enviado');
   }
 
   static Future<void> responderPedido(
@@ -9304,7 +9436,10 @@ class _GuiaPrimeraVezState extends State<GuiaPrimeraVez> {
   @override
   void initState() {
     super.initState();
-    _mostrarSiHaceFalta();
+    _mostrarSiHaceFalta().whenComplete(() async {
+      if (!mounted) return;
+      await preguntarEstadisticasSiHaceFalta(context);
+    });
   }
 
   Future<void> _mostrarSiHaceFalta() async {
@@ -9435,7 +9570,10 @@ class _SalaEjemploScreenState extends State<SalaEjemploScreen> {
       _respondido = false;
     });
     Future.delayed(const Duration(milliseconds: 1200), () {
-      if (mounted && tanda == _tanda) setState(() => _respondido = true);
+      if (mounted && tanda == _tanda) {
+        setState(() => _respondido = true);
+        EstadisticasService.evento('ejemplo_completado');
+      }
     });
   }
 
@@ -9924,6 +10062,7 @@ class _MenuHamburguesaState extends State<MenuHamburguesa> {
             'colores' => const PaletaPickerScreen(),
             'idioma' => const IdiomaPickerScreen(),
             'alertas' => const AlertasScreen(),
+            'estadisticas' => const EstadisticasScreen(),
             'eliminar' => const EliminarCuentaScreen(),
             'acerca' => const AcercaDeScreen(),
             'ejemplo' => const SalaEjemploScreen(),
@@ -10207,6 +10346,8 @@ class _ItemConfiguracionState extends State<_ItemConfiguracion> {
                     opcion('colores', l.colores),
                     opcion('idioma', l.idioma),
                     opcion('alertas', l.alertas),
+                    if (EstadisticasService.disponible)
+                      opcion('estadisticas', l.estadTitulo),
                     if (widget.conCuenta)
                       opcion('inicio', l.accesosInicioTitulo),
                     if (widget.conCuenta)
@@ -10593,6 +10734,7 @@ class _CrearSalaScreenState extends State<CrearSalaScreen> {
         return;
       }
 
+      EstadisticasService.evento('sala_creada');
       if (comoSonidista) {
         if (!mounted) return;
         await entrarComoSonidista(context, _pin, nombre: nombre);
@@ -10928,6 +11070,7 @@ class _UnirmeSalaScreenState extends State<UnirmeSalaScreen> {
 
       await prefs.setString('rol', _rolController.text.trim());
 
+      EstadisticasService.evento('sala_unida');
       await _registrarSalaSiCorresponde(
         codigoSala: pin,
         rolUsado: _rolController.text.trim(),
@@ -19662,6 +19805,12 @@ class GruposScreen extends StatefulWidget {
 
 class _GruposScreenState extends State<GruposScreen> {
   late Future<List<GrupoCronograma>> _futuro = GruposService.cargarMisGrupos();
+
+  @override
+  void initState() {
+    super.initState();
+    EstadisticasService.evento('cronograma_abierto');
+  }
 
   void _recargar() {
     setState(() {

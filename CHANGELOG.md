@@ -2,6 +2,14 @@
 
 Formato: [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). La versión se escribe en `frontend/pubspec.yaml` (`version: X.Y.Z+N`) y en `kVersionApp` de `frontend/lib/main.dart` (una prueba verifica que coincidan); cada versión publicada lleva un tag `vX.Y.Z` en Git. Para volver a una versión anterior ver `OPERACION.md`.
 
+## [1.3.3] — en preparación, sin armar (2-dic-2026)
+
+_Probado con pruebas automáticas (489 de la app). **Antes de publicarla:** actualizar "Seguridad de los datos" en Play Console (Actividad en la aplicación, opcional) y publicar la política (`frontend/web/privacidad.html`) en Cloudflare junto con la web._
+
+### Estadísticas opcionales de uso
+- **Ayudar a mejorar la app**: aviso de una sola vez (después de la guía; también para quienes ya la vieron) y interruptor en Configuración. **Apagado por defecto**; solo cuenta que se usó una función (sala creada/unida, pedido enviado, cronograma abierto, práctica de ejemplo) con Google Analytics para Firebase. Nunca nombres, correos, códigos ni texto. Sin identificador de publicidad (se quitó el permiso del manifiesto). No corre en la web.
+- Política de privacidad actualizada (2-dic-2026) y fila nueva en la tabla de "Seguridad de los datos" de `PLAY_STORE.md`.
+
 ## [1.3.2] — 2-dic-2026 (código 7) — publicada: web (Cloudflare), GitHub y Play (prueba cerrada Alpha, en revisión)
 
 _Probado con pruebas automáticas (487 de la app, 70 del Worker, 137 de reglas) y en un celular (Redmi) más la web con dos cuentas reales (ver `docs/plan-de-pruebas-1.3.2.md`). Las reglas de Firestore ya están publicadas (2-dic). **Sin probar todavía en dispositivo:** subida de varios PDF a Mi repertorio, cuenta sin Pro y el aviso de correo sin verificar._

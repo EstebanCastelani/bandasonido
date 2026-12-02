@@ -1950,6 +1950,33 @@ class AppLocalizationsEs extends AppLocalizations {
   String get ejemploRepetir => 'Probar de nuevo';
 
   @override
+  String get estadTitulo => 'Ayudar a mejorar la app';
+
+  @override
+  String get estadSub =>
+      'Enviar estadísticas anónimas de uso. Sin nombres, correos ni contenido.';
+
+  @override
+  String get estadQueSeEnvia => 'Qué se envía';
+
+  @override
+  String get estadDetalle =>
+      'Solo se cuenta que se usó una función: crear una sala, unirse a una sala, enviar un pedido, abrir el cronograma o practicar con la sala de ejemplo. Además, Google Analytics registra datos técnicos generales, como el modelo del celular, el idioma y el país aproximado. No se envían nombres, correos, códigos de sala ni lo que escribís, y no se usa el identificador de publicidad. Podés apagarlo cuando quieras.';
+
+  @override
+  String get estadPreguntaTitulo => '¿Nos ayudás a mejorar?';
+
+  @override
+  String get estadPreguntaTexto =>
+      'Podemos medir, de forma anónima, qué pantallas se usan para saber qué arreglar primero. No se envían nombres, correos ni lo que escribís. Lo cambiás cuando quieras en Configuración.';
+
+  @override
+  String get estadNo => 'No, gracias';
+
+  @override
+  String get estadSi => 'Sí, ayudar';
+
+  @override
   String cronoVacioConCuenta(String correo) {
     return 'Todavía no estás en ningún grupo con la cuenta $correo. Si el líder te agregó con otro correo, pedile que use este mismo, o iniciá sesión con el correo con el que te agregó.';
   }
