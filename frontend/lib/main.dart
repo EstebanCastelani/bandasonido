@@ -1001,11 +1001,11 @@ class AppPalette {
     key: 'manzana',
     nombre: 'Manzana',
     tag: 'Verde manzana, fresco',
-    accentDark: Color(0xFF8DDC3F),
-    accentLight: Color(0xFF5E9E1F),
-    bgDark: Color(0xFF0F160B),
-    bgLight: Color(0xFFF7FBF0),
-    surfaceDark: Color(0xFF18220F),
+    accentDark: Color(0xFF7FDB5B),
+    accentLight: Color(0xFF2F8F3A),
+    bgDark: Color(0xFF0C1710),
+    bgLight: Color(0xFFF2FAEC),
+    surfaceDark: Color(0xFF152A1B),
     surfaceLight: Color(0xFFFFFFFF),
   );
 
