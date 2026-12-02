@@ -731,6 +731,7 @@
   "estadPreguntaTexto": "Podemos medir, de forma anônima, quais telas são usadas para saber o que corrigir primeiro. Não são enviados nomes, e-mails nem o que você escreve. Você muda isso quando quiser em Configurações.",
   "estadNo": "Não, obrigado",
   "estadSi": "Sim, ajudar",
+  "consolaMensaje": "Console · mensagem",
   "cronoVacioConCuenta": "Você ainda não está em nenhum grupo com a conta {correo}. Se o líder o adicionou com outro e-mail, peça que use este, ou entre com o e-mail que ele usou.",
   "cronoVacio": "Você ainda não está em nenhum grupo. Crie um ou peça ao líder que o adicione com o seu e-mail.",
   "cronoSoloCuentaReal": "Para usar o cronograma, entre com a sua conta.",

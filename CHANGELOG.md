@@ -16,6 +16,10 @@ _Probado con pruebas automáticas (489 de la app). **Antes de publicarla:** actu
 - **Reglas de Firestore con validación de pedidos** (antes solo era una propuesta): un pedido solo puede llevar los campos que escribe la app, con tipos y largos válidos (pedido 1–300, nombre y rol hasta 100, respuesta hasta 1000), y no se puede cambiar el texto ni el autor de un pedido ya mandado. Probado con el emulador (72 pruebas). **Sin publicar todavía**: hay que correr `firebase deploy --only firestore:rules` junto con la 1.3.3.
 - El nombre con el que se entra a una sala ahora tiene tope de 60 caracteres en la app. Se eliminó `firestore.rules.propuesta` (ya es `firestore.rules`).
 
+### Mensajes y traducciones
+- Los mensajes que el sonidista escribe a la sala o a una persona ahora aparecen como la tarjeta de arriba (igual que las respuestas a los pedidos), durante 10 segundos y sin tapar acordes ni letra; antes salían como una barra abajo.
+- Pruebas nuevas (`test/traducciones_test.dart`): los 5 idiomas tienen los mismos textos y las mismas variables, sin vacíos ni llaves sueltas. Hoy todo coincide.
+
 ### Estadísticas opcionales de uso
 - **Ayudar a mejorar la app**: aviso de una sola vez (después de la guía; también para quienes ya la vieron) y interruptor en Configuración. **Apagado por defecto**; solo cuenta que se usó una función (sala creada/unida, pedido enviado, cronograma abierto, práctica de ejemplo) con Google Analytics para Firebase. Nunca nombres, correos, códigos ni texto. Sin identificador de publicidad (se quitó el permiso del manifiesto). No corre en la web.
 - Política de privacidad actualizada (2-dic-2026) y fila nueva en la tabla de "Seguridad de los datos" de `PLAY_STORE.md`.

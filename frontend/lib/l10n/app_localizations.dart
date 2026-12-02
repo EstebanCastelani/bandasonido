@@ -3422,6 +3422,12 @@ abstract class AppLocalizations {
   /// **'Sí, ayudar'**
   String get estadSi;
 
+  /// No description provided for @consolaMensaje.
+  ///
+  /// In es, this message translates to:
+  /// **'Consola · mensaje'**
+  String get consolaMensaje;
+
   /// No description provided for @cronoVacioConCuenta.
   ///
   /// In es, this message translates to:

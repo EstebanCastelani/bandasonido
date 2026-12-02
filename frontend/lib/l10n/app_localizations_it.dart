@@ -1974,6 +1974,9 @@ class AppLocalizationsIt extends AppLocalizations {
   String get estadSi => 'Sì, aiuta';
 
   @override
+  String get consolaMensaje => 'Console · messaggio';
+
+  @override
   String cronoVacioConCuenta(String correo) {
     return 'Non fai ancora parte di nessun gruppo con l’account $correo. Se il responsabile ti ha aggiunto con un’altra email, chiedigli di usare questa, oppure accedi con l’email che ha usato.';
   }

@@ -11718,13 +11718,9 @@ class _RequestScreenState extends State<RequestScreen>
       if (nuevos.isEmpty || !mounted) return;
       AlertasService.cargar()
           .then((c) => AlertasService.avisar(c, urgente: false));
-      _messenger?.showSnackBar(SnackBar(
-        content: Text(context.l10n.mensajeDeConsola(nuevos.join('\n')),
-            style: const TextStyle(fontWeight: FontWeight.bold)),
-        duration: const Duration(seconds: 12),
-        behavior: SnackBarBehavior.floating,
-        showCloseIcon: true,
-      ));
+      // Como las respuestas: una tarjeta arriba, que no tapa acordes ni letra.
+      AvisoSuperior.mostrar(context.l10n.consolaMensaje, nuevos.join('\n'),
+          duracion: const Duration(seconds: 10));
     }, onError: (_) {});
   }
 

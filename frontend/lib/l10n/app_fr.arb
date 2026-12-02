@@ -731,6 +731,7 @@
   "estadPreguntaTexto": "Nous pouvons mesurer, de façon anonyme, les écrans utilisés pour savoir quoi corriger en premier. Aucun nom, e-mail ni texte saisi n’est envoyé. Vous pouvez changer cela à tout moment dans Réglages.",
   "estadNo": "Non merci",
   "estadSi": "Oui, aider",
+  "consolaMensaje": "Console · message",
   "cronoVacioConCuenta": "Vous n’êtes dans aucun groupe avec le compte {correo}. Si le responsable vous a ajouté avec un autre e-mail, demandez-lui d’utiliser celui-ci, ou connectez-vous avec l’e-mail qu’il a utilisé.",
   "cronoVacio": "Vous n’êtes dans aucun groupe pour l’instant. Créez-en un ou demandez au responsable de vous ajouter avec votre e-mail.",
   "cronoSoloCuentaReal": "Pour utiliser le planning, connectez-vous avec votre compte.",

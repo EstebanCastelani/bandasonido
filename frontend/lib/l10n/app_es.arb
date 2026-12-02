@@ -1134,6 +1134,7 @@
   "estadPreguntaTexto": "Podemos medir, de forma anónima, qué pantallas se usan para saber qué arreglar primero. No se envían nombres, correos ni lo que escribís. Lo cambiás cuando quieras en Configuración.",
   "estadNo": "No, gracias",
   "estadSi": "Sí, ayudar",
+  "consolaMensaje": "Consola · mensaje",
   "cronoVacioConCuenta": "Todavía no estás en ningún grupo con la cuenta {correo}. Si el líder te agregó con otro correo, pedile que use este mismo, o iniciá sesión con el correo con el que te agregó.",
   "@cronoVacioConCuenta": {"placeholders": {"correo": {"type": "String"}}},
   "cronoVacio": "Todavía no estás en ningún grupo. Creá uno o pedile al líder que te agregue con tu correo.",
