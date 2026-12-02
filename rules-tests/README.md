@@ -1,6 +1,6 @@
 # Pruebas de las reglas de Firestore
 
-Prueban `../firestore.rules` (las reglas publicadas) y `../firestore.rules.propuesta` (con validación de los pedidos, **todavía sin publicar**) contra el emulador de Firestore. No tocan la base real ni necesitan cuenta de Firebase: el proyecto es `demo-soundcheck`.
+Prueban `../firestore.rules` (incluye la validación de la forma y el tamaño de los pedidos) contra el emulador de Firestore. No tocan la base real ni necesitan cuenta de Firebase: el proyecto es `demo-soundcheck`.
 
 ## Cómo correrlas
 
@@ -12,7 +12,7 @@ npm install
 npm test
 ```
 
-Son 51 pruebas (~5 s): la misma batería de acceso para las dos reglas (sala, presencia, perfil, repertorio, colecciones cerradas, "Deshacer" un pedido) más un bloque propio de cada una: las reglas actuales documentan lo que **hoy no se limita** (pedido de 5000 caracteres, campos de más, cambiar el texto de un pedido) y la propuesta comprueba que sí se rechaza.
+Son 72 pruebas (~5 s): acceso a sala, presencia y mensajes, perfil, repertorio, tono, cronograma de grupos, colecciones cerradas y la validación de pedidos (campos permitidos, tipos, largos, "Deshacer", no cambiar el texto ni el autor).
 
 ## Qué hace la propuesta
 
@@ -24,8 +24,7 @@ Solo cambia el bloque `salas/{salaId}/pedidos/{pedidoId}`:
 
 > La propuesta que estaba en `OPERACION.md` §6 tenía la lista de campos sin `visto` y habría roto "Deshacer" en un pedido ya visto por el sonidista. Estas pruebas lo atraparon antes de publicar nada.
 
-## Antes de publicar la propuesta
-
-1. En la app, el pedido escrito a mano ya se limita a 200 caracteres, pero **la respuesta del sonidista, el nombre y el rol no tienen tope en la pantalla**: con la propuesta publicada, una respuesta de más de 1000 caracteres o un nombre de más de 100 daría "sin permiso". Hay que ponerles el mismo tope en la app (`maxLength`) antes de publicar.
-2. Publicar es decisión del dueño: copiar `firestore.rules.propuesta` sobre `firestore.rules` y `firebase deploy --only firestore:rules` (ver `OPERACION.md` §6). Para volver atrás, restaurar `firestore.rules` desde Git y publicar de nuevo.
+## Publicar
+1. Las reglas `firestore.rules` solo rigen cuando se publican: `firebase deploy --only firestore:rules` desde la raíz (ver `OPERACION.md` §6). Para volver atrás, restaurar `firestore.rules` desde Git y publicar de nuevo.
+2. Los topes que exigen las reglas tienen que estar también en la app: pedido a mano 200 (`kMaxCaracteresPedido`), respuesta del sonidista 300, nombre 60 (`kMaxCaracteresNombre`, desde la 1.3.3). Las reglas aceptan hasta 300, 1000 y 100.
 3. Las reglas de `storage.rules` no se prueban acá.

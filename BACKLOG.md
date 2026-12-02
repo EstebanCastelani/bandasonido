@@ -10,7 +10,7 @@ _(vacío — elegir 3–5 ítems al comenzar cada sprint, ver `PROCESO.md`)_
 | ID | Prioridad | Ítem | Esf. | Origen | Bloqueo |
 |---|---|---|---|---|---|
 | B-01 | P1 | Activar **App Check** (clave reCAPTCHA) y exigirlo tras un período en modo monitor | M | Calidad E3 · Q3 | 🔑 clave y cuenta de Firebase |
-| B-02 | P1 | Publicar la validación de pedidos en las reglas de Firestore: la propuesta ya está en `firestore.rules.propuesta` y probada con el emulador (`rules-tests/`). Falta ponerle tope en la app a la respuesta, el nombre y el rol (hoy sin límite) y publicar | S | Calidad E3 · Q3 | 🔑 publicar reglas |
+| B-02 | P1 | Publicar la validación de pedidos en las reglas de Firestore: ya está en `firestore.rules` (2-dic-2026, sin publicar) y probada con el emulador (`rules-tests/`). La app ya limita pedido (200), respuesta (300), nombre (60) y el instrumento (40); **falta publicar las reglas junto con la 1.3.3** | S | Calidad E3 · Q3 | 🔑 publicar reglas |
 | B-03 | P1 | **Latencia pedido→panel**: medida con `simulador/` (10 dispositivos, p95 < 0,75 s, 100 % entregado, 13-nov-2026). Falta probar con red 4G simulada y fijar el presupuesto | S | Calidad E4 · Q7 | — |
 | B-04 | P1 | Aviso de "sin conexión" también en el **panel del sonidista** | S | Calidad E1 · Q1 | — |
 | B-05 | P1 | Probar con **dos sonidistas** a la vez (atender/borrar/deshacer el mismo pedido) | M | Testing E5 · DF-05 | — |

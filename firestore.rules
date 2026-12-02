@@ -8,8 +8,51 @@ service cloud.firestore {
     // sigue siendo "el código es la llave" — pero ya no es accesible sin
     // pasar por el SDK de Firebase Auth, lo que corta el scripting trivial
     // y habilita Firebase App Check a futuro si hace falta más.
+    //
+    // Valida la forma y el tamaño de cada pedido (además de exigir sesión). Los campos que la app escribe al crear son:
+    // sala_id, nombre, rol, pedido, atendido, urgente, respuesta y createdAt;
+    // "visto" lo agrega después el panel del sonidista, y "Deshacer" vuelve a
+    // crear el pedido completo (con visto), por eso entra en la lista.
+    // El nombre se limita a 60 caracteres en la app (kMaxCaracteresNombre), el
+    // pedido a mano a 200 y la respuesta del sonidista a 300. Probado con
+    // rules-tests/ (ver su README).
     match /salas/{salaId}/pedidos/{pedidoId} {
-      allow read, write: if request.auth != null && salaId != null && salaId.size() > 0;
+      allow read: if request.auth != null && salaId != null && salaId.size() > 0;
+
+      allow create: if request.auth != null && salaId != null && salaId.size() > 0
+        && request.resource.data.keys().hasOnly(
+             ['sala_id', 'nombre', 'rol', 'pedido', 'atendido', 'urgente',
+              'respuesta', 'visto', 'createdAt'])
+        && request.resource.data.keys().hasAll(['nombre', 'rol', 'pedido'])
+        && request.resource.data.pedido is string
+        && request.resource.data.pedido.size() > 0
+        && request.resource.data.pedido.size() <= 300
+        && request.resource.data.nombre is string
+        && request.resource.data.nombre.size() <= 100
+        && request.resource.data.rol is string
+        && request.resource.data.rol.size() <= 100
+        && (!('respuesta' in request.resource.data)
+            || (request.resource.data.respuesta is string
+                && request.resource.data.respuesta.size() <= 1000))
+        && (!('urgente' in request.resource.data)
+            || request.resource.data.urgente is bool)
+        && (!('atendido' in request.resource.data)
+            || request.resource.data.atendido is bool);
+
+      // Atender, responder y marcar como visto: no se puede cambiar el texto
+      // del pedido ni quién lo pidió.
+      allow update: if request.auth != null && salaId != null && salaId.size() > 0
+        && request.resource.data.diff(resource.data).affectedKeys()
+             .hasOnly(['atendido', 'respuesta', 'visto'])
+        && (!('respuesta' in request.resource.data)
+            || (request.resource.data.respuesta is string
+                && request.resource.data.respuesta.size() <= 1000))
+        && (!('atendido' in request.resource.data)
+            || request.resource.data.atendido is bool)
+        && (!('visto' in request.resource.data)
+            || request.resource.data.visto is bool);
+
+      allow delete: if request.auth != null && salaId != null && salaId.size() > 0;
     }
 
     // Setlist de una sala. El tono (campo transposicion) solo lo cambia quien

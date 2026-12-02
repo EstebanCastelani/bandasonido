@@ -1,9 +1,7 @@
 // Pruebas de las reglas de Firestore con el emulador (ver README.md).
 //
-// Corren dos veces la misma batería de acceso: contra `firestore.rules` (las
-// reglas publicadas) y contra `firestore.rules.propuesta` (con validación de la
-// forma y el tamaño de los pedidos, todavía sin publicar). Las pruebas que
-// solo valen para una de las dos están en su propio bloque.
+// Prueban `firestore.rules` contra el emulador: acceso a salas, perfiles,
+// cronograma y la validación de la forma y el tamaño de los pedidos.
 import { after, before, describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -67,8 +65,7 @@ async function sembrar(entorno, ruta, datos) {
 }
 
 const juegos = [
-  { nombre: 'reglas publicadas (firestore.rules)', archivo: 'firestore.rules', proyecto: 'demo-actual', propuesta: false },
-  { nombre: 'propuesta (firestore.rules.propuesta)', archivo: 'firestore.rules.propuesta', proyecto: 'demo-propuesta', propuesta: true },
+  { nombre: 'reglas (firestore.rules)', archivo: 'firestore.rules', proyecto: 'demo-actual' },
 ];
 
 for (const juego of juegos) {
@@ -636,28 +633,8 @@ for (const juego of juegos) {
       });
     });
 
-    if (!juego.propuesta) {
-      describe('límites que hoy NO existen (por eso la propuesta)', () => {
-        it('acepta un pedido de 5000 caracteres', async () => {
-          await limpiar();
-          await assertSucceeds(
-            setDoc(doc(p.anonimo, `salas/${SALA}/pedidos/x`), pedidoValido({ pedido: 'a'.repeat(5000) })),
-          );
-        });
-        it('acepta campos que la app no usa', async () => {
-          await limpiar();
-          await assertSucceeds(
-            setDoc(doc(p.anonimo, `salas/${SALA}/pedidos/x`), pedidoValido({ basura: 'x'.repeat(100) })),
-          );
-        });
-        it('permite cambiar el texto de un pedido ya mandado', async () => {
-          await limpiar();
-          await sembrar(entorno, `salas/${SALA}/pedidos/x`, { ...pedidoValido(), createdAt: new Date() });
-          await assertSucceeds(updateDoc(doc(p.anonimo, `salas/${SALA}/pedidos/x`), { pedido: 'otro texto' }));
-        });
-      });
-    } else {
-      describe('validación de pedidos (propuesta)', () => {
+    {
+      describe('validación de pedidos', () => {
         const ruta = `salas/${SALA}/pedidos/x`;
 
         it('acepta el pedido que manda la app, con y sin urgencia', async () => {

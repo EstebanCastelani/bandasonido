@@ -573,6 +573,10 @@ const String kUrlWeb =
 /// Largo máximo de un pedido escrito a mano (también se debería exigir en las reglas).
 const int kMaxCaracteresPedido = 200;
 
+/// Largo máximo del nombre con el que se entra a una sala. Las reglas de
+/// Firestore aceptan hasta 80 (presencia) y 100 (pedido): este tope va por debajo.
+const int kMaxCaracteresNombre = 60;
+
 /// Cómo terminó el intento de enviar un pedido.
 enum ResultadoEnvio { enviado, pendiente, fallo }
 
@@ -10846,6 +10850,9 @@ class _CrearSalaScreenState extends State<CrearSalaScreen> {
             const SizedBox(height: 24),
             TextField(
               controller: _nameController,
+              inputFormatters: [
+                LengthLimitingTextInputFormatter(kMaxCaracteresNombre)
+              ],
               textInputAction: TextInputAction.next,
               onChanged: (_) {
                 if (_intentado) setState(() {});
@@ -11160,6 +11167,9 @@ class _UnirmeSalaScreenState extends State<UnirmeSalaScreen> {
             const SizedBox(height: 16),
             TextField(
               controller: _nameController,
+              inputFormatters: [
+                LengthLimitingTextInputFormatter(kMaxCaracteresNombre)
+              ],
               textInputAction: TextInputAction.next,
               onChanged: (_) {
                 if (_intentado) setState(() {});
