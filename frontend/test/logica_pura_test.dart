@@ -889,7 +889,8 @@ Tu gloria llena la tierra///
     });
   });
 
-  group('Cola de subida de varios PDF (de a uno)', () {
+  group('Cola de subida de varios PDF (primero confirmar todos, después subir)',
+      () {
     Future<ResumenCola> correr(
       List<String> archivos, {
       required Map<String, AccionCola> decisiones,
@@ -928,6 +929,29 @@ Tu gloria llena la tierra///
       expect(subidos, ['a', 'b', 'c']);
       expect(orden, ['confirmar a 1/3', 'confirmar b 2/3', 'confirmar c 3/3']);
       expect((r.subidos, r.omitidos, r.sinProcesar), (3, 0, 0));
+    });
+
+    test(
+        'primero se confirman todos y después se sube, sin esperar entre medio',
+        () async {
+      final eventos = <String>[];
+      await procesarColaDeSubida<String>(
+        ['a', 'b', 'c'],
+        confirmar: (a, i, total) async {
+          eventos.add('confirmar $a');
+          return AccionCola.aceptar;
+        },
+        subir: (a) async => eventos.add('subir $a'),
+        reintentarAlFallar: (a, e) async => false,
+      );
+      expect(eventos, [
+        'confirmar a',
+        'confirmar b',
+        'confirmar c',
+        'subir a',
+        'subir b',
+        'subir c',
+      ]);
     });
 
     test('omitir uno sigue con el próximo', () async {
@@ -1590,6 +1614,384 @@ Tu gloria llena la tierra///
       expect(
           resumenAjustesSecuencia(l, -1, 95, 100), '−1 semitono · Tempo 95%');
       expect(resumenAjustesSecuencia(l, 0, 100, 100), isNull);
+    });
+  });
+
+  group('Cronograma: fechas solo para participantes', () {
+    ReunionCronograma fecha(
+            {bool solo = false, List<String> personas = const []}) =>
+        ReunionCronograma(
+          id: 'r',
+          fecha: '2026-12-05',
+          soloParticipantes: solo,
+          filas: [
+            for (final p in personas) FilaCronograma(valores: {'quien': p}),
+          ],
+        );
+
+    test('una fecha normal la puede abrir cualquiera', () {
+      expect(
+          puedeAbrirReunion(fecha(personas: ['ana']),
+              puedeEditar: false, colPersona: 'quien', miIntegrante: 'beto'),
+          isTrue);
+    });
+
+    test('"solo participantes": la abre quien figura en una fila', () {
+      expect(
+          puedeAbrirReunion(fecha(solo: true, personas: ['ana', 'beto']),
+              puedeEditar: false, colPersona: 'quien', miIntegrante: 'beto'),
+          isTrue);
+    });
+
+    test('"solo participantes": no la abre quien no figura', () {
+      expect(
+          puedeAbrirReunion(fecha(solo: true, personas: ['ana']),
+              puedeEditar: false, colPersona: 'quien', miIntegrante: 'carlos'),
+          isFalse);
+    });
+
+    test('"solo participantes": quien edita la abre siempre', () {
+      expect(
+          puedeAbrirReunion(fecha(solo: true, personas: ['ana']),
+              puedeEditar: true, colPersona: 'quien', miIntegrante: null),
+          isTrue);
+    });
+
+    test('"solo participantes": sin figurar como integrante no la abre', () {
+      expect(
+          puedeAbrirReunion(fecha(solo: true, personas: ['ana']),
+              puedeEditar: false, colPersona: 'quien', miIntegrante: null),
+          isFalse);
+    });
+
+    test('un grupo sin columna de persona no da acceso a las restringidas', () {
+      expect(
+          puedeAbrirReunion(fecha(solo: true, personas: ['ana']),
+              puedeEditar: false, colPersona: null, miIntegrante: 'ana'),
+          isFalse);
+    });
+
+    ReunionCronograma deMes(List<String> personas, {bool mes = true}) =>
+        ReunionCronograma(
+          id: 'm${personas.join()}',
+          fecha: '2026-12-05',
+          soloDelMes: mes,
+          filas: [
+            for (final p in personas) FilaCronograma(valores: {'quien': p}),
+          ],
+        );
+
+    test('mesSoloDelMes: todas las fechas marcadas, y al menos una', () {
+      expect(mesSoloDelMes([]), isFalse);
+      expect(
+          mesSoloDelMes([
+            deMes(['a']),
+            deMes(['b'])
+          ]),
+          isTrue);
+      expect(
+          mesSoloDelMes([
+            deMes(['a']),
+            deMes(['b'], mes: false)
+          ]),
+          isFalse);
+    });
+
+    test(
+        'el mes se cierra a quien no figura en ninguna fecha (el ejemplo de 30 y 25)',
+        () {
+      // 25 personas figuran repartidas en las fechas; 5 no figuran en ninguna.
+      final figuran = [for (var i = 1; i <= 25; i++) 'p$i'];
+      final mes = [
+        deMes(figuran.sublist(0, 13)),
+        deMes(figuran.sublist(13)),
+      ];
+      var abiertos = 0, cerrados = 0;
+      for (var i = 1; i <= 30; i++) {
+        final bloqueado = mesBloqueadoPara(mes,
+            puedeEditar: false, colPersona: 'quien', miIntegrante: 'p$i');
+        bloqueado ? cerrados++ : abiertos++;
+      }
+      expect((abiertos, cerrados), (25, 5));
+    });
+
+    test('quien figura en una sola fecha ve todo el mes, incluidas las otras',
+        () {
+      final mes = [
+        deMes(['ana']),
+        deMes(['beto'])
+      ];
+      expect(
+          mesBloqueadoPara(mes,
+              puedeEditar: false, colPersona: 'quien', miIntegrante: 'ana'),
+          isFalse);
+    });
+
+    test('el mes no se cierra si no está marcado, ni a quien edita', () {
+      expect(
+          mesBloqueadoPara([
+            deMes(['ana'], mes: false)
+          ], puedeEditar: false, colPersona: 'quien', miIntegrante: 'carlos'),
+          isFalse);
+      expect(
+          mesBloqueadoPara([
+            deMes(['ana'])
+          ], puedeEditar: true, colPersona: 'quien', miIntegrante: null),
+          isFalse);
+    });
+
+    test('sin figurar como integrante, un mes marcado queda cerrado', () {
+      expect(
+          mesBloqueadoPara([
+            deMes(['ana'])
+          ], puedeEditar: false, colPersona: 'quien', miIntegrante: null),
+          isTrue);
+    });
+
+    test('la marca se lee de los datos y por defecto está apagada', () {
+      expect(
+          ReunionCronograma.deDatos('a', {'fecha': '2026-12-05'})
+              .soloParticipantes,
+          isFalse);
+      expect(
+          ReunionCronograma.deDatos(
+                  'a', {'fecha': '2026-12-05', 'soloParticipantes': true})
+              .soloParticipantes,
+          isTrue);
+    });
+  });
+
+  group('Fuentes de los pedidos', () {
+    test('limpiarFuentes saca vacías y repetidas y recorta', () {
+      expect(
+          FuentesService.limpiarFuentes(
+              ['  Voz ', 'voz', '', 'Violín', 'Coro   grande']),
+          ['Voz', 'Violín', 'Coro grande']);
+    });
+
+    test('respeta el largo máximo de cada nombre y de la lista', () {
+      final largo = FuentesService.limpiarFuentes(['a' * 50]).single;
+      expect(largo.length, kMaxCaracteresFuente);
+      final muchas =
+          FuentesService.limpiarFuentes([for (var i = 0; i < 80; i++) 'f$i']);
+      expect(muchas.length, kMaximoFuentes);
+    });
+
+    test('sin campo usa las de siempre; con lista (aun vacía) usa la propia',
+        () {
+      expect(FuentesService.fuentesDeDatos({}), isNull);
+      expect(FuentesService.fuentesDeDatos(null), isNull);
+      expect(
+          FuentesService.fuentesDeDatos({
+            'fuentesPedido': ['Voz', 'Coro']
+          }),
+          ['Voz', 'Coro']);
+      expect(FuentesService.fuentesDeDatos({'fuentesPedido': []}), isEmpty);
+    });
+  });
+
+  group('Editor de cifrado', () {
+    const cancion = 'Intro con coro\n'
+        '   C        D\n'
+        '//Yahweh, Rafa\n'
+        '  Bm     Em\n'
+        'Elohim, Shaddai\n'
+        '            Em x2\n'
+        'Se manifestará//\n'
+        '\n'
+        'Instrumental //Em D C Am//';
+
+    test('parsear y armar devuelven el mismo texto', () {
+      final lineas = CifradoEditable.parsear(cancion);
+      expect(CifradoEditable.armar(lineas), cancion);
+    });
+
+    test('separa acordes, letra y texto suelto con sus columnas', () {
+      final l = CifradoEditable.parsear(cancion);
+      expect(l[0].esTexto, isTrue);
+      expect(l[1].acordes.map((a) => (a.texto, a.col)), [('C', 3), ('D', 12)]);
+      expect(l[1].letra, '//Yahweh, Rafa');
+      expect(l[2].acordes.map((a) => a.texto), ['Bm', 'Em']);
+      expect(l[3].acordes.map((a) => a.texto), ['Em', 'x2']);
+    });
+
+    test('mover un acorde cambia solo su columna', () {
+      final l = CifradoEditable.parsear(cancion);
+      l[1].acordes.first.col = 7;
+      expect(CifradoEditable.armar(l).split('\n')[1], '       C    D');
+    });
+
+    test('dos acordes en la misma columna no se pisan', () {
+      final l = CifradoEditable.parsear('C   D\nLa la la');
+      l[0].acordes.last.col = 0;
+      expect(CifradoEditable.armar(l).split('\n')[0], 'C D');
+    });
+
+    test('agregar y borrar acordes; el texto sigue transponiendo', () {
+      final l = CifradoEditable.parsear('C\nHola mundo');
+      l[0].acordes.add(AcordeEnLinea('G', 5));
+      final texto = CifradoEditable.armar(l);
+      expect(texto, 'C    G\nHola mundo');
+      expect(
+          ChordTransposer.transponerTexto(texto, 2).split('\n')[0], 'D    A');
+      l[0].acordes.removeAt(0);
+      expect(CifradoEditable.armar(l), '     G\nHola mundo');
+    });
+  });
+
+  group('Setlist: canciones repetidas', () {
+    Map<String, dynamic> c(String titulo, String tono, [String url = '']) =>
+        {'titulo': titulo, 'tonalidad': tono, 'pdfUrl': url};
+
+    test('mismo PDF: apagada', () {
+      final r = repetidaEnSetlist(c('A', 'D', 'u1'), [c('Otro', 'E', 'u1')]);
+      expect(r.apagada, isTrue);
+    });
+
+    test('mismo título y mismo tono: apagada, sin importar mayúsculas', () {
+      final r = repetidaEnSetlist(c('Yahweh se manifestará', 'D', 'u2'),
+          [c('yahweh se manifestara', 'd', 'u1')]);
+      expect(r.apagada, isTrue);
+    });
+
+    test('mismo título en otro tono: se puede agregar y avisa el tono', () {
+      final r = repetidaEnSetlist(
+          c('Vencedor', 'Em', 'u2'), [c('Vencedor', 'Gm', 'u1')]);
+      expect(r.apagada, isFalse);
+      expect(r.otroTono, 'Gm');
+    });
+
+    test('sin tono de un lado no se puede distinguir: apagada', () {
+      expect(
+          repetidaEnSetlist(
+              c('Vencedor', 'Em', 'u2'), [c('Vencedor', '', 'u1')]).apagada,
+          isTrue);
+    });
+
+    test('canción distinta: libre', () {
+      final r = repetidaEnSetlist(c('A', 'D', 'u2'), [c('B', 'D', 'u1')]);
+      expect((r.apagada, r.otroTono), (false, null));
+    });
+  });
+
+  group('Setlist: cuál es el próximo', () {
+    Map<String, dynamic> t(String estado, {bool marca = false}) =>
+        {'estado': estado, if (marca) 'proximo': true};
+
+    test('sin marca es el primero sin tocar y baja al tocar', () {
+      expect(SetlistService.indiceProximo([t('pendiente'), t('pendiente')]), 0);
+      expect(SetlistService.indiceProximo([t('tocado'), t('pendiente')]), 1);
+      expect(SetlistService.indiceProximo([t('tocado'), t('tocado')]), -1);
+    });
+
+    test('un tema pendiente por corte técnico no es el próximo', () {
+      expect(SetlistService.indiceProximo([t('pausado'), t('pendiente')]), 1);
+    });
+
+    test('la tarjeta de la consola usa el mismo criterio que la lista', () {
+      var r = temaActualSegunProximo(
+          [t('pausado'), t('pausado'), t('pendiente', marca: true)]);
+      expect((r.actual, r.siguiente), (2, null));
+      r = temaActualSegunProximo(
+          [t('tocado'), t('pendiente', marca: true), t('pausado')]);
+      expect((r.actual, r.siguiente), (1, 2));
+      // Sin próximo (todos pendientes): el primero sin tocar.
+      r = temaActualSegunProximo([t('tocado'), t('pausado'), t('pausado')]);
+      expect((r.actual, r.siguiente), (1, 2));
+      r = temaActualSegunProximo([t('tocado')]);
+      expect((r.actual, r.siguiente), (null, null));
+    });
+
+    test('la marca manual manda sobre el orden', () {
+      expect(
+          SetlistService.indiceProximo(
+              [t('pendiente'), t('pendiente'), t('pendiente', marca: true)]),
+          2);
+    });
+
+    test('si el marcado ya se tocó, vuelve al primero sin tocar', () {
+      expect(
+          SetlistService.indiceProximo(
+              [t('pendiente'), t('tocado', marca: true), t('pendiente')]),
+          0);
+    });
+  });
+
+  group('ChordTransposer: acordes que no cambiaban', () {
+    // Los acordes mantienen su columna, así que el espacio entre ellos puede variar
+    // un poco: se compara sin contar la cantidad de espacios.
+    String sube(String t, [int n = 2]) =>
+        ChordTransposer.transponerTexto(t, n).replaceAll(RegExp(r' +'), ' ');
+
+    test('etiqueta de sección + un solo acorde: "Intro E", "Instrumental D"',
+        () {
+      expect(sube('Intro E'), 'Intro F#');
+      expect(sube('Instrumental D'), 'Instrumental E');
+      expect(sube('Intro ////G#m7/////'), 'Intro ////A#m7/////');
+      expect(sube('Intro D x4'), 'Intro E x4');
+      expect(sube('Intro2 Cm x4'), 'Intro2 Dm x4');
+      expect(sube('Pre-Coro Am'), 'Pre-Coro Bm');
+      // Una palabra común que no es etiqueta sigue sin tocarse.
+      expect(sube('Hola E'), 'Hola E');
+    });
+
+    test('esAcorde distingue acordes de etiquetas y aclaraciones', () {
+      for (final a in ['Am', 'C#m7', 'F/A', '///Am///', '//Em', 'Sol', 'Do#']) {
+        expect(ChordTransposer.esAcorde(a), isTrue, reason: a);
+      }
+      for (final t in ['Intro', 'violín', 'x2', 'Verso', '//']) {
+        expect(ChordTransposer.esAcorde(t), isFalse, reason: t);
+      }
+    });
+
+    test(
+        'etiqueta + aclaración + acordes: "Intro violín ///Am///" (Baruj Hashem)',
+        () {
+      expect(sube('Intro violín ///Am///', 2), 'Intro violín ///Bm///');
+      expect(sube('Intro //Am x2 F E//', 2), 'Intro //Bm x2 G F#//');
+      expect(sube('Puente guitarra solo D', 2), 'Puente guitarra solo E');
+      // Con más palabras sueltas ya es letra y no se toca.
+      expect(
+          sube('Intro la casa de mi Dios E', 2), 'Intro la casa de mi Dios E');
+    });
+
+    test('Yahweh se manifestará: "Em x2" y "//Em D C Am//" cambian', () {
+      expect(sube('            Em x2\nSe manifestará//'),
+          ' F#m x2\nSe manifestará//'.replaceFirst(' F#m', ' F#m'));
+      expect(sube('Instrumental //Em D C Am//'), 'Instrumental //F#m E D Bm//');
+      expect(sube('      D x2'), ' E x2');
+    });
+
+    test('líneas con marcas: "Coro:", "Estrofa 1:", barras y x2', () {
+      expect(sube('Coro: Am F C G'), 'Coro: Bm G D A');
+      expect(sube('Estrofa 1: Am G'), 'Estrofa 1: Bm A');
+      expect(sube('| G | D | Em | C |'), '| A | E | F#m | D |');
+      expect(sube('G  D  Em  C  (x2)'), 'A E F#m D (x2)');
+      expect(sube('Intro: G D/F# Em7'), 'Intro: A E/G# F#m7');
+    });
+
+    test('con ♯ y ♭ también se transpone (el resultado queda con # y b)', () {
+      expect(sube('C♯m  F♯  B♭'), 'D#m G# C');
+      expect(sube('B♭maj7  E♭/G', -1), 'Amaj7 D/F#');
+      expect(sube('Dm7♭5  G7'), 'Em7b5 A7');
+    });
+
+    test('notas poco usadas: E#, B#, Fb y Cb', () {
+      expect(sube('E#  B#', 1), 'F# C#');
+      expect(sube('Fb  Cb', 1), 'F C');
+    });
+
+    test('una línea de letra no se toca aunque tenga una "A" o una marca', () {
+      const letra = 'A la vida le canto: sí';
+      expect(sube(letra), letra);
+      expect(sube('Hoy canto con alegría'), 'Hoy canto con alegría');
+      expect(sube('|  |  |'), '| | |');
+    });
+
+    test('lo que ya funcionaba sigue igual', () {
+      expect(sube('G  D/F#  Em7  C'), 'A E/G# F#m7 D');
+      expect(sube('Ama[C]zing gra[G]ce'), 'Ama[D]zing gra[A]ce');
+      expect(sube('Do  Sol  Lam  Fa'), 'Re La Sim Sol');
     });
   });
 }

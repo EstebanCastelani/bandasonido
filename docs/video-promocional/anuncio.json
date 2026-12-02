@@ -1,0 +1,387 @@
+{
+  "idiomas": [
+    "es",
+    "en",
+    "pt",
+    "fr",
+    "it"
+  ],
+  "etiquetas": {
+    "mus": {
+      "es": "MÚSICO",
+      "en": "MUSICIAN",
+      "pt": "MÚSICO",
+      "fr": "MUSICIEN",
+      "it": "MUSICISTA"
+    },
+    "son": {
+      "es": "SONIDISTA",
+      "en": "SOUND ENGINEER",
+      "pt": "TÉCNICO DE SOM",
+      "fr": "SONORISATEUR",
+      "it": "FONICO"
+    },
+    "mus2": {
+      "es": "MÚSICO 2",
+      "en": "MUSICIAN 2",
+      "pt": "MÚSICO 2",
+      "fr": "MUSICIEN 2",
+      "it": "MUSICISTA 2"
+    }
+  },
+  "titulo": {
+    "segundos": 3.2,
+    "linea1": {
+      "es": "Basta de gritarle\nal sonidista",
+      "en": "Stop shouting\nat the sound tech",
+      "pt": "Chega de gritar\npara o técnico de som",
+      "fr": "Fini de crier\nsur le sonorisateur",
+      "it": "Basta urlare\nal fonico"
+    },
+    "linea2": "Sound Check Pro"
+  },
+  "cierre": {
+    "segundos": 5,
+    "linea1": {
+      "es": "Sound Check Pro",
+      "en": "Sound Check Pro",
+      "pt": "Sound Check Pro",
+      "fr": "Sound Check Pro",
+      "it": "Sound Check Pro"
+    },
+    "linea2": {
+      "es": "Próximamente en Google Play",
+      "en": "Coming soon to Google Play",
+      "pt": "Em breve no Google Play",
+      "fr": "Bientôt sur Google Play",
+      "it": "Prossimamente su Google Play"
+    }
+  },
+  "escenas": [
+    {
+      "id": "sala",
+      "toma": "A",
+      "marca": "sala",
+      "inicio": 0.6,
+      "dur": 9.5,
+      "celulares": [
+        "son",
+        "mus"
+      ],
+      "titular": {
+        "es": "Armá la sala en segundos",
+        "en": "Set up the room in seconds",
+        "pt": "Monte a sala em segundos",
+        "fr": "Créez la salle en secondes",
+        "it": "Crea la stanza in pochi secondi"
+      },
+      "sub": {
+        "es": "El sonidista crea la sala y los músicos entran con el código o el QR.",
+        "en": "The sound engineer creates the room and musicians join with the code or the QR.",
+        "pt": "O técnico cria a sala e os músicos entram com o código ou o QR.",
+        "fr": "Le sonorisateur crée la salle et les musiciens entrent avec le code ou le QR.",
+        "it": "Il fonico crea la stanza e i musicisti entrano con il codice o il QR."
+      },
+      "voz": {
+        "es": "El sonidista crea una sala y los músicos entran con un código o un QR.",
+        "en": "The sound engineer creates a room and musicians join with a code or a QR."
+      }
+    },
+    {
+      "id": "pedidos",
+      "toma": "A",
+      "marca": "pedidos",
+      "inicio": 0,
+      "dur": 6.5,
+      "celulares": [
+        "son",
+        "mus"
+      ],
+      "titular": {
+        "es": "Pedí lo que necesitás con un toque",
+        "en": "Ask for what you need in one tap",
+        "pt": "Peça o que precisa com um toque",
+        "fr": "Demandez ce qu'il vous faut d'un toucher",
+        "it": "Chiedi ciò che ti serve con un tocco"
+      },
+      "sub": {
+        "es": "Más voz, menos retorno: le llega al instante al sonidista.",
+        "en": "More vocals, less monitor: it reaches the sound engineer instantly.",
+        "pt": "Mais voz, menos retorno: chega na hora ao técnico.",
+        "fr": "Plus de voix, moins de retour : il arrive aussitôt au sonorisateur.",
+        "it": "Più voce, meno ritorno: arriva subito al fonico."
+      },
+      "voz": {
+        "es": "Con un toque pedís más voz o menos retorno, sin gritar.",
+        "en": "With one tap you ask for more vocals or less monitor. No shouting."
+      }
+    },
+    {
+      "id": "atendido",
+      "toma": "A",
+      "marca": "atendido",
+      "inicio": 0,
+      "dur": 3.8,
+      "celulares": [
+        "son",
+        "mus"
+      ],
+      "titular": {
+        "es": "Todos ven cuándo está resuelto",
+        "en": "Everyone sees when it's done",
+        "pt": "Todos veem quando está resolvido",
+        "fr": "Chacun voit quand c'est réglé",
+        "it": "Tutti vedono quando è risolto"
+      },
+      "sub": {
+        "es": "El sonidista lo atiende y cada uno lo ve en su pantalla.",
+        "en": "The sound engineer handles it and everyone sees it on their screen.",
+        "pt": "O técnico atende e cada um vê na sua tela.",
+        "fr": "Le sonorisateur le traite et chacun le voit sur son écran.",
+        "it": "Il fonico lo gestisce e ognuno lo vede sul proprio schermo."
+      },
+      "voz": {
+        "es": "Y cuando el sonidista lo atiende, todos lo ven.",
+        "en": "And when the sound engineer handles it, everyone sees it."
+      }
+    },
+    {
+      "id": "urgente",
+      "toma": "A",
+      "marca": "urgente",
+      "inicio": 0,
+      "dur": 5.2,
+      "celulares": [
+        "son",
+        "mus"
+      ],
+      "titular": {
+        "es": "¿Acople? Aviso urgente",
+        "en": "Feedback? Urgent alert",
+        "pt": "Microfonia? Aviso urgente",
+        "fr": "Larsen ? Alerte urgente",
+        "it": "Fischio? Avviso urgente"
+      },
+      "sub": {
+        "es": "Los avisos urgentes se destacan en rojo en la consola.",
+        "en": "Urgent alerts stand out in red on the console.",
+        "pt": "Os avisos urgentes aparecem em vermelho na mesa.",
+        "fr": "Les alertes urgentes ressortent en rouge sur la console.",
+        "it": "Gli avvisi urgenti risaltano in rosso sulla console."
+      },
+      "voz": {
+        "es": "Si hay un acople, mandás un aviso urgente en rojo.",
+        "en": "If there is feedback, you send an urgent alert in red."
+      }
+    },
+    {
+      "id": "setlist",
+      "toma": "A",
+      "marca": "setlist",
+      "inicio": 2,
+      "dur": 9.5,
+      "celulares": [
+        "son",
+        "mus"
+      ],
+      "titular": {
+        "es": "Setlist compartido con notas",
+        "en": "Shared setlist with notes",
+        "pt": "Setlist compartilhado com notas",
+        "fr": "Setlist partagée avec notes",
+        "it": "Setlist condivisa con note"
+      },
+      "sub": {
+        "es": "Todos ven el próximo tema y las notas de sonido en tiempo real.",
+        "en": "Everyone sees the next song and the sound notes in real time.",
+        "pt": "Todos veem a próxima música e as notas de som em tempo real.",
+        "fr": "Tous voient le prochain morceau et les notes de son en direct.",
+        "it": "Tutti vedono il prossimo brano e le note di suono in tempo reale."
+      },
+      "voz": {
+        "es": "El setlist es compartido y cada tema lleva su nota de sonido.",
+        "en": "The setlist is shared and every song carries its sound note."
+      }
+    },
+    {
+      "id": "biblioteca",
+      "toma": "F",
+      "marca": "biblioteca",
+      "inicio": 0.6,
+      "dur": 9.5,
+      "celulares": [
+        "mus",
+        "son"
+      ],
+      "difuminar": {
+        "tel": "mus",
+        "cajas": [
+          [
+            174,
+            750,
+            360,
+            64
+          ],
+          [
+            174,
+            896,
+            360,
+            60
+          ],
+          [
+            174,
+            1040,
+            360,
+            60
+          ],
+          [
+            174,
+            1184,
+            360,
+            60
+          ],
+          [
+            174,
+            1326,
+            360,
+            64
+          ]
+        ]
+      },
+      "titular": {
+        "es": "Biblioteca compartida de la sala",
+        "en": "The room's shared library",
+        "pt": "Biblioteca compartilhada da sala",
+        "fr": "La bibliothèque partagée de la salle",
+        "it": "La libreria condivisa della stanza"
+      },
+      "sub": {
+        "es": "Buscá una canción que vos no tenés pero otro músico de la sala sí.",
+        "en": "Find a song you don't have but another musician in the room does.",
+        "pt": "Procure uma música que você não tem, mas outro músico da sala tem.",
+        "fr": "Trouvez un morceau que vous n'avez pas mais qu'un autre musicien de la salle possède.",
+        "it": "Cerca un brano che non hai ma che un altro musicista nella stanza ha."
+      },
+      "voz": {
+        "es": "Y si no tenés una canción, la buscás en la biblioteca de otro músico de la sala.",
+        "en": "And if you don't have a song, you find it in another musician's library in the room."
+      }
+    },
+    {
+      "id": "tono",
+      "toma": "G",
+      "marca": "tono",
+      "inicio": 0.4,
+      "dur": 7.5,
+      "celulares": [
+        "mus",
+        "son"
+      ],
+      "titular": {
+        "es": "Cambiá el tono para toda la banda",
+        "en": "Change the key for the whole band",
+        "pt": "Mude o tom para toda a banda",
+        "fr": "Changez la tonalité pour tout le groupe",
+        "it": "Cambia il tono per tutta la band"
+      },
+      "sub": {
+        "es": "Subís un semitono y los acordes se transponen en todos los celulares.",
+        "en": "Go up a semitone and the chords transpose on every phone.",
+        "pt": "Suba um semitom e as cifras são transpostas em todos os celulares.",
+        "fr": "Montez d'un demi-ton et les accords se transposent sur tous les téléphones.",
+        "it": "Sali di un semitono e gli accordi si trasportano su tutti i telefoni."
+      },
+      "voz": {
+        "es": "Cambiás el tono y los acordes se transponen al mismo tiempo en todos los celulares de la sala.",
+        "en": "You change the key and the chords transpose at the same time on every phone in the room."
+      }
+    },
+    {
+      "id": "repertorio",
+      "toma": "B",
+      "marca": "repertorio",
+      "inicio": 0.3,
+      "dur": 11,
+      "vel": 1.5,
+      "celulares": [
+        "mus"
+      ],
+      "titular": {
+        "es": "Tus letras y acordes, a mano",
+        "en": "Your lyrics and chords at hand",
+        "pt": "Suas letras e cifras à mão",
+        "fr": "Vos paroles et accords sous la main",
+        "it": "Testi e accordi sempre a portata"
+      },
+      "sub": {
+        "es": "Subí tus PDF y abrilos en el visor.",
+        "en": "Upload your PDFs and open them in the viewer.",
+        "pt": "Envie seus PDFs e abra no visualizador.",
+        "fr": "Importez vos PDF et ouvrez-les dans le lecteur.",
+        "it": "Carica i tuoi PDF e aprili nel visualizzatore."
+      },
+      "voz": {
+        "es": "Subís tus PDF de letras y acordes y los abrís en el visor.",
+        "en": "You upload your lyric and chord PDFs and open them in the viewer."
+      }
+    },
+    {
+      "id": "secuencias",
+      "toma": "C",
+      "marca": "secuencias",
+      "inicio": 0.3,
+      "dur": 8.5,
+      "celulares": [
+        "mus"
+      ],
+      "titular": {
+        "es": "Pistas con tono, tempo y volumen",
+        "en": "Tracks with key, tempo and volume",
+        "pt": "Pistas com tom, tempo e volume",
+        "fr": "Pistes avec tonalité, tempo et volume",
+        "it": "Basi con tono, tempo e volume"
+      },
+      "sub": {
+        "es": "Ajustá la secuencia a tu medida y tocá con base.",
+        "en": "Adjust the track to your needs and play along.",
+        "pt": "Ajuste a sequência à sua medida e toque com base.",
+        "fr": "Réglez la séquence à votre mesure et jouez avec la base.",
+        "it": "Regola la sequenza su misura e suona con la base."
+      },
+      "voz": {
+        "es": "Cargás tus pistas y ajustás tono, tempo y volumen.",
+        "en": "You load your tracks and adjust key, tempo and volume."
+      },
+      "vel": 1.4
+    },
+    {
+      "id": "cronograma",
+      "toma": "D",
+      "marca": "cronograma",
+      "inicio": 0.3,
+      "dur": 8.5,
+      "celulares": [
+        "mus"
+      ],
+      "titular": {
+        "es": "El cronograma de tu grupo",
+        "en": "Your group's schedule",
+        "pt": "O cronograma do seu grupo",
+        "fr": "Le planning de votre groupe",
+        "it": "Il calendario del tuo gruppo"
+      },
+      "sub": {
+        "es": "El líder arma el mes y cada integrante ve sus fechas.",
+        "en": "The leader plans the month and every member sees their dates.",
+        "pt": "O líder monta o mês e cada integrante vê suas datas.",
+        "fr": "Le responsable prépare le mois et chaque membre voit ses dates.",
+        "it": "Il responsabile prepara il mese e ogni membro vede le sue date."
+      },
+      "voz": {
+        "es": "Y el cronograma de tu grupo: el líder arma el mes y todos ven sus fechas.",
+        "en": "And your group's schedule: the leader plans the month and everyone sees their dates."
+      },
+      "vel": 1.4
+    }
+  ]
+}

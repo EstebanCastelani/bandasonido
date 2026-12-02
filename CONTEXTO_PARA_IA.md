@@ -9,6 +9,46 @@
 > 13 y 14-nov-2026: modelo Pro, Worker de Cloudflare, limpiezas automáticas, web en Cloudflare, firma de producción,
 > QR, notas de sonido, borrar todo) y **§7.3** (infraestructura vigente). Lo anterior se conserva por la historia.
 
+> **Estado real al 21-nov-2026 (si hay conflicto, prevalece este bloque):** el aviso de arriba también quedó
+> viejo. Además de §5.51 y §7.3, leer **§5 ítems 52–54** (Cronograma de grupos, accesos del inicio Pro y
+> versión 1.3.1) y `CHANGELOG.md`. Verificado hoy:
+> - **Git:** `desarrollo` = `2da63a9` (v1.3.1 +6), 73 commits por delante de `origin/desarrollo`; `main` =
+>   `8f5ab88` (1.2.1). Correr siempre `git status`: hay trabajo sin commitear.
+> - **Infra:** archivos en **Cloudflare R2** (`storageProvider: 'cloudflare_r2'`); Supabase y Firebase Storage
+>   ya no se usan. Firebase sigue en Spark. Claves de API restringidas el 17-nov.
+> - **Play:** cuenta verificada; 1.2.1 y 1.3.0 en pruebas (1.3.0 publicada en prueba cerrada el 19-nov); el
+>   celular tuvo la **1.3.1 (6) instalada desde Play** el 21-nov, aunque el CHANGELOG diga "sin subir a Play".
+>   **Cambio del 21-nov con autorización del dueño:** se desinstaló esa build de Play (firma de Google) y se
+>   instaló en su lugar el **APK debug del working tree** (`frontend/build/app/outputs/flutter-apk/app-debug.apk`).
+>   Para volver a la de Play hay que reinstalarla desde la Play Store; se perdieron las preferencias locales.
+> - **Correcciones a §8:** sí hay suite de tests (300 pruebas Dart pasan; no existe `widget_test.dart`);
+>   `main.dart` tiene ~18.900 líneas; ya hay keystore de producción, paquete `com.soundcheckpro.app` y
+>   huellas cargadas en Firebase.
+> - **Trabajo sin commitear actual (no figura en §5):** guía de bienvenida recordada en la cuenta, tarjetas
+>   "¿Qué querés hacer hoy?", botón de ayuda `?` por pantalla y coach marks de primera vez en la sala, con
+>   ARBs, l10n generado y pruebas. **No incluir en commits** `docs/politica-de-privacidad-borrador.html`
+>   (cambios del dueño) ni `docs/respaldo-frases-esteban-2026-11-15.txt` (respaldo sin trackear) sin permiso.
+> - **Validaciones al 21-nov:** `flutter analyze --no-fatal-infos` → 12 infos, 0 errores; `flutter test` →
+>   300 pruebas pasan; `npm test` en `rules-tests/` → 111 pruebas pasan.
+> - **Verificado en el Redmi (21-nov, build debug del working tree):** guía de 4 tarjetas, tarjetas
+>   "¿Qué querés hacer hoy?", ayuda `?` (en la consola está dentro de "Más opciones") y coach mark
+>   "Tu primera sala" (solo en la pantalla del músico) funcionan; no hay crashes.
+> - **Correcciones aplicadas el 21-nov (sin commitear):** `GuiaPrimeraVez._mostrarSiHaceFalta()` espera
+>   ahora a `authStateChanges()` antes de mirar la cuenta: en el cold start `currentUser` todavía era
+>   null, `uid` salía null y la guía se marcaba solo en el dispositivo. Además `main()` atrapa
+>   `FirebaseException` con código `duplicate-app`: el `FirebaseInitProvider` de Android ya crea la app
+>   DEFAULT, y el `initializeApp` posterior abortaba el `try`, salteando la persistencia offline de
+>   Firestore, App Check y Crashlytics. Verificado en el celular: el error ya no aparece.
+> - **Pendiente de publicar (NO hecho):** la cuenta `estbncastelani@gmail.com` tiene un documento
+>   `usuarios/<uid>` antiguo **sin campo `esPro`** (solo createdAt, nombre, email, rol). La regla
+>   `allow update` usaba `request.resource.data.esPro == resource.data.esPro`; leer con punto un campo
+>   inexistente da error y Firestore contesta `permission-denied` a **cualquier** update del perfil
+>   (también `guiaVista`, `pista_sala_vista` y `accesosMenu`). Corregido en `firestore.rules` y
+>   `firestore.rules.propuesta` con `.get('esPro', false)` en ambos lados (sigue sin poder
+>   auto-otorgarse Pro) y agregada una prueba de regresión en `rules-tests/reglas.test.mjs`.
+>   **Falta desplegar las reglas a Firebase: no se hizo porque no hay confirmación explícita.** Hasta
+>   entonces la guía se recuerda solo en el dispositivo.
+
 ## 1. Qué es esta app
 
 **Sound Check Pro** (nombre visible en la UI; el repo se llama
@@ -159,6 +199,8 @@ salas/{codigoSala}/miembros/{uid}     — presencia de cuentas reales en la sala
 sala es solo un string que actúa como namespace de las subcolecciones. No
 hay noción de "quién creó la sala" ni "quién es miembro"; es deliberadamente
 simple (ver §6, modelo de seguridad).
+
+**Cronograma de grupos:** `grupos/{id}` (+ `integrantes`, `correos`, `reuniones` y `reuniones/{id}/privado/datos`) y `acceso_grupos/{correo}/grupos/{id}`; ver §5 ítem 52.
 
 **Firebase Storage:** `usuarios/{uid}/canciones/{archivo}.pdf` — los PDFs
 de la biblioteca personal. Ver §7, todavía no está aprovisionado.
@@ -940,7 +982,7 @@ registrada sin chequear `esPro` — ver §8 para cómo revertir esto.
       `.json` anda siempre).
     - **Desplazamiento automático y pedal**: `BotonAutoDesplazar` (▶/⏸ y menú de velocidad `lenta/normal/rapida`) en el PDF y el cifrado;
       `_alTeclado` (Av Pág/↓/espacio bajan 85 % de la pantalla, Re Pág/↑ suben, →/← cambian de tema del setlist) con `Focus(autofocus)`.
-    - **Primera vez**: `GuiaPrimeraVez` / `mostrarGuiaDeBienvenida` (se muestra una vez, `kClaveGuiaVista` en `SharedPreferences`; menú
+    - **Primera vez**: `GuiaPrimeraVez` / `mostrarGuiaDeBienvenida` (cuatro tarjetas deslizables, ver §5 ítem 52; se muestra una vez, `kClaveGuiaVista` en `SharedPreferences`; menú
       → "Cómo funciona"), `EstadoVacio` (Mi repertorio, setlist, Mis salas), `mostrarComoInstalar` (solo web).
     - **Web instalable**: `web/manifest.json` y `web/index.html` (metadatos de iOS/Android, pantalla de carga).
     - **Crashlytics**: `_activarRegistroDeErrores()` en `main()` tras App Check; no hace nada en web, y en debug deja la recolección
@@ -1065,6 +1107,39 @@ registrada sin chequear `esPro` — ver §8 para cómo revertir esto.
     - **Hoja de ruta decidida (14-nov)**: se analizó un prompt con 5 fases (notas de sonido, banda permanente, agenda, herramientas del sonidista, modelo Pro). Se hizo la fase 1 (ítem de arriba). Se **posterga** banda/agenda hasta validar con bandas o iglesias (para iglesias hace falta asignar quién toca cada domingo, no solo "voy/no voy"), el stage plot y el rider en PDF, y el plan "Banda" (necesita cobro, B-45).
       Orden acordado: cerrar Play (cuenta, subida a pruebas internas, App Check), notas de sonido (hecho), lista de canales (barata), y una versión chica de la fase 5 (`puedeUsar(FuncionPro)` y pantalla de planes).
     - **Sin probar / pendiente de este ítem**: el borrado real de repertorio y secuencias, la pantalla de borrar secuencias en un celular, el aviso sonoro de las notas, el limpiador de salas contra Firestore real, probar con una cuenta gratis la tarjeta y las notas, iPhone/Safari, otros modelos de Android, el escáner con luz difícil, "Continuar con Google" en la web de Cloudflare (el dominio está autorizado; no se probó el inicio de sesión), y la verificación de mail para Pro gratis. Del 15-nov: el selector Más/Menos con un invitado, en otro idioma y en la versión web (solo se probó en el Redmi con la cuenta del dueño), el panel de tono en una sala con una cuenta gratis, cómo suena el tono, y "Agregar frases sugeridas" (retirado).
+    - **Play Console: formularios y ficha completos (17-nov-2026)**: las 11 tareas del Panel de control están hechas (quedan en "Resumen de publicación", **sin enviar a revisión**). Datos de inicio de sesión: "Guest access (no account needed)" con una cuenta de prueba
+      de correo y contraseña para los revisores (la creó el dueño; no cambiarle la contraseña ni borrarla; al cobrar Pro hay que darle Pro). Anuncios: No. Clasificación IARC: "Todos los demás tipos de aplicaciones", con interacción entre usuarios = Sí (resultado +12 / ESRB 13+). Público: 13-15,
+      16-17, 18+. Seguridad de los datos: recoge nombre, correo (opcional), ID de usuario, archivos de música y documentos (opcionales), contenido del usuario, registros de fallos, diagnósticos e ID de dispositivo; sin compartir con terceros; cifrado en tránsito; URL de borrado de cuenta y de datos =
+      `/eliminar-cuenta`. Gubernamentales, financieras y salud: No. Categoría Música y audio; contacto público tebycastelani@hotmail.com y la web de Cloudflare. Ficha en es-419 (predeterminada) y en-US con los textos de `docs/ficha-play-store.md`, ícono, imagen destacada y 4 capturas. La automatización se hizo con
+      la extensión Claude in Chrome (en Brave funciona); los formularios de Play usan componentes propios: para marcar casillas conviene `click()` por JavaScript y para el contacto hay que tipear de verdad (`form_input` no se registra).
+    - **Claves y seguridad (17-nov-2026)**: la clave de API de **Android** quedó restringida a `com.soundcheckpro.app` con las tres SHA-1 (depuración `D9:9B:66:1A…`, subida `54:41:5C:BC…`, Play `13:D2:30:D8…`); la clave **Browser** (web) a las direcciones `sound-check-pro-web…workers.dev/*`,
+      `appbandasonido.firebaseapp.com/*`, `appbandasonido.web.app/*` y `estebancastelani.github.io/*`. Se **borró la "Gemini API Key"** (del 9-may, no la usa nada del repo; se recupera unos 30 días con "Restablecer credenciales borradas"). Se **rotó la clave de la cuenta de servicio** `firebase-adminsdk-fbsvc`: la nueva (`dceb09d7…`) está
+      como secreto `GOOGLE_SERVICE_ACCOUNT` del Worker (probada pidiendo un token a Google) y la vieja (`4481d43c…`) se eliminó; se vació la papelera de OneDrive y se borró el atajo de "Recientes". El archivo de la clave nueva se borró de la PC: ahora existe solo como secreto del Worker y en Google Cloud.
+      La keystore de subida está en `C:\Users\Esteban\Documents\claves-sound-check-pro\upload-keystore.jks` (fuera de OneDrive; el dueño la copió a un pendrive; la contraseña va aparte). Probado: la app de Play (1.2.1) y la web siguen iniciando sesión y leyendo salas con las restricciones.
+    - **Pendiente de Play (a propósito, el dueño avisa)**: prueba cerrada (12 testers aceptados y 14 días seguidos según el panel), solicitar acceso a producción y enviar a revisión. Los testers de la prueba interna no cuentan. Después de publicar: App Check con Play Integrity.
+
+52. **Cronograma de grupos, etapa 1 (18 al 19-nov-2026, rama `desarrollo`, sin publicar; irá en la 1.3, no en la 1.2.1)**: reemplaza el PDF mensual que arma el líder de una banda/equipo. Todo en `main.dart`, bloque "CRONOGRAMA DE GRUPOS" al final del archivo (modelos, lógica pura, `GruposService`, pantallas); botón "Cronograma" en el inicio (solo con cuenta, `Icons.calendar_month`). 80 claves `crono*` + `cronograma` en los 5 `.arb`. **No usa salas ni consola** (conexión con la sala: etapa posterior).
+    - **Modelo (Firestore)**: `grupos/{id}` (`nombre`, `duenoUid`, `editores` = **correos verificados**, `columnas`, `tiposReunion`, `aviso`, `creado`); subcolecciones `integrantes` (nombre + correo opcional), `correos` (solo editores; índice nombre↔correo), `reuniones/{id}` (`fecha` 'AAAA-MM-DD' como string, consultada por rango del mes, `tipoId`, `nota`, `filas`[{id, v}]) y `reuniones/{id}/privado/datos` (`valores` de las columnas **no visibles**, que solo leen los editores). `acceso_grupos/{correo}/grupos/{id}` da la pertenencia por correo verificado: quien inicia sesión con ese Gmail ve el grupo sin hacer nada ("Soy…" ya no existe).
+    - **Columnas 100 % personalizables** (tipos: persona, canal, siNo, texto, numero, hora, lista; cada una con visibilidad "todos / solo editores"); plantillas banda con consola / iglesia / equipo simple / en blanco (solo definen las columnas de arranque). Canal se interpreta de "5 guitarra, 6 talkback". Avisos (no bloquean): persona repetida el mismo día, canal repetido, fila sin persona. Vistas: "Todo el mes" y "Solo lo mío" (los días en que me toca **con quién comparto ese día**; así lo pidió el dueño). Un líder (el creador) + editores elegidos entre integrantes con correo; los editores se identifican por correo **verificado** (regla `correoVerificado()`).
+    - **Reglas** (`firestore.rules`, publicadas el 19-nov-2026 con "Sí, publicalas"): helpers `cuentaReal()`, `correoVerificado()`, `puedeEditarGrupo()`, `esMiembroDeGrupo()`, `grupoValido()`. 107 pruebas en `rules-tests/reglas.test.mjs` (14 son de grupos, incluida una de editor con correo sin verificar); 28 pruebas de lógica pura en `frontend/test/cronograma_test.dart`. Al eliminar la cuenta, `GruposService.eliminarDatosDeCuenta` borra los grupos propios y saca a la cuenta de los demás.
+    - **Trampas de Flutter encontradas**: `setState(() => _futuro = ...)` devuelve un Future y falla (listado vacío tras crear): usar llaves; los controladores de un diálogo no se pueden soltar al volver el `await showDialog` (sigue animando la salida → "used after being disposed"): `_soltarDespues` los suelta a los 700 ms; `DropdownButtonFormField(initialValue:)` en Flutter 3.41. **Columnas privadas**: los `TextEditingController` de la pantalla de fecha se crean al construir y los datos privados llegan después de leer `privado/datos`; hay que actualizar `controller.text` al llegar (arreglo `1749af6`), si no el editor ve vacío y guardar **borra** el valor.
+    - **Probado en un Redmi con Firebase real (19-nov)**: crear grupo, integrantes (alta/edición/baja con confirmación), fechas con avisos, mes, "solo lo mío", tipos de reunión, aviso fijo, elegir editores, eliminar grupo. Con **dos cuentas reales** (líder y la cuenta de prueba de Valeria): como integrante ve el grupo por su Gmail, no ve notas privadas ni botones; como editora tiene pestañas y lápiz, ve las notas privadas y guarda cambios. Después, también en el Redmi: **copiar de otra fecha**, **repetir cada semana** y "Solo lo mío" en días sin la persona (solo aparecen los días del integrante cuyo correo coincide con la sesión). Sin hacer: importar PDF, notificaciones. Los grupos de prueba se borraron.
+    - **Copiar y repetir (19-nov-2026)**: `ReunionEditorScreen` (solo al crear): `_copiarDeOtra` abre `_ElegirReunionDialog` (mes con flechas, `GruposService.cargarReunionesDelMes`), trae filas con `copiarFilas` (ids nuevos), tipo, nota y valores privados (`cargarPrivados`); el interruptor "Repetir cada semana" usa `fechasSemanales(inicio, semanasMas)` (1 a 12, tope 52, por calendario) y guarda una reunión por fecha. Los controladores de texto copiados se sueltan con `_soltarDespues`. El conteo "N personas" es un plural ICU (`cronoCopiarPersonas`). Pruebas en `test/cronograma_test.dart`.
+    - **Guía de bienvenida (19-nov-2026)**: `mostrarGuiaDeBienvenida` ahora abre `_GuiaTarjetasDialog`: un `PageView` de 4 tarjetas (`guiaT1..T4Titulo/Texto`, botones `guiaSaltar`/`guiaSiguiente`/`entendido`). Misma lógica de "una sola vez" (`kClaveGuiaVista`) y mismo acceso desde el menú ("Cómo funciona"). Quedan como ideas sin hacer: tarjeta de ayuda por rol al entrar a la sala, dos coach marks y una mini guía propia del Cronograma.
+    - **Vencimiento de las fechas (19-nov-2026, decidido: 4 meses)**: `kMesesDeVidaDeUnaFecha` / `fechaMasMeses` / `vencimientoDeFecha` en `main.dart`; `guardarReunion` escribe `expira` (Timestamp = fecha + 4 meses) en la reunión y en `privado/datos`; Ajustes muestra el aviso (`cronoVencimientoNota`). **El borrado real lo hace el Worker**, no Firestore: `limpiarCronogramas` (en `worker/src/limpieza.js`, usa `limpieza_cronogramas.js`) corre el día 1 de cada mes, lista los grupos y, por cada uno, consulta `reuniones` con `fecha < hoy − MESES_VIDA_FECHA meses` (por `fecha`, no por `expira`: cubre también lo ya guardado) y borra la fecha y su subcolección `privado` con `batchWrite`. Variables en `wrangler.toml`: `MESES_VIDA_FECHA="4"`, `BORRAR_FECHAS="true"` (**activo desde el 19-nov-2026**; con `"false"` solo lista; no se probó contra el Firestore real, solo con uno de mentira: revisar el registro del Worker tras la corrida del 1-dic-2026). La política TTL de Firestore se intentó el 19-nov (`fieldOverrides` con `ttl: true` en `firestore.indexes.json`) y falló con 403 "billing disabled": el TTL exige Blaze; el archivo se dejó sin ese cambio. Pruebas: `worker/test/limpieza_cronogramas.test.mjs`.
+    - **Política y Data Safety (hecho 19-nov-2026)**: se actualizó la política de privacidad (`frontend/web/privacidad.html`, publicada en Cloudflare) y "Seguridad de los datos" de Play (el correo suma "Funcionalidad de la aplicación"; enviado a revisión con la prueba cerrada). Motivo: ahora la app guarda **correos y nombres de integrantes que carga el líder** (no los da cada persona). El interruptor `FIRESTORE_EMULATOR` (`--dart-define`) solo funciona en builds de depuración.
+
+53. **Botones del inicio personalizables, Pro (20-nov-2026, commit `7ce04df`, rama `desarrollo`, sin publicar)**: todo en `main.dart`, bloque "ACCESOS DEL INICIO PERSONALIZABLES (PRO)" (reemplaza el interruptor `AccesosInicio`).
+    - **Modelo**: `kAccesosDelInicio` (salas, cronograma, frases, repertorio, secuencias, sonidista); `AccesosPersonales.menu` (`ValueNotifier<List<String>>`, ids que están en el menú, en orden). Se guarda en SharedPreferences (`accesos_menu`) y en `usuarios/{uid}.accesosMenu` (`UsuarioService.guardarAccesosMenu`/`streamAccesosMenu`; las reglas ya permiten cualquier campo salvo `esPro`). Migración: `accesos_en_inicio == false` → menú = frases, repertorio, secuencias. `limpiarLocal()` se llama en `AuthService.signOut`. Aviso de primera vez: clave `aviso_accesos_visto`, se muestra después de la guía.
+    - **UI**: `_AccesosDeCuenta` (inicio; Pro → `LongPressDraggable<String>`, no Pro → long-press con SnackBar al Plan Pro); `MenuHamburguesa` es StatefulWidget con `DragTarget<String>` sobre ☰ y `_EntradaAccesosMenu` (entrada propia del popup con filas `LongPressDraggable`/`DragTarget`; un `ListView` no cabe en un popup por el `IntrinsicWidth`); `AccesosInicioScreen` (Configuración → "Pantalla de inicio": flechas, reordenar, restaurar).
+    - **Probado en un Redmi (20-nov)** con `adb shell input motionevent` (DOWN, esperar 1 s, MOVE por pasos, UP): `input swipe` y `draganddrop` no sirven, porque el scroll gana al long-press. Sin comprobar: el aviso de primera vez y la sincronización entre dos dispositivos.
+
+54. **Versión 1.3.1 (código 6, 21-nov-2026, armada, sin subir a Play)**: botones del inicio personalizables (punto 53), editor de canales del Cronograma y arreglo de sesión.
+    - **Canales**: `_CanalesEditor` (al final de `main.dart`): filas número + instrumento; `normalizarCanales` (sin número se descarta, los repetidos se CONSERVAN, ordena por número), `instrumentosParaCanal` (opciones del canal o, si no, de la primera columna lista). "Agregar otro" llama a `_agregarInstrumento` de `ReunionEditorScreen`, que guarda las opciones en la columna canal del grupo (`GruposService.actualizar`). El valor guardado sigue siendo la lista `[{n, e}]` de siempre.
+    - **Correo**: `sugerirCorreo` (distancia de edición ≤2 contra dominios comunes; solo sugiere). El botón de invitar por WhatsApp se probó y se sacó a pedido del dueño.
+    - **Sesión**: `AuthService.esperarSesionRestaurada()` (espera `authStateChanges().first`, 8 s) se usa en la pantalla de carga y en `asegurarSesion`; `IngressMenuScreen` escucha `authStateChanges`. Causa probable del reporte de un Moto E22 (no confirmada en ese celular).
+    - **Pruebas en el celular**: instalar la compilación de depuración por USB solo actualiza si ya hay una de depuración (la de Play tiene otra firma: hay que desinstalar). Para manejar la pantalla: `adb shell input tap`, `uiautomator dump` (la app expone `content-desc`) y comprobar la ventana en primer plano (`dumpsys window | grep mCurrentFocus`) antes de tocar: un toque perdido cayó una vez en WhatsApp.
+55. **Versión 1.3.2 (código 7, 2-dic-2026)**: menú y botones del inicio arrastrables, Fuentes de frases, cronograma con mes/fechas solo para participantes, editor de cifrado, cambio de tono reforzado (115 pruebas), Firebase 4 (sin SafetyNet), pantalla Acerca de (soporte tebycastelani@hotmail.com, constante `kCorreoSoporte`), sala de ejemplo, CI también para Worker y reglas (`.github/workflows/pruebas.yml`). Ver CHANGELOG y `docs/plan-de-pruebas-1.3.2.md`.
 
 ## 6. Modelo de seguridad de las salas — trade-off consciente, no bug
 

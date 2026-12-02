@@ -6,6 +6,7 @@
 // tiene ningún proveedor de acceso. Mientras BORRAR_ANONIMOS no sea "true" solo
 // lista a quién borraría (modo de prueba).
 
+import { MESES_VIDA_FECHA, borrarFecha, fechasVencidas, limiteDeFecha, listarGrupos } from './limpieza_cronogramas.js';
 import { DIAS_SALA_INACTIVA, borrarSala, salasAbandonadas } from './limpieza_salas.js';
 
 export const DIAS_INACTIVO = 90;
@@ -151,4 +152,31 @@ export async function limpiarSalas(env, { ahora = Date.now, buscar = fetch } = {
   let documentos = 0;
   if (real) for (const sala of salas) documentos += await borrarSala(proyecto, token, sala, buscar);
   return { candidatas: salas.length, salas: real ? salas : undefined, documentos, modo: real ? 'borrar' : 'solo listar' };
+}
+
+/**
+ * Una pasada de fechas vencidas del Cronograma (se llama solo el día 1 de cada mes).
+ * Sin la cuenta de servicio no hace nada; con BORRAR_FECHAS distinto de "true" solo lista.
+ */
+export async function limpiarCronogramas(env, { ahora = Date.now, buscar = fetch } = {}) {
+  if (!env.GOOGLE_SERVICE_ACCOUNT) return { omitido: 'sin GOOGLE_SERVICE_ACCOUNT' };
+  const cuenta = JSON.parse(env.GOOGLE_SERVICE_ACCOUNT);
+  const proyecto = env.FIREBASE_PROJECT_ID;
+  const meses = Number(env.MESES_VIDA_FECHA) || MESES_VIDA_FECHA;
+  const limite = limiteDeFecha(ahora(), meses);
+  const token = await tokenDeServicio(cuenta, { ahora, buscar });
+  const real = env.BORRAR_FECHAS === 'true';
+  const grupos = await listarGrupos(proyecto, token, buscar);
+  let candidatas = 0;
+  let documentos = 0;
+  for (const grupo of grupos) {
+    for (;;) {
+      const vencidas = await fechasVencidas(proyecto, token, grupo, limite, buscar);
+      candidatas += vencidas.length;
+      if (!real) break;
+      for (const v of vencidas) documentos += await borrarFecha(proyecto, token, v.nombre, buscar);
+      if (vencidas.length < 300) break;
+    }
+  }
+  return { limite, grupos: grupos.length, candidatas, documentos, modo: real ? 'borrar' : 'solo listar' };
 }

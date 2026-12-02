@@ -2,9 +2,90 @@
 
 Formato: [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). La versión se escribe en `frontend/pubspec.yaml` (`version: X.Y.Z+N`) y en `kVersionApp` de `frontend/lib/main.dart` (una prueba verifica que coincidan); cada versión publicada lleva un tag `vX.Y.Z` en Git. Para volver a una versión anterior ver `OPERACION.md`.
 
-## [Sin publicar]
+## [1.3.2] — 2-dic-2026 (código 7)
 
-_Versión 1.2.0 (código 3) lista en el código; se publica con el tag `v1.2.0` cuando salga a la tienda._
+_Probado con pruebas automáticas (487 de la app, 70 del Worker, 137 de reglas) y en un celular (Redmi) más la web con dos cuentas reales (ver `docs/plan-de-pruebas-1.3.2.md`). Las reglas de Firestore ya están publicadas (2-dic). **Sin probar todavía en dispositivo:** subida de varios PDF a Mi repertorio, cuenta sin Pro y el aviso de correo sin verificar._
+
+### Cuentas y entrada
+- **Sala de ejemplo**: práctica guiada en 3 pasos (Más/Menos, qué cambiar, respuesta simulada del sonidista) sin servidor ni salas reales. Está en "¿Qué querés hacer hoy?" de la primera vez y en el menú ☰.
+- Pantalla nueva **Acerca de** (menú ☰): versión, novedades, "Reportar un problema" (abre el correo con versión, sistema, idioma y cuenta) y contacto de soporte (tebycastelani@hotmail.com), además de la política de privacidad.
+- Cronograma: si no aparece ningún grupo, la pantalla dice con qué cuenta (correo) estás y qué hacer si el líder te agregó con otro correo; y si falla la lectura del servidor ya no queda una lista vacía engañosa, sino error con "Reintentar".
+- Sin modo invitado ni "Continuar sin cuenta": hay que registrarse. Entrar por QR o enlace sin sesión pide registrarse y sigue a la sala. La pantalla de ingreso pone **Continuar con Google arriba**, el correo debajo y muestra la sala pendiente.
+- Los mensajes de error de ingreso sugieren "Continuar con Google" si te registraste así.
+- Correo con contraseña: se envía el correo de verificación, y el Cronograma avisa "Verificá tu correo" (Ya lo verifiqué / Reenviar). Era lo que dejaba el cronograma vacío a quienes se registraron con correo.
+
+### Salas
+- El sonidista puede **escribirle a la sala** (a todos o a una persona). Los **nombres son únicos por sala**. Se saca "Acceso sonidista": el rol se elige con fichas (Sonidista / Músico / Cantante / Otro) al crear o unirse, con nombre y rol precargados y **código propio** opcional.
+- **Ayuda "?"** en las pantallas más usadas, tarjetas de primera vez ("¿Qué querés hacer hoy?") y una pista en la primera sala.
+- La guía de bienvenida y la sesión se recuerdan en la cuenta (no reaparecen al reinstalar ni al actualizar). Scroll en todos los diálogos y pantallas.
+
+### Pedidos, frases y setlist
+- **Fuentes de Más/Menos personalizables** (Mis frases → Fuentes) y **frases y fuentes se ordenan arrastrando**.
+- Setlist: **elegir varias canciones a la vez**, las ya agregadas aparecen apagadas (la misma en otro tono se puede agregar y avisa), estados **Próximo / Pendiente / Finalizado**, el **Próximo baja solo** al finalizar uno y se puede marcar a mano; la tarjeta de la consola usa el mismo criterio. Las canciones entran como Pendiente.
+- Subir varios PDFs: primero se acepta o se omite cada uno y **después** se suben todos. El botón dice "Aceptar".
+
+### Cifrado y tono
+- **Editor visual del cifrado** (arrastrar acordes, corregir, agregar, letra, notas) en el visor; en una sala pide confirmar que lo ven todos y tiene "Volver al original".
+- El visor abre con **fondo blanco y letras negras** y un botón para **invertir los colores**; los controles pasan a una segunda fila de la barra.
+- **Cambio de tono**: ahora sube también líneas como "Em x2", "//Em D C Am//", "Intro E" (etiqueta + un solo acorde), ♯/♭ y E#/B#/Fb/Cb, y conserva el fin de línea. 115 pruebas nuevas.
+
+### Inicio y menú
+- Los botones del inicio se **acomodan arrastrando** y se pasan al menú ☰ y de vuelta, también arrastrando **desde el menú hacia el inicio** (el menú pasó a ser un `MenuAnchor` y no una ruta). Pantalla de configuración con las dos listas. Las funciones Pro quedan abiertas para todos mientras `kFuncionesProGratisPorAhora` sea true.
+- Botones de volver con el texto **"Atrás"**; nueva paleta de color **Manzana**.
+
+### Cronograma
+- **"Mes solo para quienes figuran"**: quien figura en alguna fecha ve todo el mes; quien no, ve el mes con un candado. Y **"Solo los que participan"** por fecha. Es una restricción de pantalla (los datos siguen legibles para un miembro técnico). El mes y el año se ven más grandes.
+
+### Arreglos
+- Barra de la sala desbordada (código de sala), pantalla roja al cerrar el diálogo "Nota de sonido", `\r` perdido al transponer, y títulos que no entraban.
+
+### Firebase actualizado (2-dic-2026)
+- Por el aviso de Play Console del 22-nov ("SafetyNet Attestation está obsoleta"): `firebase_core` 3→4.15, `firebase_auth` 5→6.7, `cloud_firestore` 5→6.10, `firebase_app_check` 0.3→0.4.9 y `firebase_crashlytics` 4→5. Ya no entra `play-services-safetynet` (revisado en las dependencias y en el AAB). Un cambio en el código: `activate(webProvider: …)` pasó a `providerWeb:`. Se quedó en Firebase 4 (y no en el 5) porque el 5 pide un Kotlin más nuevo que el del proyecto. `google_sign_in` sigue en 6.x. Compilan el APK, el AAB ofuscado y la web; **falta probar en el celular** ingreso, Google, Firestore y Crashlytics.
+
+### Reglas de Firestore (publicadas el 2-dic-2026)
+- `salas/{id}/presentes` (por nombre) y `mensajes`; `firestore.rules` y `firestore.rules.propuesta` ya las traen; 137 pruebas.
+
+## [1.3.1] — armada, sin subir a Play todavía (21-nov-2026)
+
+_Versión 1.3.1 (código 6). Trae los botones del inicio personalizables, el nuevo editor de canales del Cronograma, el aviso de correo mal escrito y un arreglo para que la sesión no parezca cerrarse sola. Probada en un Redmi con Firebase real (compilación de prueba). Falta subirla a la prueba cerrada._
+
+### Cronograma y sesión (20 y 21-nov-2026)
+- **Canales con número e instrumento**: cada canal es una fila (número + lista de instrumentos) con **"+ Canal"** para sumar otra y una ✕ para quitarla. La lista de instrumentos tiene **"Agregar otro"**: lo que escribís queda guardado en el grupo y disponible para todos los editores. Las fechas viejas con `5 guitarra, 6 talkback` se abren ya separadas. En el mes se ve `Ana · 5 Guitarra, 6 Talkback`. La plantilla "Banda con consola" ya trae el canal con sus instrumentos, sin columna Instrumento aparte (los grupos viejos la conservan).
+- **Los números de canal repetidos no se descartan**: se conservan y aparece el aviso "El canal 5 está asignado dos veces".
+- **Aviso de correo mal escrito** al cargar un integrante: si el dominio parece un error (`gmial.com`, `gmail.con`, `hotmial.com`) sale "¿Quisiste decir…?" con **Corregir**; si se vuelve a tocar Guardar, se respeta lo escrito. (La invitación por WhatsApp que se probó se sacó a pedido del dueño.)
+- **La sesión ya no parece cerrarse sola**: la app esperaba mal a que Firebase restaurara la cuenta al abrir; en celulares lentos (por ejemplo un Moto E22) caía en la bienvenida, y con una sala guardada podía entrar como anónimo pisando la cuenta. Ahora espera el primer aviso de Firebase (hasta 8 s) antes de decidir; el menú de inicio se rehace solo cuando la sesión termina de restaurarse. No se pudo probar en el celular que lo reportó.
+- Textos nuevos en los 5 idiomas; 296 pruebas pasan.
+
+### Botones del inicio personalizables (parte de la 1.3.1)
+
+### Botones del inicio personalizables (Pro, 20-nov-2026)
+- **Mantené apretado un botón del inicio y arrastralo al menú ☰** (Mis salas, Cronograma, Mis frases, Mi repertorio, Mis secuencias, Acceso sonidista). En el menú, sección "Tus accesos", se reordenan arrastrando y se abren con un toque. Es una función **Pro**: sin Pro, mantener apretado avisa con un botón al Plan Pro.
+- **Nueva pantalla "Pantalla de inicio"** (Configuración): listas "En el inicio" y "En el menú", flechas para mover cada botón, reordenar y **"Volver todo a como venía"**. Reemplaza al interruptor viejo de mostrar frases, repertorio y secuencias en el inicio (quien lo había apagado conserva ese resultado).
+- **Se guarda en la cuenta** (`usuarios/{uid}.accesosMenu`, sin cambios en las reglas) y en el celular; al cerrar sesión se limpia lo local. Aviso la primera vez (después de la guía de bienvenida). Textos en los 5 idiomas y pruebas de pantalla (291 en total).
+- **Probado en un Redmi con Firebase real**: arrastrar al menú, reordenar dentro del menú, abrir un acceso, mover con flechas y restaurar. Sin comprobar: el aviso de primera vez y la sincronización entre dos celulares.
+
+## [1.3.0] — publicada en la prueba cerrada (19-nov-2026)
+
+_Versión 1.3.0 (código 5). Trae el **Cronograma de grupos**, la **guía de bienvenida en tarjetas** y el borrado automático de fechas viejas. **Aprobada por Google y publicada en la prueba cerrada el 19-nov-2026 a las 18:53**; tag `v1.3.0` sobre el commit `ea54708` (el del AAB subido). Todavía no está en producción ni en la web (la web sigue en la 1.2.1). El borrado de fechas del Worker ya está activo._
+
+### Cronograma de grupos, etapa 1 (18 al 19-nov-2026, sin publicar; irá en la 1.3)
+- **Nuevo "Cronograma" en el inicio** (con cuenta): reemplaza el PDF mensual del líder. Crear grupos desde una plantilla (banda con consola, iglesia, equipo simple, en blanco), cargar integrantes con su Gmail y armar las fechas del mes. Quien inicia sesión con un Gmail cargado ve el grupo sin hacer nada; ve **"Todo el mes"** o **"Solo lo mío"** (sus días y con quién comparte).
+- **Columnas 100 % personalizables** (persona, canal, sí/no, texto, número, hora, lista), cada una visible para todos o solo para editores; tipos de reunión y aviso fijo arriba del mes. Avisos (no bloquean) por persona o canal repetido y fila sin persona.
+- **Un líder y editores a elección**: el líder puede dar permiso de edición a integrantes con correo; se identifican por correo verificado. Las columnas "solo editores" se guardan en un documento aparte que solo ellos pueden leer.
+- **Reglas de Firestore nuevas, ya publicadas (19-nov)**; 107 pruebas de reglas (14 de grupos) y 28 de lógica pura. Al eliminar la cuenta se borran los grupos propios y se sale de los demás. Textos en los 5 idiomas.
+- **Probado en un Redmi con Firebase real**, incluso con dos cuentas (líder e integrante/editora). Arreglos encontrados al probar: el listado quedaba vacío tras crear un grupo, los diálogos mostraban un error rojo al cerrarse (controladores soltados antes de tiempo), la etiqueta del correo se cortaba y la nota privada llegaba **vacía** al editor (y guardar la borraba). Después se probaron también, con Firebase real: **copiar de otra fecha**, **repetir cada semana** y **"Solo lo mío" en días sin la persona** (solo muestra los días de quien tiene su correo cargado). Sin hacer: importar el PDF de un cronograma y las notificaciones.
+- **Copiar de otra fecha** (al crear una fecha): elegís un mes y una fecha, y trae sus filas, el tipo, la nota y los valores de las columnas privadas. **Repetir cada semana**: crea una fecha por semana, de 1 a 12 semanas más, cada una con sus propias filas. Las dos aparecen solo al crear, no al editar. Textos en los 5 idiomas, con singular y plural ("1 persona") y 6 pruebas nuevas.
+- **Guía de bienvenida en tarjetas deslizables**: pasó de un cuadro de texto con tres pasos a cuatro tarjetas con ícono y puntitos (qué es la app, si sos músico, si sos sonidista, repertorio y grupo), con Saltar / Siguiente / Entendido. Se muestra sola la primera vez y se vuelve a abrir desde el menú, en "Cómo funciona". Se quitaron las claves viejas `guiaTitulo` y `guiaPaso1-3`. Probada en un Redmi (primera vez, menú, cierre) y con pruebas de pantalla.
+- **Las fechas del Cronograma se borran solas a los 4 meses** (decisión del dueño, 19-nov): una tarea del Worker de Cloudflare (`worker/src/limpieza_cronogramas.js`, el día 1 de cada mes junto con la de salas) borra las fechas cuyo día pasó hace `MESES_VIDA_FECHA` (4) meses o más, y su documento de columnas privadas; el grupo, los integrantes y las columnas se quedan. **Activada el 19-nov-2026 (`BORRAR_FECHAS = "true"`, Worker desplegado)**: hoy no hay fechas de más de 4 meses, así que la primera vez que va a borrar algo es cuando alguna cumpla ese plazo (marzo de 2027); la primera corrida es el 1-dic-2026 y no se probó contra el Firestore real, solo con uno de mentira. No se usó la política de vencimiento (TTL) de Firestore porque pide el plan de pago (Blaze): Firebase respondió 403 "billing disabled". La app igual guarda un campo `expira` (fecha + 4 meses) en cada fecha, por si algún día se pasa a Blaze, y muestra en Ajustes "Las fechas se borran solas 4 meses después del día de la reunión". 10 pruebas nuevas del Worker (70 en total), 4 de la app (284) y 1 de reglas (109). La política de privacidad actualizada ya está publicada en Cloudflare.
+- **Política de privacidad y Data Safety al día (19-nov)**: la política con los datos del Cronograma está publicada en Cloudflare, y en Play se sumó "Funcionalidad de la aplicación" al correo. Se envió a revisión junto con la prueba cerrada 1.2.1.
+
+## [1.2.1] — en la prueba cerrada (código 4; la 1.2.0, código 3, estuvo en la prueba interna)
+
+_Lo que sigue es de las versiones 1.2.0 y 1.2.1, ya subidas a Play._
+
+### Seguridad y publicación (17-nov-2026)
+- Claves de API de Firebase restringidas por aplicación (Android y web), clave de Gemini sin uso eliminada y clave de la cuenta de servicio del Worker rotada.
+- Google Play Console: formularios de contenido, seguridad de los datos y ficha (español e inglés) completos; falta la prueba cerrada y la revisión.
 
 ### Cambiado
 - **La política de privacidad se lee bien en el celular**: la tabla de datos pasaba el ancho de la pantalla; en pantallas de hasta 640 px ahora cada fila es una tarjeta (Dato, Cuándo, Para qué). Publicado en Cloudflare; en pantallas anchas sigue siendo tabla.

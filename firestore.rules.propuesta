@@ -93,6 +93,45 @@ service cloud.firestore {
                    && salaId != null && salaId.size() > 0;
     }
 
+    // Quién está en la sala ahora (con o sin cuenta). El documento se llama como
+    // el nombre (en minúsculas): así dos personas NO pueden tener el mismo nombre
+    // en la misma sala. Quien ya lo tiene lo refresca; otra persona solo puede
+    // tomarlo si pasaron 12 horas sin que su dueño se conecte (o si se fue, que
+    // borra su propia presencia). La consola lo usa para elegir a quién escribirle.
+    match /salas/{salaId}/presentes/{clave} {
+      function presenteValido(d) {
+        return d.keys().hasOnly(['nombre', 'rol', 'uid', 'clave', 'ultimaConexion'])
+            && d.keys().hasAll(['nombre', 'uid', 'clave', 'ultimaConexion'])
+            && d.nombre is string && d.nombre.size() > 0 && d.nombre.size() <= 80
+            && d.get('rol', '') is string
+            && d.uid == request.auth.uid
+            && d.clave == clave && clave.size() > 0 && clave.size() <= 80
+            && d.ultimaConexion == request.time;
+      }
+      allow read: if request.auth != null && salaId != null && salaId.size() > 0;
+      allow create: if request.auth != null && salaId != null && salaId.size() > 0
+                    && presenteValido(request.resource.data);
+      allow update: if request.auth != null && salaId != null && salaId.size() > 0
+                    && presenteValido(request.resource.data)
+                    && (resource.data.uid == request.auth.uid
+                        || request.time > resource.data.ultimaConexion + duration.value(12, 'h'));
+      allow delete: if request.auth != null && resource.data.uid == request.auth.uid;
+    }
+
+    // Mensajes de la consola (el sonidista) a los de la sala: a todos
+    // ("para" = 'todos') o a uno por su nombre. Texto corto.
+    match /salas/{salaId}/mensajes/{mensajeId} {
+      allow read, delete: if request.auth != null && salaId != null && salaId.size() > 0;
+      allow create: if request.auth != null && salaId != null && salaId.size() > 0
+                    && request.resource.data.keys().hasOnly(['texto', 'para', 'createdAt'])
+                    && request.resource.data.texto is string
+                    && request.resource.data.texto.size() > 0
+                    && request.resource.data.texto.size() <= 300
+                    && request.resource.data.para is string
+                    && request.resource.data.para.size() > 0
+                    && request.resource.data.para.size() <= 80;
+    }
+
     match /usuarios/{uid} {
       // Cada usuario solo puede leer su propio perfil.
       allow read: if request.auth != null && request.auth.uid == uid;
@@ -108,10 +147,14 @@ service cloud.firestore {
       // Al actualizar su perfil (nombre, rol), esPro no puede cambiar
       // desde el cliente. Solo se activa a mano desde la consola (o,
       // cuando exista, desde un backend con Admin SDK tras un pago real).
+      // Se usa get(..., false) porque hay perfiles antiguos sin el campo
+      // esPro: leerlo con punto daba error y rechazaba CUALQUIER update
+      // (por ejemplo marcar la guía de bienvenida como vista).
       allow update: if request.auth != null
                     && request.auth.uid == uid
                     && request.auth.token.firebase.sign_in_provider != 'anonymous'
-                    && request.resource.data.esPro == resource.data.esPro;
+                    && request.resource.data.get('esPro', false)
+                       == resource.data.get('esPro', false);
 
       // Eliminar la cuenta (exigido por Google Play): el dueño, con cuenta real,
       // puede borrar su propio perfil. Antes se borran sus subcolecciones y,
@@ -208,6 +251,138 @@ service cloud.firestore {
                      && request.auth.token.email.lower() == email);
       allow list: if esAdmin();
       allow write: if esAdmin();
+    }
+
+    // ------------------------------------------------------------------
+    // Cronograma de grupos (19-nov-2026).
+    //
+    // grupos/{id}                       el grupo: nombre, dueño, editores, columnas
+    // grupos/{id}/integrantes/{iid}     nombre de cada persona (lo ven los miembros)
+    // grupos/{id}/correos/{iid}         el correo de cada persona: SOLO editores
+    // grupos/{id}/reuniones/{rid}       una fecha con sus filas
+    // grupos/{id}/reuniones/{rid}/privado/{d}   columnas "solo líder": SOLO editores
+    // acceso_grupos/{correo}/grupos/{id}  "este correo es miembro de este grupo":
+    //                                   lo escribe un editor, lo lee el titular del
+    //                                   correo (verificado) y es lo que le da acceso.
+    //
+    // Los roles son: dueño (grupos/{id}.duenoUid), editores (lista de CORREOS que
+    // el dueño elige entre los integrantes; deben estar verificados) y miembros
+    // (quien tiene un documento de acceso con su correo).
+    // ------------------------------------------------------------------
+    function cuentaReal() {
+      return request.auth != null
+          && request.auth.token.firebase.sign_in_provider != 'anonymous';
+    }
+
+    function correoVerificado() {
+      return cuentaReal()
+          && request.auth.token.email_verified == true
+          && request.auth.token.email != null;
+    }
+
+    function correoPropio() {
+      return request.auth.token.email.lower();
+    }
+
+    function puedeEditarGrupo(grupoId) {
+      return cuentaReal()
+          && exists(/databases/$(database)/documents/grupos/$(grupoId))
+          && (get(/databases/$(database)/documents/grupos/$(grupoId)).data.duenoUid == request.auth.uid
+              || (correoVerificado()
+                  && correoPropio() in get(/databases/$(database)/documents/grupos/$(grupoId)).data.get('editores', [])));
+    }
+
+    function esMiembroDeGrupo(grupoId) {
+      return correoVerificado()
+          && exists(/databases/$(database)/documents/acceso_grupos/$(correoPropio())/grupos/$(grupoId));
+    }
+
+    function grupoValido(d) {
+      return d.keys().hasOnly(['nombre', 'duenoUid', 'editores', 'columnas', 'tiposReunion',
+                               'aviso', 'textos', 'plantilla', 'creado'])
+          && d.keys().hasAll(['nombre', 'duenoUid', 'columnas'])
+          && d.nombre is string && d.nombre.size() > 0 && d.nombre.size() <= 80
+          && d.duenoUid is string
+          && d.get('editores', []) is list && d.get('editores', []).size() <= 10
+          && d.columnas is list && d.columnas.size() <= 30
+          && d.get('tiposReunion', []) is list && d.get('tiposReunion', []).size() <= 20
+          && d.get('aviso', '') is string && d.get('aviso', '').size() <= 600
+          && d.get('textos', {}) is map;
+    }
+
+    match /grupos/{grupoId} {
+      allow get: if cuentaReal()
+                 && (resource.data.duenoUid == request.auth.uid
+                     || (correoVerificado() && correoPropio() in resource.data.get('editores', []))
+                     || esMiembroDeGrupo(grupoId));
+      // Listar: el dueño (filtrando por su uid) o un editor (filtrando por su correo).
+      allow list: if cuentaReal()
+                  && (resource.data.duenoUid == request.auth.uid
+                      || (correoVerificado() && correoPropio() in resource.data.get('editores', [])));
+
+      // Cualquier cuenta real puede crear un grupo, y queda como dueña.
+      allow create: if cuentaReal()
+                    && request.resource.data.duenoUid == request.auth.uid
+                    && request.resource.data.get('editores', []).size() == 0
+                    && grupoValido(request.resource.data);
+
+      // El dueño cambia todo (incluso los editores); un editor cambia el
+      // contenido pero no puede tocar quién es el dueño ni quiénes son editores.
+      allow update: if cuentaReal()
+                    && grupoValido(request.resource.data)
+                    && request.resource.data.duenoUid == resource.data.duenoUid
+                    && (resource.data.duenoUid == request.auth.uid
+                        || (correoVerificado() && correoPropio() in resource.data.get('editores', [])
+                            && request.resource.data.get('editores', []) == resource.data.get('editores', [])));
+
+      allow delete: if cuentaReal() && resource.data.duenoUid == request.auth.uid;
+    }
+
+    match /grupos/{grupoId}/integrantes/{integranteId} {
+      allow read: if puedeEditarGrupo(grupoId) || esMiembroDeGrupo(grupoId);
+      allow create, update: if puedeEditarGrupo(grupoId)
+                            && request.resource.data.nombre is string
+                            && request.resource.data.nombre.size() > 0
+                            && request.resource.data.nombre.size() <= 80
+                            && request.resource.data.keys().hasOnly(['nombre', 'rolHabitual', 'canalesHabituales', 'orden']);
+      allow delete: if puedeEditarGrupo(grupoId);
+    }
+
+    match /grupos/{grupoId}/correos/{integranteId} {
+      allow read: if puedeEditarGrupo(grupoId);
+      allow create, update: if puedeEditarGrupo(grupoId)
+                            && request.resource.data.email is string
+                            && request.resource.data.email.size() <= 200
+                            && request.resource.data.email == request.resource.data.email.lower()
+                            && request.resource.data.keys().hasOnly(['email']);
+      allow delete: if puedeEditarGrupo(grupoId);
+    }
+
+    match /grupos/{grupoId}/reuniones/{reunionId} {
+      allow read: if puedeEditarGrupo(grupoId) || esMiembroDeGrupo(grupoId);
+      allow create, update: if puedeEditarGrupo(grupoId)
+                            && request.resource.data.fecha is string
+                            && request.resource.data.fecha.size() == 10
+                            && request.resource.data.get('filas', []) is list
+                            && request.resource.data.get('filas', []).size() <= 80
+                            && request.resource.data.get('nota', '') is string
+                            && request.resource.data.get('nota', '').size() <= 600;
+      allow delete: if puedeEditarGrupo(grupoId);
+
+      match /privado/{docId} {
+        allow read, write: if puedeEditarGrupo(grupoId);
+      }
+    }
+
+    match /acceso_grupos/{correo}/grupos/{grupoId} {
+      allow read: if correoVerificado() && correoPropio() == correo;
+      allow create, update: if puedeEditarGrupo(grupoId)
+                            && correo == correo.lower()
+                            && request.resource.data.integranteId is string
+                            && request.resource.data.keys().hasOnly(['integranteId', 'nombreGrupo']);
+      // Lo quita un editor, o el propio titular del correo ("salir del grupo").
+      allow delete: if puedeEditarGrupo(grupoId)
+                    || (correoVerificado() && correoPropio() == correo);
     }
 
     // Bloqueo total de cualquier otra colección no listada explícitamente.
