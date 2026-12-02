@@ -386,6 +386,32 @@ service cloud.firestore {
                     || (correoVerificado() && correoPropio() == correo);
     }
 
+    // Escenario de la sala (docs/escenario-etapa-2.md): un solo documento por sala,
+    // "principal". Quien lo crea (cuenta registrada) queda como dueño y es el único
+    // que lo edita o lo borra; cada guardado sube la versión de a uno, así una
+    // escritura hecha desde un dispositivo desactualizado se rechaza (conflicto).
+    // Las reglas no pueden recorrer la lista de elementos: validan su tamaño (<= 40)
+    // y el resto del documento; el contenido de cada elemento lo valida la app.
+    match /salas/{salaId}/escenario/{docId} {
+      function escenarioValido(d) {
+        return d.keys().hasOnly(['nombre', 'duenoUid', 'version', 'elementos', 'actualizadoEn'])
+            && d.keys().hasAll(['nombre', 'duenoUid', 'version', 'elementos', 'actualizadoEn'])
+            && d.nombre is string && d.nombre.size() <= 80
+            && d.duenoUid == request.auth.uid
+            && d.version is int
+            && d.elementos is list && d.elementos.size() <= 40
+            && d.actualizadoEn == request.time;
+      }
+      allow read: if request.auth != null && salaId != null && salaId.size() > 0;
+      allow create: if cuentaReal() && docId == 'principal'
+                    && escenarioValido(request.resource.data)
+                    && request.resource.data.version == 1;
+      allow update: if cuentaReal() && resource.data.duenoUid == request.auth.uid
+                    && escenarioValido(request.resource.data)
+                    && request.resource.data.version == resource.data.version + 1;
+      allow delete: if cuentaReal() && resource.data.duenoUid == request.auth.uid;
+    }
+
     // Bloqueo total de cualquier otra colección no listada explícitamente.
     match /{document=**} {
       allow read, write: if false;

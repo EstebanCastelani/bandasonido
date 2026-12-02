@@ -1984,6 +1984,131 @@ class AppLocalizationsEs extends AppLocalizations {
       'Sin conexión: puede que no te estén llegando los pedidos. Revisá tu internet.';
 
   @override
+  String get escenarioPestana => 'Escenario';
+
+  @override
+  String get escenarioNombreDefecto => 'Escenario de la sala';
+
+  @override
+  String get escenarioNombre => 'Nombre del escenario';
+
+  @override
+  String get escenarioVacio =>
+      'Todavía no hay escenario en esta sala. Creá el plano para que el sonidista vea cómo está armada la banda.';
+
+  @override
+  String get escenarioNecesitaCuenta =>
+      'Todavía no hay escenario en esta sala. Para crearlo necesitás una cuenta registrada.';
+
+  @override
+  String get escenarioCrear => 'Crear escenario';
+
+  @override
+  String get escenarioErrorCarga => 'No se pudo cargar el escenario.';
+
+  @override
+  String get escenarioGuardado => 'Guardado';
+
+  @override
+  String get escenarioPendiente => 'Cambios sin guardar';
+
+  @override
+  String get escenarioGuardando => 'Guardando…';
+
+  @override
+  String get escenarioSinConexion => 'Sin conexión: se guarda al volver';
+
+  @override
+  String get escenarioErrorGuardar => 'No se pudo guardar.';
+
+  @override
+  String get escenarioConflicto => 'El escenario cambió en otro dispositivo.';
+
+  @override
+  String get escenarioRecargar => 'Recargar';
+
+  @override
+  String get escenarioSoloDueno =>
+      'Solo quien creó el escenario puede editarlo.';
+
+  @override
+  String get escenarioPlanoVacio => 'Tocá un elemento de abajo para agregarlo.';
+
+  @override
+  String get escenarioTocaUnElemento =>
+      'Tocá un elemento del plano para ver sus datos.';
+
+  @override
+  String get escenarioFondo => 'FONDO DEL ESCENARIO';
+
+  @override
+  String escenarioMaximo(int n) {
+    return 'Llegaste al máximo de $n elementos.';
+  }
+
+  @override
+  String escenarioCanalN(int n) {
+    return 'Canal $n';
+  }
+
+  @override
+  String escenarioCanalCorto(int n) {
+    return 'Ca $n';
+  }
+
+  @override
+  String get escenarioEliminar => 'Eliminar escenario';
+
+  @override
+  String get escenarioEliminarConfirma =>
+      '¿Eliminar el escenario de esta sala? No se puede deshacer.';
+
+  @override
+  String get escenarioElementoNombre => 'Nombre';
+
+  @override
+  String get escenarioElementoIntegrante => 'Integrante';
+
+  @override
+  String get escenarioElementoCanal => 'Canal';
+
+  @override
+  String get escenarioElementoConexion => 'Micrófono o conexión';
+
+  @override
+  String get escenarioElementoNotas => 'Notas';
+
+  @override
+  String get escenarioElementoEliminar => 'Eliminar elemento';
+
+  @override
+  String get escenarioTipoVoz => 'Voz';
+
+  @override
+  String get escenarioTipoCoro => 'Corista';
+
+  @override
+  String get escenarioTipoGuitarra => 'Guitarra';
+
+  @override
+  String get escenarioTipoBajo => 'Bajo';
+
+  @override
+  String get escenarioTipoTeclado => 'Teclado';
+
+  @override
+  String get escenarioTipoBateria => 'Batería';
+
+  @override
+  String get escenarioTipoPercusion => 'Percusión';
+
+  @override
+  String get escenarioTipoMonitor => 'Monitor de piso';
+
+  @override
+  String get escenarioTipoOtro => 'Otro';
+
+  @override
   String cronoVacioConCuenta(String correo) {
     return 'Todavía no estás en ningún grupo con la cuenta $correo. Si el líder te agregó con otro correo, pedile que use este mismo, o iniciá sesión con el correo con el que te agregó.';
   }

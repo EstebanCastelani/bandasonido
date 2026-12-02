@@ -1992,6 +1992,133 @@ class AppLocalizationsFr extends AppLocalizations {
       'Pas de connexion : les demandes peuvent ne pas vous parvenir. Vérifiez votre internet.';
 
   @override
+  String get escenarioPestana => 'Scène';
+
+  @override
+  String get escenarioNombreDefecto => 'Scène de la salle';
+
+  @override
+  String get escenarioNombre => 'Nom de la scène';
+
+  @override
+  String get escenarioVacio =>
+      'Il n’y a pas encore de plan de scène dans cette salle. Créez-le pour que l’ingénieur du son voie comment le groupe est installé.';
+
+  @override
+  String get escenarioNecesitaCuenta =>
+      'Il n’y a pas encore de plan de scène dans cette salle. Il faut un compte enregistré pour le créer.';
+
+  @override
+  String get escenarioCrear => 'Créer la scène';
+
+  @override
+  String get escenarioErrorCarga => 'Impossible de charger la scène.';
+
+  @override
+  String get escenarioGuardado => 'Enregistré';
+
+  @override
+  String get escenarioPendiente => 'Modifications non enregistrées';
+
+  @override
+  String get escenarioGuardando => 'Enregistrement…';
+
+  @override
+  String get escenarioSinConexion =>
+      'Hors ligne : enregistrement au retour de la connexion';
+
+  @override
+  String get escenarioErrorGuardar => 'Impossible d’enregistrer.';
+
+  @override
+  String get escenarioConflicto => 'La scène a changé sur un autre appareil.';
+
+  @override
+  String get escenarioRecargar => 'Recharger';
+
+  @override
+  String get escenarioSoloDueno =>
+      'Seule la personne qui a créé la scène peut la modifier.';
+
+  @override
+  String get escenarioPlanoVacio =>
+      'Touchez un élément ci-dessous pour l’ajouter.';
+
+  @override
+  String get escenarioTocaUnElemento =>
+      'Touchez un élément du plan pour voir ses détails.';
+
+  @override
+  String get escenarioFondo => 'FOND DE SCÈNE';
+
+  @override
+  String escenarioMaximo(int n) {
+    return 'Vous avez atteint le maximum de $n éléments.';
+  }
+
+  @override
+  String escenarioCanalN(int n) {
+    return 'Canal $n';
+  }
+
+  @override
+  String escenarioCanalCorto(int n) {
+    return 'Ca $n';
+  }
+
+  @override
+  String get escenarioEliminar => 'Supprimer la scène';
+
+  @override
+  String get escenarioEliminarConfirma =>
+      'Supprimer la scène de cette salle ? Action irréversible.';
+
+  @override
+  String get escenarioElementoNombre => 'Nom';
+
+  @override
+  String get escenarioElementoIntegrante => 'Musicien';
+
+  @override
+  String get escenarioElementoCanal => 'Canal';
+
+  @override
+  String get escenarioElementoConexion => 'Micro ou connexion';
+
+  @override
+  String get escenarioElementoNotas => 'Notes';
+
+  @override
+  String get escenarioElementoEliminar => 'Supprimer l’élément';
+
+  @override
+  String get escenarioTipoVoz => 'Chant';
+
+  @override
+  String get escenarioTipoCoro => 'Choriste';
+
+  @override
+  String get escenarioTipoGuitarra => 'Guitare';
+
+  @override
+  String get escenarioTipoBajo => 'Basse';
+
+  @override
+  String get escenarioTipoTeclado => 'Clavier';
+
+  @override
+  String get escenarioTipoBateria => 'Batterie';
+
+  @override
+  String get escenarioTipoPercusion => 'Percussions';
+
+  @override
+  String get escenarioTipoMonitor => 'Retour de scène';
+
+  @override
+  String get escenarioTipoOtro => 'Autre';
+
+  @override
   String cronoVacioConCuenta(String correo) {
     return 'Vous n’êtes dans aucun groupe avec le compte $correo. Si le responsable vous a ajouté avec un autre e-mail, demandez-lui d’utiliser celui-ci, ou connectez-vous avec l’e-mail qu’il a utilisé.';
   }

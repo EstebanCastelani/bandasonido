@@ -49,7 +49,7 @@ jobs:
       # No incluye lib/l10n: ahí hay archivos generados por flutter gen-l10n.
       - name: Check formatting
         working-directory: frontend
-        run: dart format --output=none --set-exit-if-changed lib/main.dart lib/puente_web.dart test
+        run: dart format --output=none --set-exit-if-changed lib/main.dart lib/puente_web.dart lib/escenario.dart test
 
       # Falla ante errores y warnings; los avisos informativos (infos) no
       # bloquean por ahora (ver AUDITORIA_TESTING.md).

@@ -624,6 +624,90 @@ for (const juego of juegos) {
       });
     });
 
+    describe('escenario de la sala', () => {
+      const ruta = (sala = SALA) => `salas/${sala}/escenario/principal`;
+      const el = (n) => ({ id: `e${n}`, tipo: 'voz', x: 500, y: 500, nombre: 'Voz' });
+      const esc = (cambios = {}) => ({
+        nombre: 'Escenario',
+        duenoUid: 'u1',
+        version: 1,
+        elementos: [el(1), el(2)],
+        actualizadoEn: serverTimestamp(),
+        ...cambios,
+      });
+      const sembrarEsc = (datos = {}) =>
+        sembrar(entorno, ruta(), { ...esc(), actualizadoEn: new Date(), ...datos });
+
+      it('una cuenta registrada lo crea y queda como dueña', async () => {
+        await limpiar();
+        await assertSucceeds(setDoc(doc(p.usuario, ruta()), esc()));
+      });
+      it('un invitado anónimo no puede crearlo; sin sesión no lo crea ni lo lee', async () => {
+        await limpiar();
+        await assertFails(setDoc(doc(p.anonimo, ruta()), esc({ duenoUid: 'anon1' })));
+        await assertFails(setDoc(doc(p.sinSesion, ruta()), esc()));
+        await sembrarEsc();
+        await assertFails(getDoc(doc(p.sinSesion, ruta())));
+      });
+      it('no se crea a nombre de otra persona, con otro id ni con versión distinta de 1', async () => {
+        await limpiar();
+        await assertFails(setDoc(doc(p.usuario, ruta()), esc({ duenoUid: 'u2' })));
+        await assertFails(setDoc(doc(p.usuario, `salas/${SALA}/escenario/otro`), esc()));
+        await assertFails(setDoc(doc(p.usuario, ruta()), esc({ version: 5 })));
+      });
+      it('rechaza campos de más, tipos equivocados y más de 40 elementos', async () => {
+        await limpiar();
+        await assertFails(setDoc(doc(p.usuario, ruta()), esc({ basura: 'x' })));
+        await assertFails(setDoc(doc(p.usuario, ruta()), esc({ elementos: 'no es lista' })));
+        await assertFails(setDoc(doc(p.usuario, ruta()), esc({ nombre: 5 })));
+        await assertFails(
+          setDoc(doc(p.usuario, ruta()), esc({ elementos: Array.from({ length: 41 }, (_, i) => el(i)) })),
+        );
+        await assertSucceeds(
+          setDoc(doc(p.usuario, ruta()), esc({ elementos: Array.from({ length: 40 }, (_, i) => el(i)) })),
+        );
+      });
+      it('cualquier sesión de la sala lo lee, también un invitado anónimo', async () => {
+        await limpiar();
+        await sembrarEsc();
+        await assertSucceeds(getDoc(doc(p.anonimo, ruta())));
+        await assertSucceeds(getDoc(doc(p.otro, ruta())));
+      });
+      it('otra persona no puede pisar el escenario existente ni editarlo', async () => {
+        await limpiar();
+        await sembrarEsc({ version: 3 });
+        await assertFails(setDoc(doc(p.otro, ruta()), esc({ duenoUid: 'u2', version: 4 })));
+        await assertFails(updateDoc(doc(p.otro, ruta()), { version: 4, actualizadoEn: serverTimestamp() }));
+      });
+      it('el dueño edita siempre subiendo la versión de a uno; versión vieja o saltada se rechaza', async () => {
+        await limpiar();
+        await sembrarEsc({ version: 3 });
+        await assertFails(setDoc(doc(p.usuario, ruta()), esc({ version: 3 })));
+        await assertFails(setDoc(doc(p.usuario, ruta()), esc({ version: 2 })));
+        await assertFails(setDoc(doc(p.usuario, ruta()), esc({ version: 5 })));
+        await assertSucceeds(setDoc(doc(p.usuario, ruta()), esc({ version: 4, elementos: [el(1)] })));
+      });
+      it('el dueño no puede cambiar de dueño ni fijar la fecha a mano', async () => {
+        await limpiar();
+        await sembrarEsc({ version: 1 });
+        await assertFails(setDoc(doc(p.usuario, ruta()), esc({ version: 2, duenoUid: 'u2' })));
+        await assertFails(setDoc(doc(p.usuario, ruta()), esc({ version: 2, actualizadoEn: new Date(0) })));
+      });
+      it('solo el dueño lo elimina; después otra persona puede crear uno nuevo', async () => {
+        await limpiar();
+        await sembrarEsc();
+        await assertFails(deleteDoc(doc(p.otro, ruta())));
+        await assertSucceeds(deleteDoc(doc(p.usuario, ruta())));
+        await assertSucceeds(setDoc(doc(p.otro, ruta()), esc({ duenoUid: 'u2' })));
+      });
+      it('los escenarios de dos salas son independientes', async () => {
+        await limpiar();
+        await assertSucceeds(setDoc(doc(p.usuario, ruta('ABCD2345')), esc()));
+        await assertSucceeds(setDoc(doc(p.otro, ruta('ZZZZ9999')), esc({ duenoUid: 'u2' })));
+        await assertFails(setDoc(doc(p.otro, ruta('ABCD2345')), esc({ duenoUid: 'u2', version: 2 })));
+      });
+    });
+
     describe('lo que no está listado', () => {
       it('cualquier otra colección está cerrada', async () => {
         await limpiar();

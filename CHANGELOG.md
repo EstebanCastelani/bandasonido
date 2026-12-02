@@ -2,6 +2,21 @@
 
 Formato: [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). La versión se escribe en `frontend/pubspec.yaml` (`version: X.Y.Z+N`) y en `kVersionApp` de `frontend/lib/main.dart` (una prueba verifica que coincidan); cada versión publicada lleva un tag `vX.Y.Z` en Git. Para volver a una versión anterior ver `OPERACION.md`.
 
+## [1.3.4] — en preparación, sin armar (2-dic-2026)
+
+_Etapa 3 del plan de Escenario (`docs/escenario-etapa-1.md` y `docs/escenario-etapa-2.md`). Probado solo con pruebas automáticas; **sin probar en celular y con las reglas de Firestore sin publicar** (hay que correr `firebase deploy --only firestore:rules` antes de que alguien use el escenario, y desplegar el Worker para la limpieza de salas)._
+
+### Escenario (nuevo)
+- **Pestaña "Escenario" en la sala**: plano 2D donde la banda ubica a cada integrante e instrumento (voz, corista, guitarra, bajo, teclado, batería, percusión, monitor de piso y "otro"), con nombre, integrante, canal, micrófono o conexión y notas. Hasta 40 elementos; las posiciones se guardan como proporción del escenario, así se ven igual en cualquier pantalla.
+- **Dueño del escenario:** quien lo crea (con cuenta registrada) es el único que lo edita; el resto de la sala lo consulta. Se hace cumplir en `firestore.rules` (versión que sube de a uno: un guardado desde un dispositivo desactualizado se rechaza y la app avisa "El escenario cambió en otro dispositivo").
+- **Autoguardado** a los 1,5 s, con indicador (guardando, guardado, sin conexión: se guarda al volver) y guardado al salir de la pantalla.
+- El código vive en un archivo nuevo, `frontend/lib/escenario.dart` (excepción aprobada a la regla de `main.dart`); la CI y `PROCESO.md` ya lo incluyen en el chequeo de formato.
+- **Worker:** la limpieza de salas cuenta el escenario como actividad y lo borra con la sala.
+- **Reglas:** `salas/{codigo}/escenario/principal` con 10 pruebas nuevas (82 en total). Worker: 72 pruebas.
+- **Pendiente de la Etapa 4:** vista de consulta ampliada (resumen "sin canal", "Ver como lista"), pruebas con dos usuarios y borrado de escenarios al eliminar la cuenta (D-T2).
+
+Los 5 idiomas incluyen los textos nuevos (38 claves por idioma).
+
 ## [1.3.3] — 2-dic-2026 (código 8) — armada, sin publicar
 
 _Probada con pruebas automáticas (590 de la app, 70 del Worker, 72 de reglas); **sin probar todavía en celular**: estadísticas opcionales, sala de ejemplo, Acerca de, mensajes como tarjeta, aviso de sin conexión del sonidista y ortografía de acordes. **Para publicarla, en este orden:** (1) publicar las reglas de Firestore (`firebase deploy --only firestore:rules`), (2) desplegar la web en Cloudflare junto con la política de privacidad nueva, (3) subir el .aab a Play (prueba cerrada) y (4) actualizar "Seguridad de los datos" en Play Console (Actividad en la aplicación, opcional, apagada por defecto)._

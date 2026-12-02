@@ -6,7 +6,7 @@ Proceso mínimo para sostener la calidad (ver `AUDITORIA_CALIDAD_ESTANDARES.md`,
 
 1. **Elegir un ítem** del `BACKLOG.md` (el de mayor prioridad que no esté bloqueado por una decisión).
 2. **Crear una rama** corta: `git switch -c tipo/descripcion` (`fix/`, `feat/`, `docs/`, `deps/`).
-3. **Trabajar con pruebas:** primero el caso que falla (o el requisito RQ-xx), después el código. Formatear con `dart format lib/main.dart lib/puente_web.dart test`.
+3. **Trabajar con pruebas:** primero el caso que falla (o el requisito RQ-xx), después el código. Formatear con `dart format lib/main.dart lib/puente_web.dart lib/escenario.dart test`.
 4. **Abrir un pull request** hacia `main` con la plantilla (`.github/pull_request_template.md`): la CI corre formato, análisis y pruebas. **No se une con la CI en rojo.**
 5. **Revisión:** otra persona (o, si trabajás solo, una relectura propia al día siguiente con la plantilla en la mano) confirma la definición de "hecho".
 6. **Unir a `main`** (la web se publica sola si la CI pasó) y, si es una versión nueva, seguir `OPERACION.md` §1 (versión, `CHANGELOG.md`, tag).

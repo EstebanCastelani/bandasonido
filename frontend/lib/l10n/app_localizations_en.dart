@@ -1973,6 +1973,132 @@ class AppLocalizationsEn extends AppLocalizations {
       'No connection: requests may not be reaching you. Check your internet.';
 
   @override
+  String get escenarioPestana => 'Stage';
+
+  @override
+  String get escenarioNombreDefecto => 'Room stage';
+
+  @override
+  String get escenarioNombre => 'Stage name';
+
+  @override
+  String get escenarioVacio =>
+      'There is no stage plot in this room yet. Create it so the sound engineer can see how the band is set up.';
+
+  @override
+  String get escenarioNecesitaCuenta =>
+      'There is no stage plot in this room yet. You need a registered account to create it.';
+
+  @override
+  String get escenarioCrear => 'Create stage';
+
+  @override
+  String get escenarioErrorCarga => 'Couldn’t load the stage.';
+
+  @override
+  String get escenarioGuardado => 'Saved';
+
+  @override
+  String get escenarioPendiente => 'Unsaved changes';
+
+  @override
+  String get escenarioGuardando => 'Saving…';
+
+  @override
+  String get escenarioSinConexion =>
+      'No connection: it will save when you’re back online';
+
+  @override
+  String get escenarioErrorGuardar => 'Couldn’t save.';
+
+  @override
+  String get escenarioConflicto => 'The stage changed on another device.';
+
+  @override
+  String get escenarioRecargar => 'Reload';
+
+  @override
+  String get escenarioSoloDueno =>
+      'Only the person who created the stage can edit it.';
+
+  @override
+  String get escenarioPlanoVacio => 'Tap an item below to add it.';
+
+  @override
+  String get escenarioTocaUnElemento =>
+      'Tap an item on the plot to see its details.';
+
+  @override
+  String get escenarioFondo => 'STAGE BACK';
+
+  @override
+  String escenarioMaximo(int n) {
+    return 'You reached the maximum of $n items.';
+  }
+
+  @override
+  String escenarioCanalN(int n) {
+    return 'Channel $n';
+  }
+
+  @override
+  String escenarioCanalCorto(int n) {
+    return 'Ch $n';
+  }
+
+  @override
+  String get escenarioEliminar => 'Delete stage';
+
+  @override
+  String get escenarioEliminarConfirma =>
+      'Delete this room’s stage? This can’t be undone.';
+
+  @override
+  String get escenarioElementoNombre => 'Name';
+
+  @override
+  String get escenarioElementoIntegrante => 'Member';
+
+  @override
+  String get escenarioElementoCanal => 'Channel';
+
+  @override
+  String get escenarioElementoConexion => 'Microphone or connection';
+
+  @override
+  String get escenarioElementoNotas => 'Notes';
+
+  @override
+  String get escenarioElementoEliminar => 'Delete item';
+
+  @override
+  String get escenarioTipoVoz => 'Vocals';
+
+  @override
+  String get escenarioTipoCoro => 'Backing vocals';
+
+  @override
+  String get escenarioTipoGuitarra => 'Guitar';
+
+  @override
+  String get escenarioTipoBajo => 'Bass';
+
+  @override
+  String get escenarioTipoTeclado => 'Keyboard';
+
+  @override
+  String get escenarioTipoBateria => 'Drums';
+
+  @override
+  String get escenarioTipoPercusion => 'Percussion';
+
+  @override
+  String get escenarioTipoMonitor => 'Floor monitor';
+
+  @override
+  String get escenarioTipoOtro => 'Other';
+
+  @override
   String cronoVacioConCuenta(String correo) {
     return 'You are not in any group yet with the account $correo. If the leader added you with a different email, ask them to use this one, or sign in with the email they used.';
   }

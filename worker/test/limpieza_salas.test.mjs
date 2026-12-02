@@ -90,6 +90,23 @@ describe('salas abandonadas', () => {
     assert.deepEqual(m.VIEJA001.pedidos, []);
     assert.deepEqual(m.VIEJA001.setlist, []);
   });
+
+  test('el escenario cuenta como actividad: una sala con escenario reciente no está abandonada', async () => {
+    const m = {
+      CONESCEN: { pedidos: [{ id: 'a', createdAt: iso(300), update: iso(300) }], setlist: [], secuencias: [], miembros: [], escenario: [{ id: 'principal', actualizadoEn: iso(3), update: iso(3) }] },
+      SINESCEN: { pedidos: [{ id: 'a', createdAt: iso(300), update: iso(300) }], setlist: [], secuencias: [], miembros: [], escenario: [] },
+    };
+    const f = firestore(m);
+    assert.equal(await ultimaActividad(P, 't', 'CONESCEN', f.buscar), Date.parse(iso(3)));
+    assert.deepEqual(await salasAbandonadas(P, 't', AHORA, 180, f.buscar), ['SINESCEN']);
+  });
+
+  test('borrarSala también borra el escenario', async () => {
+    const m = { VIEJAESC: { pedidos: [{ id: 'a', createdAt: iso(300), update: iso(300) }], setlist: [], secuencias: [], miembros: [], escenario: [{ id: 'principal', actualizadoEn: iso(250), update: iso(250) }] } };
+    const f = firestore(m);
+    assert.equal(await borrarSala(P, 't', 'VIEJAESC', f.buscar), 2);
+    assert.deepEqual(m.VIEJAESC.escenario, []);
+  });
 });
 
 describe('limpiarSalas', () => {

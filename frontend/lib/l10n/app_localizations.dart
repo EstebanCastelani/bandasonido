@@ -3434,6 +3434,234 @@ abstract class AppLocalizations {
   /// **'Sin conexión: puede que no te estén llegando los pedidos. Revisá tu internet.'**
   String get sinConexionAvisoConsola;
 
+  /// No description provided for @escenarioPestana.
+  ///
+  /// In es, this message translates to:
+  /// **'Escenario'**
+  String get escenarioPestana;
+
+  /// No description provided for @escenarioNombreDefecto.
+  ///
+  /// In es, this message translates to:
+  /// **'Escenario de la sala'**
+  String get escenarioNombreDefecto;
+
+  /// No description provided for @escenarioNombre.
+  ///
+  /// In es, this message translates to:
+  /// **'Nombre del escenario'**
+  String get escenarioNombre;
+
+  /// No description provided for @escenarioVacio.
+  ///
+  /// In es, this message translates to:
+  /// **'Todavía no hay escenario en esta sala. Creá el plano para que el sonidista vea cómo está armada la banda.'**
+  String get escenarioVacio;
+
+  /// No description provided for @escenarioNecesitaCuenta.
+  ///
+  /// In es, this message translates to:
+  /// **'Todavía no hay escenario en esta sala. Para crearlo necesitás una cuenta registrada.'**
+  String get escenarioNecesitaCuenta;
+
+  /// No description provided for @escenarioCrear.
+  ///
+  /// In es, this message translates to:
+  /// **'Crear escenario'**
+  String get escenarioCrear;
+
+  /// No description provided for @escenarioErrorCarga.
+  ///
+  /// In es, this message translates to:
+  /// **'No se pudo cargar el escenario.'**
+  String get escenarioErrorCarga;
+
+  /// No description provided for @escenarioGuardado.
+  ///
+  /// In es, this message translates to:
+  /// **'Guardado'**
+  String get escenarioGuardado;
+
+  /// No description provided for @escenarioPendiente.
+  ///
+  /// In es, this message translates to:
+  /// **'Cambios sin guardar'**
+  String get escenarioPendiente;
+
+  /// No description provided for @escenarioGuardando.
+  ///
+  /// In es, this message translates to:
+  /// **'Guardando…'**
+  String get escenarioGuardando;
+
+  /// No description provided for @escenarioSinConexion.
+  ///
+  /// In es, this message translates to:
+  /// **'Sin conexión: se guarda al volver'**
+  String get escenarioSinConexion;
+
+  /// No description provided for @escenarioErrorGuardar.
+  ///
+  /// In es, this message translates to:
+  /// **'No se pudo guardar.'**
+  String get escenarioErrorGuardar;
+
+  /// No description provided for @escenarioConflicto.
+  ///
+  /// In es, this message translates to:
+  /// **'El escenario cambió en otro dispositivo.'**
+  String get escenarioConflicto;
+
+  /// No description provided for @escenarioRecargar.
+  ///
+  /// In es, this message translates to:
+  /// **'Recargar'**
+  String get escenarioRecargar;
+
+  /// No description provided for @escenarioSoloDueno.
+  ///
+  /// In es, this message translates to:
+  /// **'Solo quien creó el escenario puede editarlo.'**
+  String get escenarioSoloDueno;
+
+  /// No description provided for @escenarioPlanoVacio.
+  ///
+  /// In es, this message translates to:
+  /// **'Tocá un elemento de abajo para agregarlo.'**
+  String get escenarioPlanoVacio;
+
+  /// No description provided for @escenarioTocaUnElemento.
+  ///
+  /// In es, this message translates to:
+  /// **'Tocá un elemento del plano para ver sus datos.'**
+  String get escenarioTocaUnElemento;
+
+  /// No description provided for @escenarioFondo.
+  ///
+  /// In es, this message translates to:
+  /// **'FONDO DEL ESCENARIO'**
+  String get escenarioFondo;
+
+  /// No description provided for @escenarioMaximo.
+  ///
+  /// In es, this message translates to:
+  /// **'Llegaste al máximo de {n} elementos.'**
+  String escenarioMaximo(int n);
+
+  /// No description provided for @escenarioCanalN.
+  ///
+  /// In es, this message translates to:
+  /// **'Canal {n}'**
+  String escenarioCanalN(int n);
+
+  /// No description provided for @escenarioCanalCorto.
+  ///
+  /// In es, this message translates to:
+  /// **'Ca {n}'**
+  String escenarioCanalCorto(int n);
+
+  /// No description provided for @escenarioEliminar.
+  ///
+  /// In es, this message translates to:
+  /// **'Eliminar escenario'**
+  String get escenarioEliminar;
+
+  /// No description provided for @escenarioEliminarConfirma.
+  ///
+  /// In es, this message translates to:
+  /// **'¿Eliminar el escenario de esta sala? No se puede deshacer.'**
+  String get escenarioEliminarConfirma;
+
+  /// No description provided for @escenarioElementoNombre.
+  ///
+  /// In es, this message translates to:
+  /// **'Nombre'**
+  String get escenarioElementoNombre;
+
+  /// No description provided for @escenarioElementoIntegrante.
+  ///
+  /// In es, this message translates to:
+  /// **'Integrante'**
+  String get escenarioElementoIntegrante;
+
+  /// No description provided for @escenarioElementoCanal.
+  ///
+  /// In es, this message translates to:
+  /// **'Canal'**
+  String get escenarioElementoCanal;
+
+  /// No description provided for @escenarioElementoConexion.
+  ///
+  /// In es, this message translates to:
+  /// **'Micrófono o conexión'**
+  String get escenarioElementoConexion;
+
+  /// No description provided for @escenarioElementoNotas.
+  ///
+  /// In es, this message translates to:
+  /// **'Notas'**
+  String get escenarioElementoNotas;
+
+  /// No description provided for @escenarioElementoEliminar.
+  ///
+  /// In es, this message translates to:
+  /// **'Eliminar elemento'**
+  String get escenarioElementoEliminar;
+
+  /// No description provided for @escenarioTipoVoz.
+  ///
+  /// In es, this message translates to:
+  /// **'Voz'**
+  String get escenarioTipoVoz;
+
+  /// No description provided for @escenarioTipoCoro.
+  ///
+  /// In es, this message translates to:
+  /// **'Corista'**
+  String get escenarioTipoCoro;
+
+  /// No description provided for @escenarioTipoGuitarra.
+  ///
+  /// In es, this message translates to:
+  /// **'Guitarra'**
+  String get escenarioTipoGuitarra;
+
+  /// No description provided for @escenarioTipoBajo.
+  ///
+  /// In es, this message translates to:
+  /// **'Bajo'**
+  String get escenarioTipoBajo;
+
+  /// No description provided for @escenarioTipoTeclado.
+  ///
+  /// In es, this message translates to:
+  /// **'Teclado'**
+  String get escenarioTipoTeclado;
+
+  /// No description provided for @escenarioTipoBateria.
+  ///
+  /// In es, this message translates to:
+  /// **'Batería'**
+  String get escenarioTipoBateria;
+
+  /// No description provided for @escenarioTipoPercusion.
+  ///
+  /// In es, this message translates to:
+  /// **'Percusión'**
+  String get escenarioTipoPercusion;
+
+  /// No description provided for @escenarioTipoMonitor.
+  ///
+  /// In es, this message translates to:
+  /// **'Monitor de piso'**
+  String get escenarioTipoMonitor;
+
+  /// No description provided for @escenarioTipoOtro.
+  ///
+  /// In es, this message translates to:
+  /// **'Otro'**
+  String get escenarioTipoOtro;
+
   /// No description provided for @cronoVacioConCuenta.
   ///
   /// In es, this message translates to:

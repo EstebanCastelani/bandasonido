@@ -1,5 +1,5 @@
 // Limpieza de salas abandonadas. Una sala no es un documento: es un código con
-// subcolecciones (pedidos, setlist, secuencias, miembros). Se considera
+// subcolecciones (pedidos, setlist, secuencias, miembros, escenario). Se considera
 // abandonada si ninguna de ellas tuvo actividad en DIAS_INACTIVA_SALA días, y
 // entonces se borra entera. Corre desde el cron del Worker (ver wrangler.toml),
 // el día 1 de cada mes; con BORRAR_SALAS distinto de "true" solo lista.
@@ -14,6 +14,7 @@ const SUBCOLECCIONES = [
   { id: 'setlist', campo: 'createdAt' },
   { id: 'secuencias', campo: 'createdAt' },
   { id: 'miembros', campo: 'ultimaConexion' },
+  { id: 'escenario', campo: 'actualizadoEn' },
 ];
 
 const base = (proyecto) => `https://firestore.googleapis.com/v1/projects/${proyecto}/databases/(default)/documents`;

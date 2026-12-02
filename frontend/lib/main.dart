@@ -47,6 +47,7 @@ import 'package:http/http.dart' as http;
 import 'package:path_provider/path_provider.dart';
 
 import 'package:mobile_scanner/mobile_scanner.dart';
+import 'package:appsonido_frontend/escenario.dart';
 import 'package:firebase_analytics/firebase_analytics.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:qr_flutter/qr_flutter.dart';
@@ -11504,7 +11505,8 @@ enum PestanaSala {
   pedidos,
   historial,
   setlist,
-  secuencias;
+  secuencias,
+  escenario;
 
   /// Texto en el selector, en el idioma de la app.
   String nombre(AppLocalizations l) => switch (this) {
@@ -11512,6 +11514,7 @@ enum PestanaSala {
         PestanaSala.historial => l.pestanaHistorial,
         PestanaSala.setlist => l.pestanaSetlist,
         PestanaSala.secuencias => l.pestanaSecuencias,
+        PestanaSala.escenario => l.escenarioPestana,
       };
 
   /// Texto de la pestaña (mayúsculas donde el idioma las tiene).
@@ -11704,7 +11707,8 @@ class _RequestScreenState extends State<RequestScreen>
   static const _todasLasPestanas = [
     PestanaSala.pedidos,
     PestanaSala.setlist,
-    PestanaSala.secuencias
+    PestanaSala.secuencias,
+    PestanaSala.escenario
   ];
 
   List<PestanaSala> _pestanas = _todasLasPestanas;
@@ -12553,6 +12557,7 @@ class _RequestScreenState extends State<RequestScreen>
             codigoSala: widget.codigoSala,
             nombreUsuario: widget.userName,
           ),
+          PestanaSala.escenario: EscenarioTab(codigoSala: widget.codigoSala),
         }),
       ),
     );
@@ -17781,6 +17786,7 @@ class _SonidistaPageState extends State<SonidistaPage>
     PestanaSala.historial,
     PestanaSala.setlist,
     PestanaSala.secuencias,
+    PestanaSala.escenario,
   ];
 
   List<PestanaSala> _pestanas = _todasLasPestanas;
@@ -18722,6 +18728,7 @@ class _SonidistaPageState extends State<SonidistaPage>
             nombreUsuario: 'Sonidista',
             esSonidista: true,
           ),
+          PestanaSala.escenario: EscenarioTab(codigoSala: widget.codigoSala),
         }),
       ),
     );

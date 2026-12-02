@@ -1981,6 +1981,133 @@ class AppLocalizationsIt extends AppLocalizations {
       'Nessuna connessione: potresti non ricevere le richieste. Controlla internet.';
 
   @override
+  String get escenarioPestana => 'Palco';
+
+  @override
+  String get escenarioNombreDefecto => 'Palco della sala';
+
+  @override
+  String get escenarioNombre => 'Nome del palco';
+
+  @override
+  String get escenarioVacio =>
+      'Non c’è ancora un palco in questa sala. Crealo perché il fonico veda come è disposta la band.';
+
+  @override
+  String get escenarioNecesitaCuenta =>
+      'Non c’è ancora un palco in questa sala. Serve un account registrato per crearlo.';
+
+  @override
+  String get escenarioCrear => 'Crea palco';
+
+  @override
+  String get escenarioErrorCarga => 'Impossibile caricare il palco.';
+
+  @override
+  String get escenarioGuardado => 'Salvato';
+
+  @override
+  String get escenarioPendiente => 'Modifiche non salvate';
+
+  @override
+  String get escenarioGuardando => 'Salvataggio…';
+
+  @override
+  String get escenarioSinConexion => 'Nessuna connessione: si salva al ritorno';
+
+  @override
+  String get escenarioErrorGuardar => 'Impossibile salvare.';
+
+  @override
+  String get escenarioConflicto =>
+      'Il palco è cambiato su un altro dispositivo.';
+
+  @override
+  String get escenarioRecargar => 'Ricarica';
+
+  @override
+  String get escenarioSoloDueno =>
+      'Solo chi ha creato il palco può modificarlo.';
+
+  @override
+  String get escenarioPlanoVacio =>
+      'Tocca un elemento qui sotto per aggiungerlo.';
+
+  @override
+  String get escenarioTocaUnElemento =>
+      'Tocca un elemento del piano per vedere i dettagli.';
+
+  @override
+  String get escenarioFondo => 'FONDO PALCO';
+
+  @override
+  String escenarioMaximo(int n) {
+    return 'Hai raggiunto il massimo di $n elementi.';
+  }
+
+  @override
+  String escenarioCanalN(int n) {
+    return 'Canale $n';
+  }
+
+  @override
+  String escenarioCanalCorto(int n) {
+    return 'Ca $n';
+  }
+
+  @override
+  String get escenarioEliminar => 'Elimina palco';
+
+  @override
+  String get escenarioEliminarConfirma =>
+      'Eliminare il palco di questa sala? Non si può annullare.';
+
+  @override
+  String get escenarioElementoNombre => 'Nome';
+
+  @override
+  String get escenarioElementoIntegrante => 'Membro';
+
+  @override
+  String get escenarioElementoCanal => 'Canale';
+
+  @override
+  String get escenarioElementoConexion => 'Microfono o connessione';
+
+  @override
+  String get escenarioElementoNotas => 'Note';
+
+  @override
+  String get escenarioElementoEliminar => 'Elimina elemento';
+
+  @override
+  String get escenarioTipoVoz => 'Voce';
+
+  @override
+  String get escenarioTipoCoro => 'Corista';
+
+  @override
+  String get escenarioTipoGuitarra => 'Chitarra';
+
+  @override
+  String get escenarioTipoBajo => 'Basso';
+
+  @override
+  String get escenarioTipoTeclado => 'Tastiera';
+
+  @override
+  String get escenarioTipoBateria => 'Batteria';
+
+  @override
+  String get escenarioTipoPercusion => 'Percussioni';
+
+  @override
+  String get escenarioTipoMonitor => 'Monitor da palco';
+
+  @override
+  String get escenarioTipoOtro => 'Altro';
+
+  @override
   String cronoVacioConCuenta(String correo) {
     return 'Non fai ancora parte di nessun gruppo con l’account $correo. Se il responsabile ti ha aggiunto con un’altra email, chiedigli di usare questa, oppure accedi con l’email che ha usato.';
   }
