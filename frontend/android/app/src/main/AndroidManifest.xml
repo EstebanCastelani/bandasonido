@@ -43,6 +43,22 @@
                 <action android:name="android.intent.action.MAIN"/>
                 <category android:name="android.intent.category.LAUNCHER"/>
             </intent-filter>
+            <!-- Invitaciones a un cronograma: el enlace abre la app (enlace
+                 verificado con /.well-known/assetlinks.json de la web). Solo
+                 /unirse: el resto de la web se sigue abriendo en el navegador.
+                 El enlace lo lee MainActivity.kt, no el enrutador de Flutter. -->
+            <meta-data
+                android:name="flutter_deeplinking_enabled"
+                android:value="false"/>
+            <intent-filter android:autoVerify="true">
+                <action android:name="android.intent.action.VIEW"/>
+                <category android:name="android.intent.category.DEFAULT"/>
+                <category android:name="android.intent.category.BROWSABLE"/>
+                <data
+                    android:scheme="https"
+                    android:host="sound-check-pro-web.sound-check-pro-archivos.workers.dev"
+                    android:path="/unirse"/>
+            </intent-filter>
             <!-- "Compartir" desde otras apps (WhatsApp, Archivos...): PDF, archivos
                  de texto y texto suelto con acordes. Ver MainActivity.kt. -->
             <intent-filter>

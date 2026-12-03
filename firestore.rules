@@ -324,7 +324,7 @@ service cloud.firestore {
 
     function grupoValido(d) {
       return d.keys().hasOnly(['nombre', 'duenoUid', 'editores', 'columnas', 'tiposReunion',
-                               'aviso', 'textos', 'plantilla', 'creado'])
+                               'aviso', 'textos', 'plantilla', 'creado', 'salasAutomaticas'])
           && d.keys().hasAll(['nombre', 'duenoUid', 'columnas'])
           && d.nombre is string && d.nombre.size() > 0 && d.nombre.size() <= 80
           && d.duenoUid is string
@@ -332,7 +332,8 @@ service cloud.firestore {
           && d.columnas is list && d.columnas.size() <= 30
           && d.get('tiposReunion', []) is list && d.get('tiposReunion', []).size() <= 20
           && d.get('aviso', '') is string && d.get('aviso', '').size() <= 600
-          && d.get('textos', {}) is map;
+          && d.get('textos', {}) is map
+          && d.get('salasAutomaticas', false) is bool;
     }
 
     match /grupos/{grupoId} {
@@ -352,13 +353,16 @@ service cloud.firestore {
                     && grupoValido(request.resource.data);
 
       // El dueño cambia todo (incluso los editores); un editor cambia el
-      // contenido pero no puede tocar quién es el dueño ni quiénes son editores.
+      // contenido pero no puede tocar quién es el dueño, quiénes son editores
+      // ni si las fechas tienen sala.
       allow update: if cuentaReal()
                     && grupoValido(request.resource.data)
                     && request.resource.data.duenoUid == resource.data.duenoUid
                     && (resource.data.duenoUid == request.auth.uid
                         || (correoVerificado() && correoPropio() in resource.data.get('editores', [])
-                            && request.resource.data.get('editores', []) == resource.data.get('editores', [])));
+                            && request.resource.data.get('editores', []) == resource.data.get('editores', [])
+                            && request.resource.data.get('salasAutomaticas', false)
+                               == resource.data.get('salasAutomaticas', false)));
 
       allow delete: if cuentaReal() && resource.data.duenoUid == request.auth.uid;
     }
@@ -397,6 +401,59 @@ service cloud.firestore {
       match /privado/{docId} {
         allow read, write: if puedeEditarGrupo(grupoId);
       }
+    }
+
+    // Invitación por enlace (3-dic-2026).
+    //
+    // grupos/{id}/invitacion/actual   el código vigente: SOLO editores
+    // invitaciones/{codigo}           de qué grupo es: la lee quien tiene el
+    //                                 código (no se puede listar)
+    // solicitudes/{grupoId_uid}       pedido de ingreso con el correo de la
+    //                                 propia cuenta: lo ven los editores y quien
+    //                                 lo hizo. Aprobar lo hace un editor.
+    match /grupos/{grupoId}/invitacion/{docId} {
+      allow read, delete: if puedeEditarGrupo(grupoId);
+      allow create, update: if puedeEditarGrupo(grupoId)
+                            && docId == 'actual'
+                            && request.resource.data.keys().hasOnly(['codigo'])
+                            && request.resource.data.codigo is string
+                            && request.resource.data.codigo.size() == 20;
+    }
+
+    match /invitaciones/{codigo} {
+      allow get: if cuentaReal();
+      allow create: if codigo.size() == 20
+                    && request.resource.data.keys().hasOnly(['grupoId', 'nombreGrupo'])
+                    && request.resource.data.grupoId is string
+                    && request.resource.data.nombreGrupo is string
+                    && request.resource.data.nombreGrupo.size() <= 80
+                    && puedeEditarGrupo(request.resource.data.grupoId);
+      allow delete: if puedeEditarGrupo(resource.data.grupoId);
+    }
+
+    match /solicitudes/{solicitudId} {
+      // El propio pedido se puede consultar aunque todavía no exista.
+      allow get: if cuentaReal()
+                 && (solicitudId.matches('^[A-Za-z0-9]+_' + request.auth.uid + '$')
+                     || puedeEditarGrupo(resource.data.grupoId));
+      allow list: if cuentaReal()
+                  && (resource.data.uid == request.auth.uid
+                      || puedeEditarGrupo(resource.data.grupoId));
+      allow create, update: if correoVerificado()
+                            && request.resource.data.keys().hasOnly(['grupoId', 'uid', 'email', 'nombre', 'codigo', 'creada'])
+                            && request.resource.data.uid == request.auth.uid
+                            && request.resource.data.email == correoPropio()
+                            && request.resource.data.nombre is string
+                            && request.resource.data.nombre.size() > 0
+                            && request.resource.data.nombre.size() <= 80
+                            && request.resource.data.codigo is string
+                            && solicitudId == request.resource.data.grupoId + '_' + request.auth.uid
+                            && exists(/databases/$(database)/documents/invitaciones/$(request.resource.data.codigo))
+                            && get(/databases/$(database)/documents/invitaciones/$(request.resource.data.codigo)).data.grupoId
+                               == request.resource.data.grupoId;
+      allow delete: if cuentaReal()
+                    && (resource.data.uid == request.auth.uid
+                        || puedeEditarGrupo(resource.data.grupoId));
     }
 
     match /acceso_grupos/{correo}/grupos/{grupoId} {

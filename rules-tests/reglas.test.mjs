@@ -559,6 +559,61 @@ for (const juego of juegos) {
         await assertSucceeds(updateDoc(ref(extrano), { aviso: 'ya es editor' }));
       });
 
+      it('solo quien creó el cronograma activa o desactiva las salas de las fechas', async () => {
+        await preparar();
+        const ref = (c) => doc(c, `grupos/${GRUPO}`);
+        await assertFails(updateDoc(ref(editor), { salasAutomaticas: true }));
+        await assertFails(updateDoc(ref(miembro), { salasAutomaticas: true }));
+        await assertFails(updateDoc(ref(dueno), { salasAutomaticas: 'si' }));
+        await assertSucceeds(updateDoc(ref(dueno), { salasAutomaticas: true }));
+        // Con las salas activadas el editor sigue editando el resto.
+        await assertSucceeds(updateDoc(ref(editor), { aviso: 'nuevo' }));
+        await assertFails(updateDoc(ref(editor), { salasAutomaticas: false }));
+        await assertSucceeds(updateDoc(ref(dueno), { salasAutomaticas: false }));
+      });
+
+      it('invitación: solo los editores la crean, y quien tiene el código la lee', async () => {
+        await preparar();
+        const datos = { grupoId: GRUPO, nombreGrupo: 'Alabanza' };
+        await assertSucceeds(setDoc(doc(editor, 'invitaciones/abcdefghij0123456789'), datos));
+        await assertSucceeds(setDoc(doc(editor, `grupos/${GRUPO}/invitacion/actual`), { codigo: 'abcdefghij0123456789' }));
+        await assertFails(setDoc(doc(miembro, 'invitaciones/zzzzzzzzzz0123456789'), datos));
+        await assertFails(setDoc(doc(extrano, 'invitaciones/zzzzzzzzzz0123456789'), datos));
+        await assertFails(setDoc(doc(dueno, 'invitaciones/corto'), datos));
+        await assertSucceeds(getDoc(doc(extrano, 'invitaciones/abcdefghij0123456789')));
+        await assertFails(getDocs(collection(extrano, 'invitaciones')));
+        await assertFails(getDoc(doc(anonimo, 'invitaciones/abcdefghij0123456789')));
+        await assertFails(getDoc(doc(miembro, `grupos/${GRUPO}/invitacion/actual`)));
+        await assertFails(deleteDoc(doc(extrano, 'invitaciones/abcdefghij0123456789')));
+        await assertSucceeds(deleteDoc(doc(dueno, 'invitaciones/abcdefghij0123456789')));
+      });
+
+      it('pedido de ingreso: con el correo propio y un código vigente; decide un editor', async () => {
+        await preparar();
+        await sembrar(entorno, 'invitaciones/abcdefghij0123456789', { grupoId: GRUPO, nombreGrupo: 'Alabanza' });
+        const mio = `solicitudes/${GRUPO}_extrano`;
+        const pedido = (cambios = {}) => ({ grupoId: GRUPO, uid: 'extrano', email: 'extrano@gmail.com', nombre: 'Nadia', codigo: 'abcdefghij0123456789', ...cambios });
+        // Consultar el propio pedido aunque no exista.
+        await assertSucceeds(getDoc(doc(extrano, mio)));
+        await assertFails(setDoc(doc(extrano, mio), pedido({ email: 'ana@gmail.com' })));
+        await assertFails(setDoc(doc(extrano, mio), pedido({ codigo: 'zzzzzzzzzz0123456789' })));
+        await assertFails(setDoc(doc(extrano, mio), pedido({ grupoId: 'otro' })));
+        await assertFails(setDoc(doc(extrano, mio), pedido({ nombre: '' })));
+        await assertFails(setDoc(doc(extrano, mio), pedido({ rol: 'x' })));
+        await assertFails(setDoc(doc(extrano, `solicitudes/${GRUPO}_otro`), pedido()));
+        await assertFails(setDoc(doc(sinVerificar, `solicitudes/${GRUPO}_miembro2`), pedido({ uid: 'miembro2', email: 'ana@gmail.com' })));
+        await assertSucceeds(setDoc(doc(extrano, mio), pedido()));
+        // Pedir no da acceso.
+        await assertFails(getDoc(doc(extrano, `grupos/${GRUPO}`)));
+        await assertFails(setDoc(doc(extrano, `acceso_grupos/extrano@gmail.com/grupos/${GRUPO}`), { integranteId: 'i9' }));
+        await assertSucceeds(getDocs(query(collection(editor, 'solicitudes'), where('grupoId', '==', GRUPO))));
+        await assertSucceeds(getDocs(query(collection(extrano, 'solicitudes'), where('uid', '==', 'extrano'))));
+        await assertFails(getDocs(query(collection(miembro, 'solicitudes'), where('grupoId', '==', GRUPO))));
+        await assertFails(getDoc(doc(miembro, mio)));
+        await assertFails(deleteDoc(doc(miembro, mio)));
+        await assertSucceeds(deleteDoc(doc(editor, mio)));
+      });
+
       it('un editor con el correo sin verificar no edita', async () => {
         await preparar();
         const sinVer = google('editor', 'editor@gmail.com', false);

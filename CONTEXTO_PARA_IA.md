@@ -1147,6 +1147,9 @@ registrada sin chequear `esPro` — ver §8 para cómo revertir esto.
     - **Al cambiar lo que se guarda**: regenerar `rules-tests/contrato-app.json` (ver `frontend/test/escenario_contrato_test.dart`) y correr las pruebas de reglas. Las pruebas con almacén simulado no detectaron que las entradas no se guardaban.
     - **Publicar**: ver `docs/etapa-11-estabilizacion.md`; primero las reglas.
 58. **Versión 1.3.4 (código 9) armada, sin publicar (3-dic-2026)**: guía en `docs/lanzamiento-1.3.4.md`. Cambios sobre el ítem 57: las cuentas con correo y contraseña no entran sin verificar el correo (`VerificarCorreoScreen`); al abrir en Android se ofrece la actualización de Google Play (`ActualizacionPlay`, no bloquea); la pestaña Escenario viene **desactivada** y quien entra a una sala con escenario ve un aviso (`AvisoEscenarioDeSala`). Para probar la web no usar `--profile`: `cloud_firestore_web` cancela las listas anteriores; usar `--release`. Pruebas en celular: `docs/etapa-11-estabilizacion.md`.
+59. **Seguridad y salida de GitHub Pages (3-dic-2026)**: publicadas reglas (salas y repertorio piden cuenta registrada) y Worker (subir pide correo verificado); los arreglos de Android esperan la 1.3.5. Se quitó `deploy.yml` porque el dueño evalúa pasar el repo a privado: la única web vigente es la de Cloudflare. `estebancastelani.github.io` sigue autorizado en Auth, en la clave web y en `ORIGENES_PERMITIDOS`; se puede quitar después.
+60. **Salas de las fechas del cronograma (3-dic-2026, sin commit; reglas publicadas, app sin publicar)**: campo `grupos/{id}.salasAutomaticas` (solo el dueño lo cambia; requiere publicar reglas). Código de sala = `codigoDeSalaDeFecha(grupoId, reunionId)` (no se guarda). Opción A elegida por el dueño: ven el botón quienes figuran en la fecha y quienes editan, pero la sala no se cierra en el servidor. Entradas: tarjeta de la fecha y "Mis próximas fechas" en Mis salas (máx. 5); el ingreso reutiliza `UnirmeSalaScreen` con `SalaDeFecha` y no registra historial. Probado en web contra emuladores; instalado en el celular del dueño (release firmado con la clave de depuración), falta que lo pruebe.
+61. **Invitación por enlace al cronograma (3-dic-2026, sin commit; reglas y web publicadas, Android sin publicar)**: `grupos/{id}/invitacion/actual {codigo}` (editores), `invitaciones/{codigo} {grupoId, nombreGrupo}` (get con cuenta, sin listar), `solicitudes/{grupoId_uid}` (correo = el verificado de la cuenta; aprueba un editor). Enlace `kUrlWeb`+`unirse?i=`; Android: intent-filter `autoVerify` solo para `/unirse`, `flutter_deeplinking_enabled=false`, lo lee `MainActivity.kt` (canal `soundcheckpro/compartir`: `tomarEnlace`/`hayEnlace`). `InvitacionPendiente` (prefs) sobrevive al inicio de sesión. `assetlinks.json` lleva solo la huella de firma de Play: en un build firmado con otra clave forzar con `adb shell pm set-app-links --package com.soundcheckpro.app 1 <host>`. Probado en web contra emuladores; en el celular del dueño el enlace abre la app (forzado con adb, build firmado con la clave de depuración).
 
 ## 6. Modelo de seguridad de las salas — trade-off consciente, no bug
 
@@ -1210,7 +1213,7 @@ de la app real.
 - **Firebase (plan Spark)**: Auth (Email, Google, Anónimo), Firestore (reglas publicadas: salas, usuarios, `pro_gratis`, `admins`), Crashlytics. Cuotas diarias de Spark; sin TTL (necesita Blaze). **Ya no hay Firebase Storage ni Supabase**: los archivos van a Cloudflare.
 - **Cloudflare**: Worker de archivos (`worker/`, R2 `sound-check-pro-archivos`, D1 con los enlaces y la cuota por cuenta, cron de limpieza, secreto `GOOGLE_SERVICE_ACCOUNT`) y la web (`web-hosting/`). Cuenta del dueño; cada despliegue con `npx wrangler deploy` (esta PC está logueada).
 - **Dominios autorizados en Firebase Auth**: `localhost`, `appbandasonido.firebaseapp.com`, `appbandasonido.web.app`, `estebancastelani.github.io`, `sound-check-pro-web.sound-check-pro-archivos.workers.dev`.
-- **GitHub**: repo público `EstebanCastelani/bandasonido`; ramas `main` (publicada) y `desarrollo`; CI `.github/workflows/deploy.yml` (formato, análisis, pruebas, y compila y publica en GitHub Pages). No hay dominio propio (el dueño no quiere pagarlo por ahora).
+- **GitHub**: repo `EstebanCastelani/bandasonido`; ramas `main` (publicada) y `desarrollo`; CI `.github/workflows/pruebas.yml` (app, Worker y reglas; no publica). **GitHub Pages se dejó de usar el 3-dic-2026** (§5 ítem 59). No hay dominio propio (el dueño no quiere pagarlo por ahora).
 - **Google Play**: sin cuenta todavía; ver §5 ítem 51.
 
 ### 7.1 Migración temporal de Storage a Supabase (mientras no hay Blaze)
@@ -1360,7 +1363,7 @@ Storage. Es un parche deliberadamente acotado: **Firestore y Auth siguen
   Supabase no se apaga solo), o se migran aparte si en algún momento se
   quiere consolidar todo en un solo backend.
 
-### 7.2 GitHub Pages: dos deploys compitiendo por el mismo sitio
+### 7.2 GitHub Pages: dos deploys compitiendo por el mismo sitio (histórico: Pages se dejó el 3-dic-2026)
 
 Encontrado en producción: cada push a `main` dispara **dos workflows en
 paralelo** — el custom `.github/workflows/deploy.yml` ("Deploy to GitHub
@@ -1518,11 +1521,8 @@ commiteado y qué no.
   `context.acento` para que respete la paleta elegida por el usuario.
 - **Los colores semánticos (verde = tocado, rojo = eliminar) son fijos**,
   no cambian con la paleta — son estado, no identidad visual.
-- Deploy es automático: push a `main` con cambios en `frontend/**` dispara
-  `.github/workflows/deploy.yml`, que compila con
-  `--base-href /bandasonido/` (tiene que coincidir con el nombre del repo
-  en GitHub Pages) y publica en `https://estebancastelani.github.io/bandasonido/`.
-  Ver §7.2 si la URL pública muestra el README en vez de la app.
+- La web **no se publica sola**: se compila y se sube a Cloudflare a mano
+  (`OPERACION.md` §1).
 - **`web/index.html` necesita el script de `pdf.js` sí o sí.**
   `syncfusion_flutter_pdfviewer` no renderiza nada en Web sin
   `<script src="//cdnjs.cloudflare.com/ajax/libs/pdf.js/2.11.338/pdf.min.js">`

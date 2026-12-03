@@ -41,7 +41,7 @@ Usa un R2 de mentira, una base SQLite en memoria con el mismo `schema.sql` y cla
 4. Subir el servidor: `npx wrangler login` y `npx wrangler deploy` en esta carpeta, o crear el Worker en el panel pegando `src/index.js` y enlazando el bucket (`BUCKET`) y la base (`DB`) más las variables de `wrangler.toml`. Te da una dirección tipo `https://sound-check-pro-archivos.TU-USUARIO.workers.dev`.
 5. En `wrangler.toml` revisá `FIREBASE_PROJECT_ID` y `ORIGENES_PERMITIDOS` (los sitios desde donde se sube: la web publicada y `localhost`).
 6. Compilá la app con la dirección del paso 4:
-   - Web: agregar `--dart-define=R2_WORKER_URL=https://...` al `flutter build web` de `.github/workflows/deploy.yml`.
+   - Web: agregar `--dart-define=R2_WORKER_URL=https://...` al `flutter build web` que se publica con `web-hosting/` (ver `OPERACION.md` §1).
    - Android: `flutter build apk --release --dart-define=R2_WORKER_URL=https://...`
 7. Los archivos nuevos van a R2 (`storageProvider: 'cloudflare_r2'`). Los viejos siguen en Supabase y se abren igual; migrarlos es opcional (no se unifican con los nuevos).
 

@@ -712,7 +712,7 @@
   "acercaReporteAsunto": "Problema no Sound Check Pro",
   "acercaReporteIntro": "Conte o que aconteceu:",
   "acercaReporteTecnico": "Dados técnicos (não apague):",
-  "acercaNovedadesTexto": "• Palco da sala: plano, lista de canais, Rider PDF, monitoramento e eventos com cronômetro. Ative em “Escolher o que ver na sala”.\n• Se você se cadastrou com e-mail e senha, é preciso verificar o e-mail para entrar.\n• Quando houver uma versão nova, o Google Play a oferece ao abrir o app.\n• Os PDF são compartilhados com o nome, e várias correções.",
+  "acercaNovedadesTexto": "• Cronograma: convide integrantes com um link ou QR e aprove, sem digitar e-mails.\n• Salas automáticas para cada data: ative nos ajustes do cronograma.\n• “Minhas próximas datas” em Minhas salas.\n• Melhorias de segurança.",
   "ejemploTitulo": "Sala de exemplo",
   "ejemploTarjetaSub": "Pratique sem sala: nada é enviado",
   "ejemploAviso": "É uma prática: nada é enviado a ninguém. Toque nos botões como um músico faria.",
@@ -1008,7 +1008,7 @@
       }
     }
   },
-  "cronoIntegrantesAyuda": "Quem tiver o e-mail aqui vê o cronograma ao entrar no app com esse e-mail do Google.",
+  "cronoIntegrantesAyuda": "Quem tiver o e-mail aqui vê o cronograma ao entrar no app com esse e-mail. Com o convite não é preciso digitá-lo.",
   "cronoSinCorreo": "Sem e-mail",
   "cronoColumnas": "Colunas",
   "cronoTiposReunion": "Tipos de reunião",
@@ -1196,5 +1196,50 @@
   "siNoLoVesSpam": "Se não encontrar, verifique o spam.",
   "usarOtroCorreo": "Usar outro e-mail",
   "avisoEscenario": "Esta sala tem um palco com a posição da banda.",
-  "avisoEscenarioVer": "Ver"
+  "avisoEscenarioVer": "Ver",
+  "cronoSalasAutomaticas": "Criar salas automaticamente",
+  "cronoSalasAutomaticasAyuda": "Cada data tem a sua sala para quem está nela e para quem edita.",
+  "cronoEntrarSala": "Entrar na sala",
+  "misProximasFechas": "Minhas próximas datas",
+  "salasRecientes": "Salas recentes",
+  "cronoAnotados": "Escalados para esta data",
+  "fechaHoy": "Hoje",
+  "fechaManana": "Amanhã",
+  "fechaEnDias": "Em {n} dias",
+  "@fechaEnDias": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "invInvitar": "Convidar integrantes",
+  "invAyuda": "Quem tiver o link pode pedir para entrar; só entra se você aprovar.",
+  "invCrear": "Criar convite",
+  "invCompartir": "Compartilhar link",
+  "invNueva": "Gerar um link novo",
+  "invNuevaAviso": "O link anterior vai parar de funcionar.",
+  "invDesactivar": "Desativar o convite",
+  "invMensaje": "Entre na escala «{grupo}» no Sound Check Pro: {enlace}",
+  "@invMensaje": {"placeholders":{"grupo":{"type":"String"},"enlace":{"type":"String"}}},
+  "invTitulo": "Convite",
+  "invTeInvitaron": "Você foi convidado para a escala «{grupo}».",
+  "@invTeInvitaron": {"placeholders":{"grupo":{"type":"String"}}},
+  "invTuCorreo": "Seu e-mail (o da sua conta)",
+  "invPedir": "Pedir para entrar",
+  "invEnviada": "Pedido enviado. Você verá a escala quando for aprovado.",
+  "invInactiva": "Este convite não está mais ativo. Peça um link novo.",
+  "invYaSosParte": "Você já faz parte desta escala.",
+  "invAbrirCronograma": "Abrir escala",
+  "invNecesitaCuenta": "Para entrar, faça login ou crie sua conta.",
+  "invIniciarSesion": "Entrar ou criar conta",
+  "invVerificaCorreo": "Verifique seu e-mail para poder entrar.",
+  "invAhoraNo": "Agora não",
+  "invAbrirEnApp": "Abrir no app",
+  "invSolicitudes": "Pedidos para entrar ({n})",
+  "@invSolicitudes": {"placeholders":{"n":{"type":"int"}}},
+  "invEnTuLista": "Na sua lista é",
+  "invNuevoIntegrante": "Novo integrante",
+  "invAprobar": "Aprovar",
+  "invRechazar": "Recusar"
 }

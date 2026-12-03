@@ -1,0 +1,12 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "com.soundcheckpro.app",
+      "sha256_cert_fingerprints": [
+        "23:A6:64:04:93:A0:14:1B:DD:AF:43:BC:CF:62:7C:27:11:72:3C:71:1D:EC:77:4D:CA:16:7F:63:31:02:63:B8"
+      ]
+    }
+  }
+]

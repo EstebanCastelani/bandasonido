@@ -602,7 +602,7 @@ void irAlSalirDeSala(BuildContext context, {bool volverAMisSalas = false}) {
 
 /// Versión de la app que se muestra en Configuración. Tiene que coincidir
 /// con `version:` de pubspec.yaml (lo verifica una prueba).
-const String kVersionApp = '1.3.4';
+const String kVersionApp = '1.4.0';
 
 /// Dirección pública de la versión web (para armar el enlace de una sala).
 const String kUrlWeb =
@@ -645,6 +645,79 @@ String? codigoDeSalaDesdeUri(Uri uri) {
   final codigo = uri.queryParameters['sala']?.trim().toUpperCase();
   if (codigo == null || !RegExp(r'^[A-Z0-9]{8}$').hasMatch(codigo)) return null;
   return codigo;
+}
+
+/// Largo del código de una invitación a un cronograma.
+const int kLargoCodigoInvitacion = 20;
+
+/// Código al azar para invitar a un cronograma (no se puede adivinar).
+String generarCodigoInvitacion() {
+  const alfabeto =
+      'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789';
+  final azar = Random.secure();
+  return List.generate(kLargoCodigoInvitacion,
+      (_) => alfabeto[azar.nextInt(alfabeto.length)]).join();
+}
+
+/// El enlace que se comparte para pedir unirse a un cronograma. Android lo abre
+/// en la app (ver AndroidManifest.xml); si no, en la web.
+String enlaceDeInvitacion(String codigo) => '${kUrlWeb}unirse?i=$codigo';
+
+/// Código de invitación de un enlace `.../unirse?i=...`, o null.
+String? codigoDeInvitacionDesdeUri(Uri uri) {
+  final partes = uri.pathSegments.where((p) => p.isNotEmpty).toList();
+  if (partes.isEmpty || partes.last != 'unirse') return null;
+  final c = uri.queryParameters['i'] ?? '';
+  return RegExp('^[A-Za-z0-9]{$kLargoCodigoInvitacion}\$').hasMatch(c)
+      ? c
+      : null;
+}
+
+/// La invitación que se abrió y todavía no se resolvió. Se recuerda en el
+/// equipo porque antes puede hacer falta iniciar sesión o verificar el correo.
+class InvitacionPendiente {
+  static const _clave = 'invitacion_pendiente';
+  static bool _abierta = false;
+
+  static Future<void> guardar(String codigo) async {
+    try {
+      final p = await SharedPreferences.getInstance();
+      await p.setString(_clave, codigo);
+    } catch (_) {}
+  }
+
+  static Future<String?> leer() async {
+    try {
+      final p = await SharedPreferences.getInstance();
+      return p.getString(_clave);
+    } catch (_) {
+      return null;
+    }
+  }
+
+  static Future<void> olvidar() async {
+    try {
+      final p = await SharedPreferences.getInstance();
+      await p.remove(_clave);
+    } catch (_) {}
+  }
+
+  /// Abre la pantalla de la invitación si hay una pendiente y no está ya
+  /// abierta. [pantallaNueva] indica que se acaba de rehacer la navegación
+  /// (la anterior, si la había, ya no está).
+  static Future<void> abrirSiHay({bool pantallaNueva = false}) async {
+    if (pantallaNueva) _abierta = false;
+    final codigo = await leer();
+    if (codigo == null || _abierta) return;
+    // Sin el correo verificado se espera: quedará pendiente.
+    if (AuthService.correoSinVerificar) return;
+    final nav = navegadorGlobal.currentState;
+    if (nav == null) return;
+    _abierta = true;
+    await nav.push(
+        MaterialPageRoute(builder: (_) => InvitacionScreen(codigo: codigo)));
+    _abierta = false;
+  }
 }
 
 /// Código de sala dentro de lo que leyó el escáner de QR: un enlace de sala
@@ -851,7 +924,9 @@ Future<void> mostrarCompartirSala(BuildContext context, String codigo) {
 /// Entra al panel del sonidista de la sala [codigo] (lo mismo que "Acceso
 /// sonidista"), y lo deja guardado para volver a abrirlo al reabrir la app.
 Future<void> entrarComoSonidista(BuildContext context, String codigo,
-    {String? nombre}) async {
+    {String? nombre,
+    bool registrar = true,
+    bool volverAMisSalas = false}) async {
   final prefs = await SharedPreferences.getInstance();
   await prefs.setString('tipo_login', 'sonidista');
   await prefs.setString('sala_id', codigo);
@@ -860,11 +935,16 @@ Future<void> entrarComoSonidista(BuildContext context, String codigo,
   if (nombre != null && nombre.trim().isNotEmpty) {
     await prefs.setString('nombre', nombre.trim());
   }
-  await _registrarSalaSiCorresponde(codigoSala: codigo, rolUsado: 'Sonidista');
+  if (registrar) {
+    await _registrarSalaSiCorresponde(
+        codigoSala: codigo, rolUsado: 'Sonidista');
+  }
   if (!context.mounted) return;
   Navigator.pushAndRemoveUntil(
     context,
-    MaterialPageRoute(builder: (_) => SonidistaPage(codigoSala: codigo)),
+    MaterialPageRoute(
+        builder: (_) => SonidistaPage(
+            codigoSala: codigo, volverAMisSalas: volverAMisSalas)),
     (route) => false,
   );
 }
@@ -6200,6 +6280,8 @@ class _SplashScreenState extends State<SplashScreen> {
   }
 
   Future<void> _evaluarRutaInicial() async {
+    final invitacion = codigoDeInvitacionDesdeUri(Uri.base);
+    if (invitacion != null) await InvitacionPendiente.guardar(invitacion);
     // Quien estaba como invitado (versiones anteriores) tiene que registrarse.
     await AuthService.descartarInvitado();
     if (!mounted) return;
@@ -6229,6 +6311,10 @@ class _SplashScreenState extends State<SplashScreen> {
         }
 
         if (!mounted) return;
+
+        // La invitación pendiente se abre encima de la sala que se retoma.
+        WidgetsBinding.instance
+            .addPostFrameCallback((_) => InvitacionPendiente.abrirSiHay());
 
         if (tipoLogin == 'sonidista') {
           Navigator.pushReplacement(
@@ -6289,6 +6375,7 @@ class _SplashScreenState extends State<SplashScreen> {
         AuthService.salaPendiente = codigoEnlace;
       }
     }
+    InvitacionPendiente.abrirSiHay(pantallaNueva: true);
   }
 
   @override
@@ -9165,6 +9252,10 @@ class _AccesosDeCuentaState extends State<_AccesosDeCuenta> {
     } catch (_) {
       return;
     }
+    if (await InvitacionPendiente.leer() != null) {
+      _avisoRevisado = false;
+      return;
+    }
     if (await AccesosPersonales.avisoVisto() || !mounted) return;
     await AccesosPersonales.marcarAvisoVisto();
     if (!mounted) return;
@@ -9324,6 +9415,16 @@ class ArchivoCompartido {
 class ArchivosCompartidos {
   static const _canal = MethodChannel('soundcheckpro/compartir');
 
+  /// El enlace con el que Android abrió la app (se entrega una sola vez).
+  static Future<String?> tomarEnlace() async {
+    if (kIsWeb) return null;
+    try {
+      return await _canal.invokeMethod<String>('tomarEnlace');
+    } catch (_) {
+      return null;
+    }
+  }
+
   /// Los archivos pendientes, que se entregan una sola vez.
   static Future<List<ArchivoCompartido>> tomar() async {
     if (kIsWeb) return const [];
@@ -9359,11 +9460,24 @@ class _EscuchaCompartidosState extends State<EscuchaCompartidos> {
     if (kIsWeb) return;
     ArchivosCompartidos._canal.setMethodCallHandler((llamada) async {
       if (llamada.method == 'hayArchivos') await _atender();
+      if (llamada.method == 'hayEnlace') await _atenderEnlace();
     });
     // Después del primer cuadro, cuando la app ya eligió su pantalla inicial.
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      Future.delayed(const Duration(milliseconds: 1500), _atender);
+      Future.delayed(const Duration(milliseconds: 1500), () async {
+        await _atenderEnlace();
+        await _atender();
+      });
     });
+  }
+
+  Future<void> _atenderEnlace() async {
+    final enlace = await ArchivosCompartidos.tomarEnlace();
+    final uri = enlace == null ? null : Uri.tryParse(enlace);
+    final codigo = uri == null ? null : codigoDeInvitacionDesdeUri(uri);
+    if (codigo == null) return;
+    await InvitacionPendiente.guardar(codigo);
+    await InvitacionPendiente.abrirSiHay();
   }
 
   Future<void> _atender() async {
@@ -9553,10 +9667,13 @@ class _GuiaPrimeraVezState extends State<GuiaPrimeraVez> {
   @override
   void initState() {
     super.initState();
-    _mostrarSiHaceFalta().whenComplete(() async {
+    () async {
+      // Con una invitación abierta no se le encima nada: queda para después.
+      if (await InvitacionPendiente.leer() != null) return;
+      await _mostrarSiHaceFalta();
       if (!mounted) return;
       await preguntarEstadisticasSiHaceFalta(context);
-    });
+    }();
   }
 
   Future<void> _mostrarSiHaceFalta() async {
@@ -11096,7 +11213,11 @@ class _EscanearQrScreenState extends State<EscanearQrScreen> {
 class UnirmeSalaScreen extends StatefulWidget {
   final String? codigoInicial;
 
-  const UnirmeSalaScreen({super.key, this.codigoInicial});
+  /// Si se entra a la sala de una fecha del cronograma: no se pide el código y
+  /// el nombre y el rol vienen de la fecha.
+  final SalaDeFecha? fecha;
+
+  const UnirmeSalaScreen({super.key, this.codigoInicial, this.fecha});
 
   @override
   State<UnirmeSalaScreen> createState() => _UnirmeSalaScreenState();
@@ -11119,6 +11240,12 @@ class _UnirmeSalaScreenState extends State<UnirmeSalaScreen> {
   void initState() {
     super.initState();
     // Nombre y rol ya cargados con lo último que usó la persona (editables).
+    _nameController.text = widget.fecha?.nombre ?? '';
+    _rolController.text = widget.fecha?.rol ?? '';
+    // Si la fecha ya trae las dos cosas no hace falta buscar lo recordado.
+    if (_nameController.text.isNotEmpty && _rolController.text.isNotEmpty) {
+      return;
+    }
     DatosDeSalaRecordados.cargar(crear: false).then((d) {
       if (!mounted) return;
       if (_nameController.text.isEmpty) _nameController.text = d.nombre;
@@ -11156,12 +11283,21 @@ class _UnirmeSalaScreenState extends State<UnirmeSalaScreen> {
         return;
       }
 
-      await DatosDeSalaRecordados.guardar(
-          nombre: nombre, rol: _rolController.text, crear: false);
+      final fecha = widget.fecha;
+      // El rol de una fecha puntual no reemplaza el que la persona usa siempre.
+      if (fecha == null) {
+        await DatosDeSalaRecordados.guardar(
+            nombre: nombre, rol: _rolController.text, crear: false);
+      }
 
       if (comoSonidista) {
         if (!mounted) return;
-        await entrarComoSonidista(context, pin, nombre: nombre);
+        await entrarComoSonidista(context, pin,
+            nombre: nombre,
+            // Las salas del cronograma tienen su propia lista: no ocupan lugar
+            // en el historial.
+            registrar: fecha == null,
+            volverAMisSalas: fecha?.desdeMisSalas ?? false);
 
         return;
       }
@@ -11191,11 +11327,13 @@ class _UnirmeSalaScreenState extends State<UnirmeSalaScreen> {
       await prefs.setString('rol', _rolController.text.trim());
 
       EstadisticasService.evento('sala_unida');
-      await _registrarSalaSiCorresponde(
-        codigoSala: pin,
-        rolUsado: _rolController.text.trim(),
-        nombre: nombre,
-      );
+      if (fecha == null) {
+        await _registrarSalaSiCorresponde(
+          codigoSala: pin,
+          rolUsado: _rolController.text.trim(),
+          nombre: nombre,
+        );
+      }
 
       if (!mounted) return;
 
@@ -11206,6 +11344,7 @@ class _UnirmeSalaScreenState extends State<UnirmeSalaScreen> {
             userName: nombre,
             rol: _rolController.text.trim(),
             codigoSala: pin,
+            volverAMisSalas: fecha?.desdeMisSalas ?? false,
           ),
         ),
         (route) => false,
@@ -11235,47 +11374,65 @@ class _UnirmeSalaScreenState extends State<UnirmeSalaScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final fecha = widget.fecha;
     return Scaffold(
-      appBar: AppBarAtras(title: Text(context.l10n.unirseASala)),
+      appBar:
+          AppBarAtras(title: Text(fecha?.titulo ?? context.l10n.unirseASala)),
       body: SingleChildScrollView(
         padding: rellenoFormulario(context),
         child: Column(
           children: [
-            TextField(
-              controller: _pinController,
-              textCapitalization: TextCapitalization.characters,
-              textInputAction: TextInputAction.next,
-              onChanged: (_) {
-                if (_intentado) setState(() {});
-              },
-              decoration: InputDecoration(
-                labelText: context.l10n.codigoDeSala8Caracteres,
-                errorText: _intentado && _pinController.text.trim().length != 8
-                    ? context.l10n.pinDe8Caracteres
-                    : null,
-                border: const OutlineInputBorder(),
-              ),
-            ),
-            if (!kIsWeb) ...[
-              const SizedBox(height: 8),
-              Align(
-                alignment: AlignmentDirectional.centerStart,
-                child: TextButton.icon(
-                  icon: const Icon(Icons.qr_code_scanner),
-                  label: Text(context.l10n.escanearQr),
-                  onPressed: () async {
-                    final codigo = await Navigator.push<String>(
-                        context,
-                        MaterialPageRoute(
-                            builder: (_) => const EscanearQrScreen()));
-                    if (codigo != null && mounted) {
-                      setState(() => _pinController.text = codigo);
-                    }
-                  },
+            if (fecha != null) ...[
+              Text(fecha.subtitulo,
+                  textAlign: TextAlign.center,
+                  style: Theme.of(context).textTheme.titleMedium),
+              if (fecha.anotados.isNotEmpty)
+                Card(
+                  child: ListTile(
+                    leading: const Icon(Icons.group),
+                    title: Text(context.l10n.cronoAnotados),
+                    subtitle: Text(fecha.anotados.join(', ')),
+                  ),
+                ),
+              const SizedBox(height: 16),
+            ] else ...[
+              TextField(
+                controller: _pinController,
+                textCapitalization: TextCapitalization.characters,
+                textInputAction: TextInputAction.next,
+                onChanged: (_) {
+                  if (_intentado) setState(() {});
+                },
+                decoration: InputDecoration(
+                  labelText: context.l10n.codigoDeSala8Caracteres,
+                  errorText:
+                      _intentado && _pinController.text.trim().length != 8
+                          ? context.l10n.pinDe8Caracteres
+                          : null,
+                  border: const OutlineInputBorder(),
                 ),
               ),
+              if (!kIsWeb) ...[
+                const SizedBox(height: 8),
+                Align(
+                  alignment: AlignmentDirectional.centerStart,
+                  child: TextButton.icon(
+                    icon: const Icon(Icons.qr_code_scanner),
+                    label: Text(context.l10n.escanearQr),
+                    onPressed: () async {
+                      final codigo = await Navigator.push<String>(
+                          context,
+                          MaterialPageRoute(
+                              builder: (_) => const EscanearQrScreen()));
+                      if (codigo != null && mounted) {
+                        setState(() => _pinController.text = codigo);
+                      }
+                    },
+                  ),
+                ),
+              ],
+              const SizedBox(height: 16),
             ],
-            const SizedBox(height: 16),
             TextField(
               controller: _nameController,
               inputFormatters: [
@@ -11310,7 +11467,9 @@ class _UnirmeSalaScreenState extends State<UnirmeSalaScreen> {
                         width: 20,
                         child: CircularProgressIndicator(
                             color: Colors.white, strokeWidth: 2))
-                    : Text(context.l10n.unirme),
+                    : Text(fecha != null
+                        ? context.l10n.cronoEntrarSala
+                        : context.l10n.unirme),
               ),
             ),
           ],
@@ -11414,116 +11573,260 @@ class MisSalasScreen extends StatelessWidget {
               ? const Center(child: CircularProgressIndicator())
               : mensajeNecesitaCuenta(
                   context.l10n.necesitasIniciarSesionParaTener))
-          : StreamBuilder<bool>(
-              stream: UsuarioService.streamEsPro(user.uid),
-              builder: (context, proSnapshot) {
-                final esPro =
-                    kFuncionesProGratisPorAhora || proSnapshot.data == true;
-                return StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
-                  stream: MisSalasService.streamMisSalas(user.uid,
-                      limite: esPro ? kMaximoSalasHistorial : kMaxSalasGratis),
-                  builder: (context, snapshot) {
-                    if (!snapshot.hasData) {
-                      return const Center(child: CircularProgressIndicator());
-                    }
-                    final docs = snapshot.data!.docs;
-                    if (docs.isEmpty) {
-                      return EstadoVacio(
-                          icono: Icons.history,
-                          titulo: context.l10n.vacioSalasTitulo,
-                          ayuda: context.l10n.vacioSalasAyuda);
-                    }
-                    return ListView.separated(
-                      itemCount: docs.length + (esPro ? 0 : 1),
-                      separatorBuilder: (_, __) => const Divider(height: 1),
-                      itemBuilder: (context, i) {
-                        if (i == docs.length) {
-                          return Padding(
-                            padding: const EdgeInsets.all(16),
-                            child: Text(
-                                context.l10n
-                                    .misSalasLimiteGratis(kMaxSalasGratis),
-                                textAlign: TextAlign.center,
-                                style: const TextStyle(
-                                    fontSize: 13, color: Colors.grey)),
-                          );
-                        }
-                        final doc = docs[i];
-                        final data = doc.data();
-                        final codigoSala = doc.id;
-                        final rol = data['rolUsado'] as String? ?? 'Músico';
-                        final nombre = data['nombre'] as String? ?? '';
-                        final nombreSala = data['nombreSala'] as String?;
-                        final tieneNombre =
-                            nombreSala != null && nombreSala.isNotEmpty;
-                        return ListTile(
-                          leading: Icon(
-                              rol == 'Sonidista'
-                                  ? Icons.tune
-                                  : Icons.mic_external_on,
-                              color: context.acento),
-                          title: Text(tieneNombre ? nombreSala : codigoSala),
-                          subtitle: Text(tieneNombre
-                              ? '$codigoSala · ${rolParaMostrar(context.l10n, rol)}'
-                              : rolParaMostrar(context.l10n, rol)),
-                          onTap: () async {
-                            final mensajero = ScaffoldMessenger.of(context);
-                            final aviso = context.l10n.salaYaNoExiste;
-                            if (await MisSalasService.quitarSiCaduco(
-                                user.uid, codigoSala, data)) {
-                              mensajero
-                                  .showSnackBar(SnackBar(content: Text(aviso)));
-                              return;
-                            }
-                            if (!context.mounted) return;
-                            await _entrar(
-                                context, user.uid, codigoSala, rol, nombre);
-                          },
-                          trailing: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              IconButton(
-                                icon: const Icon(Icons.edit, size: 18),
-                                tooltip: context.l10n.renombrar,
-                                onPressed: () => _renombrar(context, user.uid,
-                                    codigoSala, nombreSala ?? ''),
-                              ),
-                              IconButton(
-                                icon: const Icon(Icons.delete_outline,
-                                    size: 18, color: Colors.red),
-                                tooltip: context.l10n.quitarDelHistorial,
-                                onPressed: () async {
+          : _ConProximasFechas(
+              constructor: (proximas) => StreamBuilder<bool>(
+                    stream: UsuarioService.streamEsPro(user.uid),
+                    builder: (context, proSnapshot) {
+                      final esPro = kFuncionesProGratisPorAhora ||
+                          proSnapshot.data == true;
+                      return StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
+                        stream: MisSalasService.streamMisSalas(user.uid,
+                            limite: esPro
+                                ? kMaximoSalasHistorial
+                                : kMaxSalasGratis),
+                        builder: (context, snapshot) {
+                          if (!snapshot.hasData) {
+                            return const Center(
+                                child: CircularProgressIndicator());
+                          }
+                          final docs = snapshot.data!.docs;
+                          if (docs.isEmpty && proximas == null) {
+                            return EstadoVacio(
+                                icono: Icons.history,
+                                titulo: context.l10n.vacioSalasTitulo,
+                                ayuda: context.l10n.vacioSalasAyuda);
+                          }
+                          final historial = ListView.separated(
+                            shrinkWrap: proximas != null,
+                            physics: proximas != null
+                                ? const NeverScrollableScrollPhysics()
+                                : null,
+                            itemCount:
+                                docs.length + (esPro || docs.isEmpty ? 0 : 1),
+                            separatorBuilder: (_, __) =>
+                                const Divider(height: 1),
+                            itemBuilder: (context, i) {
+                              if (i == docs.length) {
+                                return Padding(
+                                  padding: const EdgeInsets.all(16),
+                                  child: Text(
+                                      context.l10n.misSalasLimiteGratis(
+                                          kMaxSalasGratis),
+                                      textAlign: TextAlign.center,
+                                      style: const TextStyle(
+                                          fontSize: 13, color: Colors.grey)),
+                                );
+                              }
+                              final doc = docs[i];
+                              final data = doc.data();
+                              final codigoSala = doc.id;
+                              final rol =
+                                  data['rolUsado'] as String? ?? 'Músico';
+                              final nombre = data['nombre'] as String? ?? '';
+                              final nombreSala = data['nombreSala'] as String?;
+                              final tieneNombre =
+                                  nombreSala != null && nombreSala.isNotEmpty;
+                              return ListTile(
+                                leading: Icon(
+                                    rol == 'Sonidista'
+                                        ? Icons.tune
+                                        : Icons.mic_external_on,
+                                    color: context.acento),
+                                title:
+                                    Text(tieneNombre ? nombreSala : codigoSala),
+                                subtitle: Text(tieneNombre
+                                    ? '$codigoSala · ${rolParaMostrar(context.l10n, rol)}'
+                                    : rolParaMostrar(context.l10n, rol)),
+                                onTap: () async {
                                   final mensajero =
                                       ScaffoldMessenger.of(context);
-                                  final aviso =
-                                      context.l10n.salaQuitadaDelHistorial;
-                                  final deshacer = context.l10n.deshacer;
-                                  await MisSalasService.quitar(
-                                      user.uid, codigoSala);
-                                  mensajero.showSnackBar(SnackBar(
-                                    content: Text(aviso),
-                                    action: SnackBarAction(
-                                      label: deshacer,
-                                      onPressed: () => FirebaseFirestore
-                                          .instance
-                                          .collection('usuarios')
-                                          .doc(user.uid)
-                                          .collection('mis_salas')
-                                          .doc(codigoSala)
-                                          .set(data),
-                                    ),
-                                  ));
+                                  final aviso = context.l10n.salaYaNoExiste;
+                                  if (await MisSalasService.quitarSiCaduco(
+                                      user.uid, codigoSala, data)) {
+                                    mensajero.showSnackBar(
+                                        SnackBar(content: Text(aviso)));
+                                    return;
+                                  }
+                                  if (!context.mounted) return;
+                                  await _entrar(context, user.uid, codigoSala,
+                                      rol, nombre);
                                 },
-                              ),
+                                trailing: Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    IconButton(
+                                      icon: const Icon(Icons.edit, size: 18),
+                                      tooltip: context.l10n.renombrar,
+                                      onPressed: () => _renombrar(
+                                          context,
+                                          user.uid,
+                                          codigoSala,
+                                          nombreSala ?? ''),
+                                    ),
+                                    IconButton(
+                                      icon: const Icon(Icons.delete_outline,
+                                          size: 18, color: Colors.red),
+                                      tooltip: context.l10n.quitarDelHistorial,
+                                      onPressed: () async {
+                                        final mensajero =
+                                            ScaffoldMessenger.of(context);
+                                        final aviso = context
+                                            .l10n.salaQuitadaDelHistorial;
+                                        final deshacer = context.l10n.deshacer;
+                                        await MisSalasService.quitar(
+                                            user.uid, codigoSala);
+                                        mensajero.showSnackBar(SnackBar(
+                                          content: Text(aviso),
+                                          action: SnackBarAction(
+                                            label: deshacer,
+                                            onPressed: () => FirebaseFirestore
+                                                .instance
+                                                .collection('usuarios')
+                                                .doc(user.uid)
+                                                .collection('mis_salas')
+                                                .doc(codigoSala)
+                                                .set(data),
+                                          ),
+                                        ));
+                                      },
+                                    ),
+                                  ],
+                                ),
+                              );
+                            },
+                          );
+                          if (proximas == null) return historial;
+                          return ListView(
+                            padding: const EdgeInsets.only(bottom: 24),
+                            children: [
+                              proximas,
+                              if (docs.isNotEmpty) ...[
+                                _TituloDeLista(context.l10n.salasRecientes),
+                                historial,
+                              ],
                             ],
-                          ),
-                        );
-                      },
-                    );
-                  },
-                );
-              },
+                          );
+                        },
+                      );
+                    },
+                  )),
+    );
+  }
+}
+
+class _TituloDeLista extends StatelessWidget {
+  final String texto;
+  const _TituloDeLista(this.texto);
+
+  @override
+  Widget build(BuildContext context) => Padding(
+        padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
+        child: Text(texto, style: Theme.of(context).textTheme.titleMedium),
+      );
+}
+
+/// Carga una vez las próximas fechas propias y le pasa a [constructor] el
+/// bloque para mostrarlas, o null si no hay ninguna (o no se pudieron leer).
+class _ConProximasFechas extends StatefulWidget {
+  final Widget Function(Widget? proximas) constructor;
+  const _ConProximasFechas({required this.constructor});
+
+  @override
+  State<_ConProximasFechas> createState() => _ConProximasFechasState();
+}
+
+class _ConProximasFechasState extends State<_ConProximasFechas> {
+  List<ProximaFecha> _fechas = const [];
+
+  @override
+  void initState() {
+    super.initState();
+    _cargar();
+  }
+
+  Future<void> _cargar() async {
+    try {
+      final f = await GruposService.cargarProximasFechas(DateTime.now());
+      if (mounted) setState(() => _fechas = f);
+    } catch (e) {
+      debugPrint('No se pudieron leer las próximas fechas: $e');
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => widget.constructor(_fechas.isEmpty
+      ? null
+      : ProximasFechas(fechas: _fechas, hoy: DateTime.now()));
+}
+
+/// "Mis próximas fechas": una tarjeta por fecha, con su botón para entrar.
+class ProximasFechas extends StatelessWidget {
+  final List<ProximaFecha> fechas;
+  final DateTime hoy;
+  const ProximasFechas({super.key, required this.fechas, required this.hoy});
+
+  @override
+  Widget build(BuildContext context) {
+    final l = context.l10n;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        _TituloDeLista(l.misProximasFechas),
+        for (final p in fechas) _tarjeta(context, p),
+      ],
+    );
+  }
+
+  Widget _tarjeta(BuildContext context, ProximaFecha p) {
+    final l = context.l10n;
+    final sala = SalaDeFecha.de(
+        context, p.grupo, p.reunion, p.nombres, p.miIntegrante,
+        desdeMisSalas: true);
+    final f = fechaDesdeIso(p.reunion.fecha);
+    final dias = f == null ? null : diasHasta(f, hoy);
+    final cuando = dias == null
+        ? ''
+        : dias == 0
+            ? l.fechaHoy
+            : dias == 1
+                ? l.fechaManana
+                : l.fechaEnDias(dias);
+    final rol = sala.rol.isEmpty ? '' : rolParaMostrar(l, sala.rol);
+    return Card(
+      margin: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+      child: Padding(
+        padding: const EdgeInsets.all(12),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            SizedBox(
+              width: double.infinity,
+              child: Wrap(
+                alignment: WrapAlignment.spaceBetween,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                spacing: 8,
+                children: [
+                  Text(sala.titulo,
+                      style: Theme.of(context).textTheme.titleSmall),
+                  Text(cuando, style: Theme.of(context).textTheme.labelMedium),
+                ],
+              ),
             ),
+            const SizedBox(height: 2),
+            Text([sala.subtitulo, if (rol.isNotEmpty) rol].join(' · '),
+                style: Theme.of(context).textTheme.bodySmall),
+            const SizedBox(height: 8),
+            SizedBox(
+              width: double.infinity,
+              child: OutlinedButton.icon(
+                icon: const Icon(Icons.login),
+                label: Text(l.cronoEntrarSala),
+                onPressed: () => abrirSalaDeFecha(context, sala),
+              ),
+            ),
+          ],
+        ),
+      ),
     );
   }
 }
@@ -18948,6 +19251,10 @@ class GrupoCronograma {
   final List<TipoReunionGrupo> tipos;
   final String aviso;
 
+  /// Si cada fecha ofrece su sala a quienes figuran en ella. Lo decide quien
+  /// creó el cronograma; apagado de entrada.
+  final bool salasAutomaticas;
+
   const GrupoCronograma({
     required this.id,
     required this.nombre,
@@ -18956,6 +19263,7 @@ class GrupoCronograma {
     this.columnas = const [],
     this.tipos = const [],
     this.aviso = '',
+    this.salasAutomaticas = false,
   });
 
   factory GrupoCronograma.deDatos(String id, Map<String, dynamic> d) =>
@@ -18975,6 +19283,7 @@ class GrupoCronograma {
             TipoReunionGrupo.deMapa(_mapaDe(t))
         ],
         aviso: d['aviso'] as String? ?? '',
+        salasAutomaticas: d['salasAutomaticas'] == true,
       );
 
   bool esDueno(String uid) => duenoUid == uid;
@@ -18989,6 +19298,7 @@ class GrupoCronograma {
     List<ColumnaCronograma>? columnas,
     List<TipoReunionGrupo>? tipos,
     String? aviso,
+    bool? salasAutomaticas,
   }) =>
       GrupoCronograma(
         id: id,
@@ -18998,6 +19308,7 @@ class GrupoCronograma {
         columnas: columnas ?? this.columnas,
         tipos: tipos ?? this.tipos,
         aviso: aviso ?? this.aviso,
+        salasAutomaticas: salasAutomaticas ?? this.salasAutomaticas,
       );
 }
 
@@ -19427,6 +19738,166 @@ List<ReunionCronograma> soloLasDe(List<ReunionCronograma> rs,
   ];
 }
 
+// --- Salas de las fechas ---
+
+/// El código de la sala de una fecha. Se calcula a partir del grupo y de la
+/// fecha (identificadores al azar que solo leen quienes tienen acceso al
+/// grupo): no hay que guardarlo, las fechas ya cargadas también tienen sala y
+/// cambiar el día no la pierde. Mismo formato que [generarCodigoSala].
+String codigoDeSalaDeFecha(String grupoId, String reunionId) {
+  const alfabeto = '23456789ABCDEFGHJKMNPQRSTUVWXYZ';
+  final huella =
+      sha256.convert(utf8.encode('sala-cronograma|$grupoId|$reunionId')).bytes;
+  return [for (var i = 0; i < 8; i++) alfabeto[huella[i] % alfabeto.length]]
+      .join();
+}
+
+/// ¿Se le ofrece a esta persona la sala de la fecha? Solo si el cronograma
+/// tiene las salas activadas y ella figura en la fecha o edita el grupo.
+bool ofreceSalaDeFecha(GrupoCronograma g, ReunionCronograma r,
+    {required bool puedeEditar, required String? miIntegrante}) {
+  if (!g.salasAutomaticas) return false;
+  if (puedeEditar) return true;
+  if (miIntegrante == null) return false;
+  return reunionIncluye(r, columnaDePersona(g.columnas), miIntegrante);
+}
+
+final RegExp _columnaDeRol =
+    RegExp(r'\b(?:rol|role|ruolo|funcao|funcion|tarea|task|instrumento)\b');
+
+/// Con qué rol entraría a la sala según lo que dice su fila de la fecha:
+/// 'Sonidista' si figura en sonido, su instrumento o tarea si la hay, o
+/// 'Músico'. Vacío si no figura en la fecha. La persona puede cambiarlo.
+String rolEnFecha(ReunionCronograma r, List<ColumnaCronograma> columnas,
+    String? miIntegrante) {
+  final colPersona = columnaDePersona(columnas);
+  if (colPersona == null || miIntegrante == null) return '';
+  final mias = [
+    for (final f in r.filas)
+      if (f.valores[colPersona] == miIntegrante) f
+  ];
+  if (mias.isEmpty) return '';
+  final marcas = <String>[];
+  final funciones = <String>[];
+  for (final f in mias) {
+    for (final c in columnas) {
+      if (!c.visible) continue;
+      final v = f.valores[c.id];
+      switch (c.tipo) {
+        case TipoColumna.canal:
+          if (v is List) {
+            for (final x in v) {
+              final e = (_mapaDe(x)['e'] as String? ?? '').trim();
+              if (e.isNotEmpty) funciones.add(e);
+            }
+          }
+        case TipoColumna.lista:
+          final s = (v as String? ?? '').trim();
+          if (s.isNotEmpty) funciones.add(s);
+        case TipoColumna.texto:
+          final s = (v as String? ?? '').trim();
+          if (s.isNotEmpty && _columnaDeRol.hasMatch(_simplificar(c.nombre))) {
+            funciones.add(s);
+          }
+        case TipoColumna.siNo:
+          if (v == true) marcas.add(c.nombre);
+        default:
+          break;
+      }
+    }
+  }
+  for (final s in [...funciones, ...marcas]) {
+    if (esRolSonidista(s)) return 'Sonidista';
+    if (esRolSonidoAmbiguo(s)) return s;
+  }
+  if (funciones.isEmpty) return 'Músico';
+  final primera = funciones.first;
+  return primera.length > 60 ? primera.substring(0, 60) : primera;
+}
+
+/// Los nombres de quienes figuran en la fecha, sin repetir y en su orden.
+List<String> anotadosEnFecha(ReunionCronograma r,
+    List<ColumnaCronograma> columnas, Map<String, String> nombres) {
+  final colPersona = columnaDePersona(columnas);
+  if (colPersona == null) return const [];
+  return {
+    for (final f in r.filas)
+      if (nombres[f.valores[colPersona]] != null)
+        nombres[f.valores[colPersona]]!
+  }.toList();
+}
+
+/// Cuántos días faltan desde [hoy] hasta la fecha (calendario, no horas).
+int diasHasta(DateTime fecha, DateTime hoy) =>
+    DateTime.utc(fecha.year, fecha.month, fecha.day)
+        .difference(DateTime.utc(hoy.year, hoy.month, hoy.day))
+        .inDays;
+
+/// Cuántas fechas propias se muestran en "Mis salas".
+const int kMaximoProximasFechas = 5;
+
+/// Una fecha propia que viene, con lo necesario para entrar a su sala.
+class ProximaFecha {
+  final GrupoCronograma grupo;
+  final ReunionCronograma reunion;
+  final String miIntegrante;
+  final Map<String, String> nombres;
+  const ProximaFecha(
+      {required this.grupo,
+      required this.reunion,
+      required this.miIntegrante,
+      required this.nombres});
+}
+
+/// Datos con los que se entra a la sala de una fecha del cronograma.
+class SalaDeFecha {
+  final String codigo;
+  final String titulo;
+  final String subtitulo;
+  final List<String> anotados;
+  final String nombre;
+  final String rol;
+
+  /// true si se entra desde "Mis salas": al salir se vuelve ahí.
+  final bool desdeMisSalas;
+  const SalaDeFecha(
+      {required this.codigo,
+      required this.titulo,
+      required this.subtitulo,
+      this.anotados = const [],
+      this.nombre = '',
+      this.rol = '',
+      this.desdeMisSalas = false});
+
+  factory SalaDeFecha.de(BuildContext context, GrupoCronograma g,
+      ReunionCronograma r, Map<String, String> nombres, String? miIntegrante,
+      {bool desdeMisSalas = false}) {
+    final f = fechaDesdeIso(r.fecha);
+    final tipo = [
+      for (final t in g.tipos)
+        if (t.id == r.tipoId) t.nombre
+    ];
+    return SalaDeFecha(
+      codigo: codigoDeSalaDeFecha(g.id, r.id),
+      titulo: f == null
+          ? r.fecha
+          : MaterialLocalizations.of(context).formatMediumDate(f),
+      subtitulo: [g.nombre, ...tipo].join(' · '),
+      anotados: anotadosEnFecha(r, g.columnas, nombres),
+      nombre: nombres[miIntegrante] ?? '',
+      rol: rolEnFecha(r, g.columnas, miIntegrante),
+      desdeMisSalas: desdeMisSalas,
+    );
+  }
+}
+
+Future<void> abrirSalaDeFecha(BuildContext context, SalaDeFecha sala) =>
+    Navigator.push(
+        context,
+        MaterialPageRoute(
+            builder: (_) =>
+                UnirmeSalaScreen(codigoInicial: sala.codigo, fecha: sala)));
+
 /// Los límites 'AAAA-MM-DD' de un mes, para consultar por fecha.
 ({String desde, String hasta}) limitesDelMes(int anio, int mes) {
   final sig = mes == 12 ? DateTime(anio + 1, 1, 1) : DateTime(anio, mes + 1, 1);
@@ -19713,6 +20184,45 @@ class GruposService {
             ]));
   }
 
+  /// Las próximas fechas (desde hoy) en las que figura la persona, en los
+  /// cronogramas que tienen las salas activadas. Un grupo que no se puede leer
+  /// se saltea.
+  static Future<List<ProximaFecha>> cargarProximasFechas(DateTime hoy) async {
+    final salida = <ProximaFecha>[];
+    for (final g in await cargarMisGrupos()) {
+      if (!g.salasAutomaticas) continue;
+      try {
+        final yo = await miIntegrante(g.id);
+        if (yo == null) continue;
+        final s = await _grupos
+            .doc(g.id)
+            .collection('reuniones')
+            .where('fecha', isGreaterThanOrEqualTo: fechaIso(hoy))
+            .orderBy('fecha')
+            .limit(40)
+            .get();
+        final mias = soloLasDe([
+          for (final d in s.docs) ReunionCronograma.deDatos(d.id, d.data())
+        ], g.columnas, yo)
+            .take(kMaximoProximasFechas)
+            .toList();
+        if (mias.isEmpty) continue;
+        final nombres = {
+          for (final i in await cargarIntegrantes(g.id, conCorreos: false))
+            i.id: i.nombre
+        };
+        for (final r in mias) {
+          salida.add(ProximaFecha(
+              grupo: g, reunion: r, miIntegrante: yo, nombres: nombres));
+        }
+      } catch (e) {
+        debugPrint('No se pudieron leer las fechas de ${g.id}: $e');
+      }
+    }
+    salida.sort((a, b) => a.reunion.fecha.compareTo(b.reunion.fecha));
+    return salida.take(kMaximoProximasFechas).toList();
+  }
+
   /// Pone (o saca) "mes solo para quienes figuran" a todas las fechas de un mes.
   static Future<void> guardarSoloDelMes(
       String grupoId, int anio, int mes, bool valor) async {
@@ -19848,8 +20358,139 @@ class GruposService {
   /// Elimina el grupo con todo lo que tiene: primero los accesos de cada
   /// correo (mientras el grupo todavía existe), después los datos y al final
   /// el propio grupo.
+  // Invitación por enlace
+
+  static DocumentReference<Map<String, dynamic>> _invitacion(String codigo) =>
+      _fs.collection('invitaciones').doc(codigo);
+  static CollectionReference<Map<String, dynamic>> get _solicitudes =>
+      _fs.collection('solicitudes');
+  static DocumentReference<Map<String, dynamic>> _invitacionActual(
+          String grupoId) =>
+      _grupos.doc(grupoId).collection('invitacion').doc('actual');
+
+  /// El código de invitación vigente del grupo, o null si no hay.
+  static Future<String?> codigoDeInvitacion(String grupoId) async {
+    final d = await _invitacionActual(grupoId).get();
+    return d.data()?['codigo'] as String?;
+  }
+
+  /// Crea un código nuevo y deja sin efecto el anterior.
+  static Future<String> crearInvitacion(GrupoCronograma g) async {
+    final anterior = await codigoDeInvitacion(g.id);
+    final nuevo = generarCodigoInvitacion();
+    final lote = _fs.batch();
+    if (anterior != null) lote.delete(_invitacion(anterior));
+    lote.set(_invitacion(nuevo), {'grupoId': g.id, 'nombreGrupo': g.nombre});
+    lote.set(_invitacionActual(g.id), {'codigo': nuevo});
+    await lote.commit();
+    return nuevo;
+  }
+
+  static Future<void> desactivarInvitacion(String grupoId) async {
+    final anterior = await codigoDeInvitacion(grupoId);
+    if (anterior == null) return;
+    final lote = _fs.batch();
+    lote.delete(_invitacion(anterior));
+    lote.delete(_invitacionActual(grupoId));
+    await lote.commit();
+  }
+
+  /// En qué situación está la cuenta frente a una invitación.
+  static Future<DatosDeInvitacion> consultarInvitacion(String codigo) async {
+    final u = _usuario;
+    if (u == null || u.isAnonymous) {
+      return const DatosDeInvitacion(EstadoInvitacion.sinCuenta);
+    }
+    if (AuthService.correoSinVerificar &&
+        !await AuthService.refrescarVerificacion()) {
+      return const DatosDeInvitacion(EstadoInvitacion.sinVerificar);
+    }
+    final inv = (await _invitacion(codigo).get()).data();
+    if (inv == null) {
+      return const DatosDeInvitacion(EstadoInvitacion.inactiva);
+    }
+    final grupoId = inv['grupoId'] as String;
+    final nombreGrupo = inv['nombreGrupo'] as String? ?? '';
+    final correo = correoActual!;
+    if ((await _acceso(correo, grupoId).get()).exists) {
+      return DatosDeInvitacion(EstadoInvitacion.yaEsParte,
+          nombreGrupo: nombreGrupo);
+    }
+    if ((await _solicitudes.doc('${grupoId}_${u.uid}').get()).exists) {
+      return DatosDeInvitacion(EstadoInvitacion.enviada,
+          nombreGrupo: nombreGrupo);
+    }
+    var nombre = u.displayName ?? '';
+    try {
+      final perfil = await UsuarioService.obtenerPerfil(u.uid);
+      final p = (perfil?['nombre'] as String? ?? '').trim();
+      if (p.isNotEmpty) nombre = p;
+    } catch (_) {}
+    return DatosDeInvitacion(EstadoInvitacion.puedePedir,
+        grupoId: grupoId,
+        nombreGrupo: nombreGrupo,
+        correo: correo,
+        nombre: nombre);
+  }
+
+  static Future<void> pedirUnirme(
+      String grupoId, String codigo, String nombre) async {
+    final u = _usuario!;
+    final n = nombre.trim();
+    await _solicitudes.doc('${grupoId}_${u.uid}').set({
+      'grupoId': grupoId,
+      'uid': u.uid,
+      'email': correoActual,
+      'nombre': n.length > 80 ? n.substring(0, 80) : n,
+      'codigo': codigo,
+      'creada': FieldValue.serverTimestamp(),
+    });
+  }
+
+  static Stream<List<SolicitudDeIngreso>> streamSolicitudes(String grupoId) =>
+      _solicitudes.where('grupoId', isEqualTo: grupoId).snapshots().map((s) => [
+            for (final d in s.docs)
+              SolicitudDeIngreso(
+                  id: d.id,
+                  nombre: d.data()['nombre'] as String? ?? '',
+                  correo: d.data()['email'] as String? ?? '')
+          ]);
+
+  /// Aprueba un pedido: le da acceso con el correo de su cuenta, como
+  /// [elegido] (un integrante ya anotado) o como integrante nuevo.
+  static Future<void> aprobarSolicitud(
+      GrupoCronograma g, SolicitudDeIngreso s, IntegranteGrupo? elegido) async {
+    final base = _grupos.doc(g.id);
+    final iid = elegido?.id ?? base.collection('integrantes').doc().id;
+    final lote = _fs.batch();
+    if (elegido == null) {
+      lote.set(base.collection('integrantes').doc(iid), {
+        'nombre': s.nombre,
+        'orden': DateTime.now().millisecondsSinceEpoch ~/ 1000,
+      });
+    }
+    lote.set(base.collection('correos').doc(iid), {'email': s.correo});
+    lote.set(_acceso(s.correo, g.id),
+        {'integranteId': iid, 'nombreGrupo': g.nombre});
+    lote.delete(_solicitudes.doc(s.id));
+    await lote.commit();
+  }
+
+  static Future<void> rechazarSolicitud(String id) =>
+      _solicitudes.doc(id).delete();
+
   static Future<void> eliminarGrupo(String grupoId) async {
     final base = _grupos.doc(grupoId);
+    try {
+      await desactivarInvitacion(grupoId);
+      final pedidos =
+          await _solicitudes.where('grupoId', isEqualTo: grupoId).get();
+      for (final d in pedidos.docs) {
+        await d.reference.delete();
+      }
+    } catch (e) {
+      debugPrint('No se pudo borrar la invitación del grupo: $e');
+    }
     final correos = await base.collection('correos').get();
     for (final d in correos.docs) {
       final email = d.data()['email'] as String? ?? '';
@@ -19891,6 +20532,14 @@ class GruposService {
       }
     } catch (e) {
       debugPrint('No se pudieron borrar los grupos de la cuenta: $e');
+    }
+    try {
+      final pedidos = await _solicitudes.where('uid', isEqualTo: uid).get();
+      for (final d in pedidos.docs) {
+        await d.reference.delete();
+      }
+    } catch (e) {
+      debugPrint('No se pudieron borrar los pedidos de ingreso: $e');
     }
     if (correo == null) return;
     try {
@@ -20305,6 +20954,7 @@ void irAlInicioConCuenta(NavigatorState nav) {
     nav.push(MaterialPageRoute(
         builder: (_) => UnirmeSalaScreen(codigoInicial: sala)));
   }
+  InvitacionPendiente.abrirSiHay(pantallaNueva: true);
 }
 
 /// Quien se registró con correo y contraseña no entra a la app hasta verificar
@@ -21223,6 +21873,27 @@ class _MesCronogramaState extends State<_MesCronograma> {
                                   ])
                                 else
                                   ..._filas(context, r),
+                                if (ofreceSalaDeFecha(g, r,
+                                    puedeEditar: widget.puedeEditar,
+                                    miIntegrante: widget.miIntegrante))
+                                  Padding(
+                                    padding: const EdgeInsets.only(top: 10),
+                                    child: SizedBox(
+                                      width: double.infinity,
+                                      child: OutlinedButton.icon(
+                                        icon: const Icon(Icons.login),
+                                        label: Text(l.cronoEntrarSala),
+                                        onPressed: () => abrirSalaDeFecha(
+                                            context,
+                                            SalaDeFecha.de(
+                                                context,
+                                                g,
+                                                r,
+                                                nombresPersona,
+                                                widget.miIntegrante)),
+                                      ),
+                                    ),
+                                  ),
                               ],
                             ),
                           ),
@@ -21238,6 +21909,500 @@ class _MesCronogramaState extends State<_MesCronograma> {
       ),
     );
   }
+}
+
+enum EstadoInvitacion {
+  sinCuenta,
+  sinVerificar,
+  inactiva,
+  yaEsParte,
+  enviada,
+  puedePedir
+}
+
+class DatosDeInvitacion {
+  final EstadoInvitacion estado;
+  final String grupoId;
+  final String nombreGrupo;
+  final String correo;
+  final String nombre;
+  const DatosDeInvitacion(this.estado,
+      {this.grupoId = '',
+      this.nombreGrupo = '',
+      this.correo = '',
+      this.nombre = ''});
+}
+
+class SolicitudDeIngreso {
+  final String id;
+  final String nombre;
+  final String correo;
+  const SolicitudDeIngreso(
+      {required this.id, required this.nombre, required this.correo});
+}
+
+/// A quién de la lista corresponde probablemente un pedido: quien ya tiene ese
+/// correo; si no, alguien sin correo con el mismo nombre (o el mismo primer
+/// nombre, si es la única persona así). Null: integrante nuevo.
+IntegranteGrupo? integranteSugerido(
+    SolicitudDeIngreso s, List<IntegranteGrupo> integrantes) {
+  for (final i in integrantes) {
+    if (i.correo == s.correo) return i;
+  }
+  final libres = [
+    for (final i in integrantes)
+      if (i.correo.isEmpty) i
+  ];
+  final nombre = _simplificar(s.nombre);
+  for (final i in libres) {
+    if (_simplificar(i.nombre) == nombre) return i;
+  }
+  final primero = nombre.split(' ').first;
+  final parecidos = [
+    for (final i in libres)
+      if (_simplificar(i.nombre).split(' ').first == primero) i
+  ];
+  return parecidos.length == 1 ? parecidos.first : null;
+}
+
+/// Lo que ve quien abre un enlace de invitación. Los parámetros opcionales son
+/// para las pruebas; sin ellos usa la cuenta real.
+class InvitacionScreen extends StatefulWidget {
+  final String codigo;
+  final Future<DatosDeInvitacion> Function()? consultar;
+  final Future<void> Function(String grupoId, String nombre)? pedir;
+  const InvitacionScreen(
+      {super.key, required this.codigo, this.consultar, this.pedir});
+
+  @override
+  State<InvitacionScreen> createState() => _InvitacionScreenState();
+}
+
+class _InvitacionScreenState extends State<InvitacionScreen> {
+  final _nombre = TextEditingController();
+  DatosDeInvitacion? _datos;
+  bool _fallo = false;
+  bool _enviando = false;
+
+  /// Mientras la invitación no se haya podido resolver (cargando, sin red, sin
+  /// cuenta o sin verificar) sigue pendiente.
+  bool _conservar = true;
+
+  @override
+  void initState() {
+    super.initState();
+    _cargar();
+  }
+
+  @override
+  void dispose() {
+    if (!_conservar) InvitacionPendiente.olvidar();
+    _nombre.dispose();
+    super.dispose();
+  }
+
+  Future<void> _cargar() async {
+    setState(() {
+      _datos = null;
+      _fallo = false;
+    });
+    try {
+      final consultar = widget.consultar ??
+          () => GruposService.consultarInvitacion(widget.codigo);
+      final d = await consultar();
+      if (!mounted) return;
+      _nombre.text = d.nombre;
+      // Mientras falte la cuenta o la verificación, queda pendiente.
+      _conservar = d.estado == EstadoInvitacion.sinCuenta ||
+          d.estado == EstadoInvitacion.sinVerificar;
+      setState(() => _datos = d);
+    } catch (e) {
+      debugPrint('Invitación: $e');
+      _conservar = true;
+      if (mounted) setState(() => _fallo = true);
+    }
+  }
+
+  Future<void> _pedir() async {
+    final d = _datos!;
+    if (_nombre.text.trim().isEmpty || _enviando) return;
+    setState(() => _enviando = true);
+    try {
+      final pedir = widget.pedir ??
+          (String g, String n) =>
+              GruposService.pedirUnirme(g, widget.codigo, n);
+      await pedir(d.grupoId, _nombre.text.trim());
+      if (!mounted) return;
+      setState(() => _datos = DatosDeInvitacion(EstadoInvitacion.enviada,
+          nombreGrupo: d.nombreGrupo));
+    } catch (e) {
+      if (mounted) _falloCrono(context, e);
+    } finally {
+      if (mounted) setState(() => _enviando = false);
+    }
+  }
+
+  /// En el navegador de un Android: pasa la invitación a la app instalada.
+  Future<void> _abrirEnLaApp() async {
+    final web = Uri.parse(enlaceDeInvitacion(widget.codigo));
+    await launchUrl(Uri.parse(
+        'intent://${web.host}${web.path}?${web.query}#Intent;scheme=https;'
+        'package=com.soundcheckpro.app;'
+        'S.browser_fallback_url=${Uri.encodeComponent(web.toString())};end'));
+  }
+
+  Widget _aviso(IconData icono, String texto,
+          [List<Widget> acciones = const []]) =>
+      Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Icon(icono, size: 48, color: context.acento),
+        const SizedBox(height: 16),
+        Text(texto, textAlign: TextAlign.center),
+        const SizedBox(height: 24),
+        ...acciones,
+      ]);
+
+  Widget _contenido(AppLocalizations l) {
+    if (_fallo) {
+      return _aviso(Icons.cloud_off, l.errorGenerico,
+          [OutlinedButton(onPressed: _cargar, child: Text(l.reintentar))]);
+    }
+    final d = _datos;
+    if (d == null) return const Center(child: CircularProgressIndicator());
+    switch (d.estado) {
+      case EstadoInvitacion.sinCuenta:
+        return _aviso(Icons.person_add, l.invNecesitaCuenta, [
+          FilledButton(
+              onPressed: () => Navigator.push(context,
+                  MaterialPageRoute(builder: (_) => const AuthScreen())),
+              child: Text(l.invIniciarSesion)),
+        ]);
+      case EstadoInvitacion.sinVerificar:
+        return _aviso(Icons.mark_email_unread, l.invVerificaCorreo,
+            [OutlinedButton(onPressed: _cargar, child: Text(l.reintentar))]);
+      case EstadoInvitacion.inactiva:
+        return _aviso(Icons.link_off, l.invInactiva);
+      case EstadoInvitacion.yaEsParte:
+        return _aviso(Icons.check_circle_outline, l.invYaSosParte, [
+          FilledButton(
+              onPressed: () => Navigator.pushReplacement(context,
+                  MaterialPageRoute(builder: (_) => const GruposScreen())),
+              child: Text(l.invAbrirCronograma)),
+        ]);
+      case EstadoInvitacion.enviada:
+        return _aviso(Icons.hourglass_top, l.invEnviada);
+      case EstadoInvitacion.puedePedir:
+        return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text(l.invTeInvitaron(d.nombreGrupo),
+                  textAlign: TextAlign.center,
+                  style: Theme.of(context).textTheme.titleMedium),
+              const SizedBox(height: 20),
+              TextFormField(
+                initialValue: d.correo,
+                readOnly: true,
+                enableInteractiveSelection: false,
+                decoration: InputDecoration(
+                    labelText: l.invTuCorreo,
+                    suffixIcon: const Icon(Icons.lock_outline),
+                    border: const OutlineInputBorder()),
+              ),
+              const SizedBox(height: 16),
+              TextField(
+                controller: _nombre,
+                maxLength: 80,
+                textCapitalization: TextCapitalization.words,
+                decoration: InputDecoration(
+                    labelText: l.cronoNombre,
+                    border: const OutlineInputBorder()),
+              ),
+              const SizedBox(height: 8),
+              FilledButton(
+                  onPressed: _enviando ? null : _pedir,
+                  child: Text(l.invPedir)),
+              TextButton(
+                  onPressed: () => Navigator.maybePop(context),
+                  child: Text(l.invAhoraNo)),
+            ]);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l = context.l10n;
+    return Scaffold(
+      appBar: AppBarAtras(title: Text(l.invTitulo)),
+      body: SafeArea(
+        child: SingleChildScrollView(
+          padding: rellenoFormulario(context),
+          child: Column(children: [
+            _contenido(l),
+            if (kIsWeb && defaultTargetPlatform == TargetPlatform.android) ...[
+              const SizedBox(height: 24),
+              OutlinedButton.icon(
+                  icon: const Icon(Icons.open_in_new),
+                  label: Text(l.invAbrirEnApp),
+                  onPressed: _abrirEnLaApp),
+            ],
+          ]),
+        ),
+      ),
+    );
+  }
+}
+
+/// Quien arma el cronograma comparte desde acá el enlace (o el QR) para que
+/// cada integrante pida unirse con su propia cuenta.
+class InvitarScreen extends StatefulWidget {
+  final GrupoCronograma grupo;
+  const InvitarScreen({super.key, required this.grupo});
+
+  @override
+  State<InvitarScreen> createState() => _InvitarScreenState();
+}
+
+class _InvitarScreenState extends State<InvitarScreen> {
+  String? _codigo;
+  bool _cargando = true;
+
+  @override
+  void initState() {
+    super.initState();
+    _hacer(() => GruposService.codigoDeInvitacion(widget.grupo.id));
+  }
+
+  Future<void> _hacer(Future<String?> Function() tarea) async {
+    setState(() => _cargando = true);
+    try {
+      final c = await tarea();
+      if (mounted) setState(() => _codigo = c);
+    } catch (e) {
+      if (mounted) _falloCrono(context, e);
+    } finally {
+      if (mounted) setState(() => _cargando = false);
+    }
+  }
+
+  Future<void> _renovar() async {
+    final l = context.l10n;
+    if (!await _confirmarCrono(context, l.invNuevaAviso, boton: l.invNueva)) {
+      return;
+    }
+    await _hacer(() => GruposService.crearInvitacion(widget.grupo));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l = context.l10n;
+    final codigo = _codigo;
+    return Scaffold(
+      appBar: AppBarAtras(title: Text(l.invInvitar)),
+      body: SafeArea(
+        child: _cargando
+            ? const Center(child: CircularProgressIndicator())
+            : SingleChildScrollView(
+                padding: rellenoFormulario(context),
+                child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Text(l.invAyuda, textAlign: TextAlign.center),
+                      const SizedBox(height: 20),
+                      if (codigo == null)
+                        FilledButton.icon(
+                            icon: const Icon(Icons.add_link),
+                            label: Text(l.invCrear),
+                            onPressed: () => _hacer(() =>
+                                GruposService.crearInvitacion(widget.grupo)))
+                      else ...[
+                        Center(
+                          child: Container(
+                            color: Colors.white,
+                            padding: const EdgeInsets.all(8),
+                            child: SizedBox(
+                              width: 200,
+                              height: 200,
+                              child:
+                                  QrImageView(data: enlaceDeInvitacion(codigo)),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: 20),
+                        FilledButton.icon(
+                            icon: const Icon(Icons.share),
+                            label: Text(l.invCompartir),
+                            onPressed: () => Share.share(l.invMensaje(
+                                widget.grupo.nombre,
+                                enlaceDeInvitacion(codigo)))),
+                        const SizedBox(height: 8),
+                        OutlinedButton.icon(
+                            icon: const Icon(Icons.copy),
+                            label: Text(l.copiar),
+                            onPressed: () => Clipboard.setData(ClipboardData(
+                                text: enlaceDeInvitacion(codigo)))),
+                        const SizedBox(height: 8),
+                        OutlinedButton(
+                            onPressed: _renovar, child: Text(l.invNueva)),
+                        const SizedBox(height: 8),
+                        OutlinedButton(
+                            onPressed: () => _hacer(() async {
+                                  await GruposService.desactivarInvitacion(
+                                      widget.grupo.id);
+                                  return null;
+                                }),
+                            child: Text(l.invDesactivar)),
+                      ],
+                    ]),
+              ),
+      ),
+    );
+  }
+}
+
+/// Los pedidos de ingreso de un cronograma, para aprobarlos o rechazarlos.
+class SolicitudesDeIngresoLista extends StatefulWidget {
+  final List<SolicitudDeIngreso> solicitudes;
+  final List<IntegranteGrupo> integrantes;
+  final Future<void> Function(SolicitudDeIngreso, IntegranteGrupo?) aprobar;
+  final Future<void> Function(SolicitudDeIngreso) rechazar;
+  const SolicitudesDeIngresoLista(
+      {super.key,
+      required this.solicitudes,
+      required this.integrantes,
+      required this.aprobar,
+      required this.rechazar});
+
+  @override
+  State<SolicitudesDeIngresoLista> createState() =>
+      _SolicitudesDeIngresoListaState();
+}
+
+class _SolicitudesDeIngresoListaState extends State<SolicitudesDeIngresoLista> {
+  /// Lo elegido a mano en cada pedido ('' = integrante nuevo).
+  final _elegidos = <String, String>{};
+  final _ocupados = <String>{};
+
+  Future<void> _hacer(
+      SolicitudDeIngreso s, Future<void> Function() tarea) async {
+    if (!_ocupados.add(s.id)) return;
+    setState(() {});
+    try {
+      await tarea();
+    } catch (e) {
+      if (mounted) _falloCrono(context, e);
+    } finally {
+      _ocupados.remove(s.id);
+      if (mounted) setState(() {});
+    }
+  }
+
+  Widget _tarjeta(SolicitudDeIngreso s) {
+    final l = context.l10n;
+    // Solo se puede asignar a quien no tiene correo, o a quien ya tiene este.
+    final posibles = [
+      for (final i in widget.integrantes)
+        if (i.correo.isEmpty || i.correo == s.correo) i
+    ];
+    var elegido =
+        _elegidos[s.id] ?? integranteSugerido(s, widget.integrantes)?.id ?? '';
+    if (elegido.isNotEmpty && !posibles.any((i) => i.id == elegido)) {
+      elegido = '';
+    }
+    final ocupado = _ocupados.contains(s.id);
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(12),
+        child:
+            Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          Text(s.nombre, style: Theme.of(context).textTheme.titleSmall),
+          Text(s.correo, style: Theme.of(context).textTheme.bodySmall),
+          const SizedBox(height: 8),
+          InputDecorator(
+            decoration: InputDecoration(
+                labelText: l.invEnTuLista, border: const OutlineInputBorder()),
+            child: DropdownButtonHideUnderline(
+              child: DropdownButton<String>(
+                value: elegido,
+                isExpanded: true,
+                itemHeight: null,
+                items: [
+                  DropdownMenuItem(
+                      value: '', child: Text(l.invNuevoIntegrante)),
+                  for (final i in posibles)
+                    DropdownMenuItem(value: i.id, child: Text(i.nombre)),
+                ],
+                onChanged: (v) => setState(() => _elegidos[s.id] = v ?? ''),
+              ),
+            ),
+          ),
+          const SizedBox(height: 8),
+          Wrap(spacing: 8, runSpacing: 8, children: [
+            FilledButton(
+                onPressed: ocupado
+                    ? null
+                    : () => _hacer(
+                        s,
+                        () => widget.aprobar(
+                            s,
+                            posibles
+                                .where((i) => i.id == elegido)
+                                .firstOrNull)),
+                child: Text(l.invAprobar)),
+            OutlinedButton(
+                onPressed:
+                    ocupado ? null : () => _hacer(s, () => widget.rechazar(s)),
+                child: Text(l.invRechazar)),
+          ]),
+        ]),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (widget.solicitudes.isEmpty) return const SizedBox.shrink();
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      Text(context.l10n.invSolicitudes(widget.solicitudes.length),
+          style: Theme.of(context).textTheme.titleMedium),
+      const SizedBox(height: 8),
+      for (final s in widget.solicitudes) _tarjeta(s),
+      const SizedBox(height: 16),
+    ]);
+  }
+}
+
+/// Escucha los pedidos de ingreso mientras se mira la pestaña de integrantes.
+class _SolicitudesDelGrupo extends StatefulWidget {
+  final GrupoCronograma grupo;
+  final List<IntegranteGrupo> integrantes;
+  final Future<void> Function() alCambiar;
+  const _SolicitudesDelGrupo(
+      {required this.grupo,
+      required this.integrantes,
+      required this.alCambiar});
+
+  @override
+  State<_SolicitudesDelGrupo> createState() => _SolicitudesDelGrupoState();
+}
+
+class _SolicitudesDelGrupoState extends State<_SolicitudesDelGrupo> {
+  late final _stream = GruposService.streamSolicitudes(widget.grupo.id);
+
+  @override
+  Widget build(BuildContext context) => StreamBuilder<List<SolicitudDeIngreso>>(
+        stream: _stream,
+        builder: (context, snap) {
+          if (snap.hasError) debugPrint('Solicitudes: ${snap.error}');
+          return SolicitudesDeIngresoLista(
+            solicitudes: snap.data ?? const [],
+            integrantes: widget.integrantes,
+            aprobar: (s, i) async {
+              await GruposService.aprobarSolicitud(widget.grupo, s, i);
+              await widget.alCambiar();
+            },
+            rechazar: (s) => GruposService.rechazarSolicitud(s.id),
+          );
+        },
+      );
 }
 
 class _IntegrantesTab extends StatelessWidget {
@@ -21377,6 +22542,16 @@ class _IntegrantesTab extends StatelessWidget {
       body: ListView(
         padding: const EdgeInsets.fromLTRB(12, 12, 12, 96),
         children: [
+          OutlinedButton.icon(
+              icon: const Icon(Icons.link),
+              label: Text(l.invInvitar),
+              onPressed: () => Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                      builder: (_) => InvitarScreen(grupo: grupo)))),
+          const SizedBox(height: 12),
+          _SolicitudesDelGrupo(
+              grupo: grupo, integrantes: integrantes, alCambiar: alCambiar),
           Text(l.cronoIntegrantesAyuda,
               style: Theme.of(context).textTheme.bodySmall),
           const SizedBox(height: 8),
@@ -21591,6 +22766,14 @@ class _AjustesTab extends StatelessWidget {
               maxLines: 2, overflow: TextOverflow.ellipsis),
           onTap: () => _aviso(context),
         ),
+        if (esDueno)
+          SwitchListTile(
+            secondary: const Icon(Icons.meeting_room),
+            title: Text(l.cronoSalasAutomaticas),
+            subtitle: Text(l.cronoSalasAutomaticasAyuda),
+            value: grupo.salasAutomaticas,
+            onChanged: (v) => _guardar(context, {'salasAutomaticas': v}),
+          ),
         if (esDueno)
           ListTile(
             leading: const Icon(Icons.admin_panel_settings),

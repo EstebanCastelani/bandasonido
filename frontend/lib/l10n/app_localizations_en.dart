@@ -1904,7 +1904,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get acercaNovedadesTexto =>
-      '• Room stage: stage plot, input list, rider PDF, monitoring and events with a stopwatch. Turn it on in “Choose what to see in the room”.\n• If you signed up with email and password, verify your email to get in.\n• When a new version is out, Google Play offers it as you open the app.\n• PDFs are shared with their name, plus several fixes.';
+      '• Schedule: invite members with a link or QR code and approve them, no typing of emails.\n• Automatic rooms for each date: turn them on in the schedule settings.\n• “My upcoming dates” in My rooms.\n• Security improvements.';
 
   @override
   String get ejemploTitulo => 'Example room';
@@ -2867,7 +2867,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get cronoIntegrantesAyuda =>
-      'Anyone whose email is here sees the schedule when they sign in to the app with that Google email.';
+      'Anyone whose email is here sees the schedule when they sign in to the app with that email. With the invitation you don’t need to type it.';
 
   @override
   String get cronoSinCorreo => 'No email';
@@ -3347,4 +3347,121 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get avisoEscenarioVer => 'View it';
+
+  @override
+  String get cronoSalasAutomaticas => 'Create rooms automatically';
+
+  @override
+  String get cronoSalasAutomaticasAyuda =>
+      'Each date gets its own room for the people listed on it and the editors.';
+
+  @override
+  String get cronoEntrarSala => 'Enter the room';
+
+  @override
+  String get misProximasFechas => 'My upcoming dates';
+
+  @override
+  String get salasRecientes => 'Recent rooms';
+
+  @override
+  String get cronoAnotados => 'Listed for this date';
+
+  @override
+  String get fechaHoy => 'Today';
+
+  @override
+  String get fechaManana => 'Tomorrow';
+
+  @override
+  String fechaEnDias(int n) {
+    return 'In $n days';
+  }
+
+  @override
+  String get invInvitar => 'Invite members';
+
+  @override
+  String get invAyuda =>
+      'Anyone with the link can ask to join; they only get in if you approve.';
+
+  @override
+  String get invCrear => 'Create invitation';
+
+  @override
+  String get invCompartir => 'Share link';
+
+  @override
+  String get invNueva => 'Create a new link';
+
+  @override
+  String get invNuevaAviso => 'The previous link will stop working.';
+
+  @override
+  String get invDesactivar => 'Turn off the invitation';
+
+  @override
+  String invMensaje(String grupo, String enlace) {
+    return 'Join the schedule “$grupo” on Sound Check Pro: $enlace';
+  }
+
+  @override
+  String get invTitulo => 'Invitation';
+
+  @override
+  String invTeInvitaron(String grupo) {
+    return 'You were invited to the schedule “$grupo”.';
+  }
+
+  @override
+  String get invTuCorreo => 'Your email (the one on your account)';
+
+  @override
+  String get invPedir => 'Ask to join';
+
+  @override
+  String get invEnviada =>
+      'Request sent. You will see the schedule once you are approved.';
+
+  @override
+  String get invInactiva =>
+      'This invitation is no longer active. Ask for a new link.';
+
+  @override
+  String get invYaSosParte => 'You are already part of this schedule.';
+
+  @override
+  String get invAbrirCronograma => 'Open schedule';
+
+  @override
+  String get invNecesitaCuenta => 'To join, sign in or create your account.';
+
+  @override
+  String get invIniciarSesion => 'Sign in or create account';
+
+  @override
+  String get invVerificaCorreo => 'Verify your email to be able to join.';
+
+  @override
+  String get invAhoraNo => 'Not now';
+
+  @override
+  String get invAbrirEnApp => 'Open in the app';
+
+  @override
+  String invSolicitudes(int n) {
+    return 'Requests to join ($n)';
+  }
+
+  @override
+  String get invEnTuLista => 'In your list this is';
+
+  @override
+  String get invNuevoIntegrante => 'New member';
+
+  @override
+  String get invAprobar => 'Approve';
+
+  @override
+  String get invRechazar => 'Reject';
 }

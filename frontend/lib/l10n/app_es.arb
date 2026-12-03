@@ -1115,7 +1115,7 @@
   "acercaReporteAsunto": "Problema en Sound Check Pro",
   "acercaReporteIntro": "Contanos qué pasó:",
   "acercaReporteTecnico": "Datos técnicos (no los borres):",
-  "acercaNovedadesTexto": "• Escenario de la sala: plano, lista de canales, Rider PDF, monitoreo y eventos con cronómetro. Se activa en «Elegir qué ver en la sala».\n• Si te registraste con correo y contraseña, hay que verificar el correo para entrar.\n• Cuando haya una versión nueva, Google Play te la ofrece al abrir la app.\n• Los PDF se comparten con su nombre y varios arreglos.",
+  "acercaNovedadesTexto": "• Cronograma: invitá integrantes con un enlace o un QR y aprobalos, sin escribir correos.\n• Salas automáticas para cada fecha: activalas en los ajustes del cronograma.\n• «Mis próximas fechas» en Mis salas.\n• Mejoras de seguridad.",
   "ejemploTitulo": "Sala de ejemplo",
   "ejemploTarjetaSub": "Practicá sin sala: nada se envía",
   "ejemploAviso": "Es una práctica: nada se envía a nadie. Tocá los botones como lo haría un músico.",
@@ -1449,7 +1449,7 @@
       }
     }
   },
-  "cronoIntegrantesAyuda": "Quien tenga su correo acá ve el cronograma al iniciar sesión en la app con ese correo de Google.",
+  "cronoIntegrantesAyuda": "Quien tenga su correo acá ve el cronograma al iniciar sesión en la app con ese correo. Con la invitación no hace falta escribirlo.",
   "cronoSinCorreo": "Sin correo",
   "cronoColumnas": "Columnas",
   "cronoTiposReunion": "Tipos de reunión",
@@ -1638,5 +1638,50 @@
   "siNoLoVesSpam": "Si no lo ves, revisá el spam.",
   "usarOtroCorreo": "Usar otro correo",
   "avisoEscenario": "Esta sala tiene un escenario con la ubicación de la banda.",
-  "avisoEscenarioVer": "Verlo"
+  "avisoEscenarioVer": "Verlo",
+  "cronoSalasAutomaticas": "Crear salas automáticamente",
+  "cronoSalasAutomaticasAyuda": "Cada fecha tiene su sala para quienes figuran en ella y quienes editan.",
+  "cronoEntrarSala": "Entrar a la sala",
+  "misProximasFechas": "Mis próximas fechas",
+  "salasRecientes": "Salas recientes",
+  "cronoAnotados": "Anotados para esta fecha",
+  "fechaHoy": "Hoy",
+  "fechaManana": "Mañana",
+  "fechaEnDias": "En {n} días",
+  "@fechaEnDias": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "invInvitar": "Invitar integrantes",
+  "invAyuda": "Quien tenga el enlace puede pedir unirse; entra solo si lo aprobás.",
+  "invCrear": "Crear invitación",
+  "invCompartir": "Compartir enlace",
+  "invNueva": "Generar un enlace nuevo",
+  "invNuevaAviso": "El enlace anterior va a dejar de funcionar.",
+  "invDesactivar": "Desactivar la invitación",
+  "invMensaje": "Sumate al cronograma «{grupo}» en Sound Check Pro: {enlace}",
+  "@invMensaje": {"placeholders":{"grupo":{"type":"String"},"enlace":{"type":"String"}}},
+  "invTitulo": "Invitación",
+  "invTeInvitaron": "Te invitaron al cronograma «{grupo}».",
+  "@invTeInvitaron": {"placeholders":{"grupo":{"type":"String"}}},
+  "invTuCorreo": "Tu correo (el de tu cuenta)",
+  "invPedir": "Pedir unirme",
+  "invEnviada": "Solicitud enviada. Vas a ver el cronograma cuando te aprueben.",
+  "invInactiva": "Esta invitación ya no está activa. Pedí un enlace nuevo.",
+  "invYaSosParte": "Ya sos parte de este cronograma.",
+  "invAbrirCronograma": "Abrir cronograma",
+  "invNecesitaCuenta": "Para unirte, iniciá sesión o creá tu cuenta.",
+  "invIniciarSesion": "Iniciar sesión o crear cuenta",
+  "invVerificaCorreo": "Verificá tu correo para poder unirte.",
+  "invAhoraNo": "Ahora no",
+  "invAbrirEnApp": "Abrir en la app",
+  "invSolicitudes": "Solicitudes para unirse ({n})",
+  "@invSolicitudes": {"placeholders":{"n":{"type":"int"}}},
+  "invEnTuLista": "En tu lista es",
+  "invNuevoIntegrante": "Integrante nuevo",
+  "invAprobar": "Aprobar",
+  "invRechazar": "Rechazar"
 }

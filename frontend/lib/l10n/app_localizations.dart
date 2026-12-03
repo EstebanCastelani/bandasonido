@@ -3311,7 +3311,7 @@ abstract class AppLocalizations {
   /// No description provided for @acercaNovedadesTexto.
   ///
   /// In es, this message translates to:
-  /// **'• Escenario de la sala: plano, lista de canales, Rider PDF, monitoreo y eventos con cronómetro. Se activa en «Elegir qué ver en la sala».\n• Si te registraste con correo y contraseña, hay que verificar el correo para entrar.\n• Cuando haya una versión nueva, Google Play te la ofrece al abrir la app.\n• Los PDF se comparten con su nombre y varios arreglos.'**
+  /// **'• Cronograma: invitá integrantes con un enlace o un QR y aprobalos, sin escribir correos.\n• Salas automáticas para cada fecha: activalas en los ajustes del cronograma.\n• «Mis próximas fechas» en Mis salas.\n• Mejoras de seguridad.'**
   String get acercaNovedadesTexto;
 
   /// No description provided for @ejemploTitulo.
@@ -4955,7 +4955,7 @@ abstract class AppLocalizations {
   /// No description provided for @cronoIntegrantesAyuda.
   ///
   /// In es, this message translates to:
-  /// **'Quien tenga su correo acá ve el cronograma al iniciar sesión en la app con ese correo de Google.'**
+  /// **'Quien tenga su correo acá ve el cronograma al iniciar sesión en la app con ese correo. Con la invitación no hace falta escribirlo.'**
   String get cronoIntegrantesAyuda;
 
   /// No description provided for @cronoSinCorreo.
@@ -5791,6 +5791,216 @@ abstract class AppLocalizations {
   /// In es, this message translates to:
   /// **'Verlo'**
   String get avisoEscenarioVer;
+
+  /// No description provided for @cronoSalasAutomaticas.
+  ///
+  /// In es, this message translates to:
+  /// **'Crear salas automáticamente'**
+  String get cronoSalasAutomaticas;
+
+  /// No description provided for @cronoSalasAutomaticasAyuda.
+  ///
+  /// In es, this message translates to:
+  /// **'Cada fecha tiene su sala para quienes figuran en ella y quienes editan.'**
+  String get cronoSalasAutomaticasAyuda;
+
+  /// No description provided for @cronoEntrarSala.
+  ///
+  /// In es, this message translates to:
+  /// **'Entrar a la sala'**
+  String get cronoEntrarSala;
+
+  /// No description provided for @misProximasFechas.
+  ///
+  /// In es, this message translates to:
+  /// **'Mis próximas fechas'**
+  String get misProximasFechas;
+
+  /// No description provided for @salasRecientes.
+  ///
+  /// In es, this message translates to:
+  /// **'Salas recientes'**
+  String get salasRecientes;
+
+  /// No description provided for @cronoAnotados.
+  ///
+  /// In es, this message translates to:
+  /// **'Anotados para esta fecha'**
+  String get cronoAnotados;
+
+  /// No description provided for @fechaHoy.
+  ///
+  /// In es, this message translates to:
+  /// **'Hoy'**
+  String get fechaHoy;
+
+  /// No description provided for @fechaManana.
+  ///
+  /// In es, this message translates to:
+  /// **'Mañana'**
+  String get fechaManana;
+
+  /// No description provided for @fechaEnDias.
+  ///
+  /// In es, this message translates to:
+  /// **'En {n} días'**
+  String fechaEnDias(int n);
+
+  /// No description provided for @invInvitar.
+  ///
+  /// In es, this message translates to:
+  /// **'Invitar integrantes'**
+  String get invInvitar;
+
+  /// No description provided for @invAyuda.
+  ///
+  /// In es, this message translates to:
+  /// **'Quien tenga el enlace puede pedir unirse; entra solo si lo aprobás.'**
+  String get invAyuda;
+
+  /// No description provided for @invCrear.
+  ///
+  /// In es, this message translates to:
+  /// **'Crear invitación'**
+  String get invCrear;
+
+  /// No description provided for @invCompartir.
+  ///
+  /// In es, this message translates to:
+  /// **'Compartir enlace'**
+  String get invCompartir;
+
+  /// No description provided for @invNueva.
+  ///
+  /// In es, this message translates to:
+  /// **'Generar un enlace nuevo'**
+  String get invNueva;
+
+  /// No description provided for @invNuevaAviso.
+  ///
+  /// In es, this message translates to:
+  /// **'El enlace anterior va a dejar de funcionar.'**
+  String get invNuevaAviso;
+
+  /// No description provided for @invDesactivar.
+  ///
+  /// In es, this message translates to:
+  /// **'Desactivar la invitación'**
+  String get invDesactivar;
+
+  /// No description provided for @invMensaje.
+  ///
+  /// In es, this message translates to:
+  /// **'Sumate al cronograma «{grupo}» en Sound Check Pro: {enlace}'**
+  String invMensaje(String grupo, String enlace);
+
+  /// No description provided for @invTitulo.
+  ///
+  /// In es, this message translates to:
+  /// **'Invitación'**
+  String get invTitulo;
+
+  /// No description provided for @invTeInvitaron.
+  ///
+  /// In es, this message translates to:
+  /// **'Te invitaron al cronograma «{grupo}».'**
+  String invTeInvitaron(String grupo);
+
+  /// No description provided for @invTuCorreo.
+  ///
+  /// In es, this message translates to:
+  /// **'Tu correo (el de tu cuenta)'**
+  String get invTuCorreo;
+
+  /// No description provided for @invPedir.
+  ///
+  /// In es, this message translates to:
+  /// **'Pedir unirme'**
+  String get invPedir;
+
+  /// No description provided for @invEnviada.
+  ///
+  /// In es, this message translates to:
+  /// **'Solicitud enviada. Vas a ver el cronograma cuando te aprueben.'**
+  String get invEnviada;
+
+  /// No description provided for @invInactiva.
+  ///
+  /// In es, this message translates to:
+  /// **'Esta invitación ya no está activa. Pedí un enlace nuevo.'**
+  String get invInactiva;
+
+  /// No description provided for @invYaSosParte.
+  ///
+  /// In es, this message translates to:
+  /// **'Ya sos parte de este cronograma.'**
+  String get invYaSosParte;
+
+  /// No description provided for @invAbrirCronograma.
+  ///
+  /// In es, this message translates to:
+  /// **'Abrir cronograma'**
+  String get invAbrirCronograma;
+
+  /// No description provided for @invNecesitaCuenta.
+  ///
+  /// In es, this message translates to:
+  /// **'Para unirte, iniciá sesión o creá tu cuenta.'**
+  String get invNecesitaCuenta;
+
+  /// No description provided for @invIniciarSesion.
+  ///
+  /// In es, this message translates to:
+  /// **'Iniciar sesión o crear cuenta'**
+  String get invIniciarSesion;
+
+  /// No description provided for @invVerificaCorreo.
+  ///
+  /// In es, this message translates to:
+  /// **'Verificá tu correo para poder unirte.'**
+  String get invVerificaCorreo;
+
+  /// No description provided for @invAhoraNo.
+  ///
+  /// In es, this message translates to:
+  /// **'Ahora no'**
+  String get invAhoraNo;
+
+  /// No description provided for @invAbrirEnApp.
+  ///
+  /// In es, this message translates to:
+  /// **'Abrir en la app'**
+  String get invAbrirEnApp;
+
+  /// No description provided for @invSolicitudes.
+  ///
+  /// In es, this message translates to:
+  /// **'Solicitudes para unirse ({n})'**
+  String invSolicitudes(int n);
+
+  /// No description provided for @invEnTuLista.
+  ///
+  /// In es, this message translates to:
+  /// **'En tu lista es'**
+  String get invEnTuLista;
+
+  /// No description provided for @invNuevoIntegrante.
+  ///
+  /// In es, this message translates to:
+  /// **'Integrante nuevo'**
+  String get invNuevoIntegrante;
+
+  /// No description provided for @invAprobar.
+  ///
+  /// In es, this message translates to:
+  /// **'Aprobar'**
+  String get invAprobar;
+
+  /// No description provided for @invRechazar.
+  ///
+  /// In es, this message translates to:
+  /// **'Rechazar'**
+  String get invRechazar;
 }
 
 class _AppLocalizationsDelegate

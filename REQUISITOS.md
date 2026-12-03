@@ -105,4 +105,4 @@ Un cambio está **hecho** cuando:
 5. Se probó a mano el flujo afectado en un navegador y el resultado quedó anotado en el mensaje del commit o en el documento correspondiente.
 6. `CONTEXTO_PARA_IA.md` refleja el cambio si afecta a la arquitectura o a una decisión.
 
-La CI (`.github/workflows/deploy.yml`) hace cumplir los puntos 1 y 2 antes de publicar.
+La CI (`.github/workflows/pruebas.yml`) comprueba los puntos 1 y 2; no se publica nada que no los cumpla.

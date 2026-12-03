@@ -19,6 +19,9 @@ import java.util.concurrent.Executors
  */
 class MainActivity : FlutterActivity() {
     private val pendientes = mutableListOf<Map<String, Any>>()
+
+    /** El enlace de invitación con el que se abrió la app, hasta que Flutter lo pide. */
+    private var enlace: String? = null
     private var canal: MethodChannel? = null
 
     /** Un solo trabajo de compresión a la vez (cada uno usa el codificador del sistema). */
@@ -32,6 +35,9 @@ class MainActivity : FlutterActivity() {
                 val lista = ArrayList(pendientes)
                 pendientes.clear()
                 resultado.success(lista)
+            } else if (llamada.method == "tomarEnlace") {
+                resultado.success(enlace)
+                enlace = null
             } else {
                 resultado.notImplemented()
             }
@@ -78,6 +84,7 @@ class MainActivity : FlutterActivity() {
         setIntent(intent)
         leer(intent)
         if (pendientes.isNotEmpty()) canal?.invokeMethod("hayArchivos", null)
+        if (enlace != null) canal?.invokeMethod("hayEnlace", null)
     }
 
     @Suppress("DEPRECATION")
@@ -106,6 +113,14 @@ class MainActivity : FlutterActivity() {
 
     private fun leer(i: Intent?) {
         if (i == null) return
+        if (i.action == Intent.ACTION_VIEW) {
+            // Al volver desde "recientes" Android repite el intent: se ignora.
+            val desdeRecientes = i.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0
+            val uri = i.data
+            if (!desdeRecientes && uri?.scheme == "https" && uri.path == "/unirse") enlace = uri.toString()
+            i.action = null
+            return
+        }
         if (i.action != Intent.ACTION_SEND && i.action != Intent.ACTION_SEND_MULTIPLE) return
         val lista = uris(i)
         for (uri in lista) {

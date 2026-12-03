@@ -37,9 +37,9 @@ Defectos abiertos / cerrados:  /
 ```
 
 ## 4. Protección de la rama `main` 🔑
-Requiere permisos de administración del repositorio (no se puede hacer desde el código). En GitHub → *Settings* → *Branches* → *Add branch ruleset* para `main`:
+Requiere permisos de administración del repositorio (no se puede hacer desde el código). Con el plan gratis de GitHub **no está disponible en repositorios privados**. En GitHub → *Settings* → *Branches* → *Add branch ruleset* para `main`:
 - Exigir *pull request* antes de unir.
-- Exigir que pase la comprobación de estado **`test`** (el trabajo de `.github/workflows/deploy.yml`).
+- Exigir que pasen las comprobaciones **`app`**, **`worker`** y **`reglas`** (los trabajos de `.github/workflows/pruebas.yml`).
 - Impedir *force push* y borrado de la rama.
 - Si trabajás solo, permitir que el administrador pueda saltearse la regla en emergencias (quedará registrado).
 
