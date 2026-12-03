@@ -2650,7 +2650,10 @@ class AppLocalizationsFr extends AppLocalizations {
   String get bloqueNombre => 'Nom';
 
   @override
-  String get bloqueMinutos => 'Minutes';
+  String get bloqueMenosMinutos => '5 minutes de moins';
+
+  @override
+  String get bloqueMasMinutos => '5 minutes de plus';
 
   @override
   String get bloqueSubir => 'Monter le bloc';

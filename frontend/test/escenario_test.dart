@@ -189,6 +189,22 @@ void main() {
       expect(posiciones.length, greaterThanOrEqualTo(15));
     });
 
+    test('los primeros doce no se pisan y los monitores van adelante', () {
+      final lista = <ElementoEscenario>[];
+      for (var i = 0; i < 12; i++) {
+        final e = elementoNuevo(TipoElemento.voz, lista, Random(i));
+        for (final o in lista) {
+          expect((e.x - o.x).abs() >= 270 || (e.y - o.y).abs() >= 390, isTrue,
+              reason: 'el ${i + 1}º pisa a otro');
+        }
+        lista.add(e);
+      }
+      expect(elementoNuevo(TipoElemento.monitor, const [], Random(1)).y, 920);
+      // Con uno movido a mano, el siguiente no cae encima.
+      final movido = [_el('a', x: 333, y: 500)];
+      expect(elementoNuevo(TipoElemento.voz, movido, Random(1)).x, 667);
+    });
+
     test(
         'mover cambia la posición según el tamaño del plano y no sale del plano',
         () {

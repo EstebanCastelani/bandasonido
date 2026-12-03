@@ -4538,11 +4538,17 @@ abstract class AppLocalizations {
   /// **'Nombre'**
   String get bloqueNombre;
 
-  /// No description provided for @bloqueMinutos.
+  /// No description provided for @bloqueMenosMinutos.
   ///
   /// In es, this message translates to:
-  /// **'Minutos'**
-  String get bloqueMinutos;
+  /// **'5 minutos menos'**
+  String get bloqueMenosMinutos;
+
+  /// No description provided for @bloqueMasMinutos.
+  ///
+  /// In es, this message translates to:
+  /// **'5 minutos más'**
+  String get bloqueMasMinutos;
 
   /// No description provided for @bloqueSubir.
   ///

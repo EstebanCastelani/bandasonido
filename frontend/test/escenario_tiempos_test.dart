@@ -331,7 +331,7 @@ void main() {
       await tester.tap(find.text('Agregar cambio de escenario'));
       await tester.pumpAndSettle();
       // El primer bloque: +5 min (45 -> 50) y nombre.
-      await tester.tap(find.byTooltip('Minutos').at(1));
+      await tester.tap(find.byTooltip('5 minutos más').first);
       await tester.pumpAndSettle();
       await tester.enterText(
           find.widgetWithText(TextFormField, 'Set'), 'Set 1');

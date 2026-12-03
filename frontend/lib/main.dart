@@ -14919,6 +14919,8 @@ class _MiRepertorioScreenState extends State<MiRepertorioScreen> {
         XFile.fromData(Uint8List.fromList(utf8.encode(texto)),
             mimeType: respaldo ? 'application/json' : 'text/plain',
             name: nombre)
+      ], fileNameOverrides: [
+        nombre
       ]);
     } catch (_) {
       await Clipboard.setData(ClipboardData(text: texto));

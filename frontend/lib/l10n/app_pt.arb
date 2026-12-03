@@ -917,7 +917,9 @@
   "bloqueAgregarDescanso": "Adicionar intervalo",
   "bloqueAgregarCambio": "Adicionar troca de palco",
   "bloqueNombre": "Nome",
-  "bloqueMinutos": "Minutos",
+  "bloqueMenosMinutos": "5 minutos a menos",
+
+  "bloqueMasMinutos": "5 minutos a mais",
   "bloqueSubir": "Subir bloco",
   "bloqueBajar": "Descer bloco",
   "bloqueEliminar": "Excluir bloco",

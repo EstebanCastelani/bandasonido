@@ -917,7 +917,9 @@
   "bloqueAgregarDescanso": "Add break",
   "bloqueAgregarCambio": "Add stage change",
   "bloqueNombre": "Name",
-  "bloqueMinutos": "Minutes",
+  "bloqueMenosMinutos": "5 minutes less",
+
+  "bloqueMasMinutos": "5 minutes more",
   "bloqueSubir": "Move block up",
   "bloqueBajar": "Move block down",
   "bloqueEliminar": "Delete block",

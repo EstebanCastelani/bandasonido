@@ -12,6 +12,14 @@ _Etapas 3 y 4 del plan de Escenario (`docs/escenario-etapa-1.md` y `docs/escenar
 - **Correos de la cuenta:** la app los pide en el idioma en uso. En Firebase (ya activo): plantilla en español, remitente "Sound Check Pro" y nombre público del proyecto "Sound Check Pro".
 - Probado con 907 pruebas de la app y en la web contra los emuladores (registro, ingreso sin verificar, verificar y entrar). **Sin probar en celular**, ni el botón de Google ni la reapertura con una sesión sin verificar.
 
+### Arreglos del Escenario tras las pruebas en celular (3-dic-2026)
+- El final de la pestaña ya no queda detrás de la barra de navegación de Android.
+- Los elementos nuevos buscan un lugar libre del plano (los monitores, adelante); recién con el plano lleno se encima alguno.
+- El Rider PDF se comparte con su nombre (`rider-….pdf`) y no con uno al azar; lo mismo la exportación del repertorio.
+- Los botones de minutos del cronómetro dicen "5 minutos menos" y "5 minutos más".
+- "La web no recibe eventos ni monitoreo": **no es un error de la versión publicada.** Solo pasa en compilaciones web `--profile` (`cloud_firestore_web` 5.7.3 junto con `firebase_core_web` 3.12.0 hace que cada lista nueva cancele la anterior). En `--release` se comprobó contra los emuladores que llegan. Para probar la web no usar `--profile`.
+- 908 pruebas de la app. **Falta confirmar en el celular** el margen inferior y el nombre del PDF.
+
 ### Escenario (nuevo)
 - **Pestaña "Escenario" en la sala**: plano 2D donde la banda ubica a cada integrante e instrumento (voz, corista, guitarra, bajo, teclado, batería, percusión, monitor de piso y "otro"), con nombre, integrante, canal, micrófono o conexión y notas. Hasta 40 elementos; las posiciones se guardan como proporción del escenario, así se ven igual en cualquier pantalla.
 - **Dueño del escenario:** quien lo crea (con cuenta registrada) es el único que lo edita; el resto de la sala lo consulta. Se hace cumplir en `firestore.rules` (versión que sube de a uno: un guardado desde un dispositivo desactualizado se rechaza y la app avisa "El escenario cambió en otro dispositivo").

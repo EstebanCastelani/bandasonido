@@ -717,19 +717,42 @@ String idNuevoDeElemento(Set<String> usados, [Random? azar]) {
   }
 }
 
-/// Un elemento nuevo cerca del centro; cada uno nuevo se corre un poco para
-/// que no queden todos apilados.
+/// Cuánto ocupa un elemento (con su nombre) en un celular angosto, en las
+/// unidades del plano: dos más cerca que esto en ambos sentidos se pisan.
+const int _anchoLibre = 270, _altoLibre = 390;
+
+/// El primer lugar del plano donde un elemento nuevo no pisa a otro: primero al
+/// medio (los monitores, adelante) y después las demás filas. null si no queda.
+({int x, int y})? _lugarLibre(
+    TipoElemento tipo, List<ElementoEscenario> existentes) {
+  final filas = tipo == TipoElemento.monitor
+      ? const [920, 500, 80]
+      : const [500, 80, 920];
+  for (final y in filas) {
+    for (final x in const [333, 667, 0, 1000]) {
+      if (existentes.every((e) =>
+          (e.x - x).abs() >= _anchoLibre || (e.y - y).abs() >= _altoLibre)) {
+        return (x: x, y: y);
+      }
+    }
+  }
+  return null;
+}
+
+/// Un elemento nuevo en un lugar libre; con el plano lleno, cerca del centro y
+/// corrido respecto del anterior para que no queden todos apilados.
 ElementoEscenario elementoNuevo(
   TipoElemento tipo,
   List<ElementoEscenario> existentes, [
   Random? azar,
 ]) {
   final n = existentes.length;
+  final libre = _lugarLibre(tipo, existentes);
   return ElementoEscenario(
     id: idNuevoDeElemento({for (final e in existentes) e.id}, azar),
     tipo: tipo,
-    x: limitarPos(500 + ((n % 5) - 2) * 90),
-    y: limitarPos(500 + (((n ~/ 5) % 3) - 1) * 130),
+    x: libre?.x ?? limitarPos(500 + ((n % 5) - 2) * 90),
+    y: libre?.y ?? limitarPos(500 + (((n ~/ 5) % 3) - 1) * 130),
   );
 }
 
@@ -2583,214 +2606,221 @@ class _EscenarioEditorState extends State<EscenarioEditor>
   @override
   Widget build(BuildContext context) {
     final l = context.l10n;
-    return LayoutBuilder(builder: (context, caja) {
-      final ancho = caja.maxWidth >= 760;
-      final sinCanal = idsSinCanal(_elementos, _entradas);
-      final plano = _verLista
-          ? _ListaElementos(
-              elementos: ordenadosParaLista(_elementos, l),
-              sinCanal: sinCanal,
-              seleccionado: _sel,
-              alSeleccionar: (id) =>
-                  setState(() => _sel = id == _sel ? null : id),
-            )
-          : _Plano(
-              elementos: _elementos,
-              seleccionado: _sel,
-              soloLectura: widget.soloLectura,
-              marcarIncompletos: widget.soloLectura,
-              sinCanal: sinCanal,
-              alSeleccionar: (id) =>
-                  setState(() => _sel = id == _sel ? null : id),
-              alMover: (e, dx, dy, w, h) =>
-                  _actualizar(movidoEnPlano(e, dx, dy, w, h)),
-            );
-      final resumen = _Resumen(
-        resumen: resumenDe(_elementos, _entradas),
-        verLista: _verLista,
-        alAlternar: () => setState(() => _verLista = !_verLista),
-        actualizadoEn:
-            widget.soloLectura ? widget.escenario.actualizadoEn : null,
-      );
-      final consultaVacia = widget.soloLectura && _elementos.isEmpty
-          ? Padding(
-              padding: const EdgeInsets.symmetric(vertical: 6),
-              child: Text(l.escenarioSinElementos,
-                  textAlign: TextAlign.center,
-                  style: Theme.of(context).textTheme.bodySmall),
-            )
-          : null;
-      final paleta = widget.soloLectura
-          ? null
-          : _Paleta(
-              alAgregar: _agregar,
-              lleno: _elementos.length >= kMaxElementosEscenario);
-      final sel = _elementoSel;
-      final ficha = sel == null
-          ? null
-          : _Ficha(
-              key: ValueKey('ficha_${sel.id}'),
-              elemento: sel,
-              soloLectura: widget.soloLectura,
-              alCambiar: _actualizar,
-              alEliminar: () => _eliminarElemento(sel.id),
-              alCerrar: () => setState(() => _sel = null),
-            );
-      // Input List
-      final entradaSel = _entradaSel;
-      final fichaEntrada = entradaSel == null
-          ? null
-          : _FichaEntrada(
-              key: ValueKey('fila_${entradaSel.id}'),
-              entrada: entradaSel,
-              soloLectura: widget.soloLectura,
-              nota: widget.notas[entradaSel.id] ?? '',
-              alGuardarNota: widget.alGuardarNota == null
-                  ? null
-                  : (t) => widget.alGuardarNota!(entradaSel.id, t),
-              alCambiar: _actualizarEntrada,
-              alSubir: () => _moverEntrada(entradaSel.id, -1),
-              alBajar: () => _moverEntrada(entradaSel.id, 1),
-              alEliminar: () => _eliminarEntrada(entradaSel.id),
-              alCerrar: () => setState(() => _selEntrada = null),
-            );
-      final listaEntradas = _ListaEntradas(
-        entradas: entradasOrdenadas(_entradas),
-        elementos: _elementos,
-        notas: widget.notas,
-        seleccionada: _selEntrada,
-        soloLectura: widget.soloLectura,
-        alSeleccionar: (id) =>
-            setState(() => _selEntrada = id == _selEntrada ? null : id),
-        alGenerar: _generarEntradas,
-        alAgregar: _agregarEntrada,
-      );
-      final selector = Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          _SelectorVista(
-            vista: _vista,
-            alCambiar: (v) => setState(() => _vista = v),
-          ),
-          Padding(
-            padding: const EdgeInsets.only(bottom: 8),
-            child: Wrap(spacing: 8, runSpacing: 4, children: [
-              OutlinedButton.icon(
-                onPressed: _abrirRider,
-                icon: const Icon(Icons.picture_as_pdf_outlined),
-                label: Text(l.riderBoton),
+    // La pestaña llega hasta el borde de la pantalla: sin el SafeArea el final
+    // queda tapado por la barra de navegación de Android.
+    return SafeArea(
+        top: false,
+        child: LayoutBuilder(builder: (context, caja) {
+          final ancho = caja.maxWidth >= 760;
+          final sinCanal = idsSinCanal(_elementos, _entradas);
+          final plano = _verLista
+              ? _ListaElementos(
+                  elementos: ordenadosParaLista(_elementos, l),
+                  sinCanal: sinCanal,
+                  seleccionado: _sel,
+                  alSeleccionar: (id) =>
+                      setState(() => _sel = id == _sel ? null : id),
+                )
+              : _Plano(
+                  elementos: _elementos,
+                  seleccionado: _sel,
+                  soloLectura: widget.soloLectura,
+                  marcarIncompletos: widget.soloLectura,
+                  sinCanal: sinCanal,
+                  alSeleccionar: (id) =>
+                      setState(() => _sel = id == _sel ? null : id),
+                  alMover: (e, dx, dy, w, h) =>
+                      _actualizar(movidoEnPlano(e, dx, dy, w, h)),
+                );
+          final resumen = _Resumen(
+            resumen: resumenDe(_elementos, _entradas),
+            verLista: _verLista,
+            alAlternar: () => setState(() => _verLista = !_verLista),
+            actualizadoEn:
+                widget.soloLectura ? widget.escenario.actualizadoEn : null,
+          );
+          final consultaVacia = widget.soloLectura && _elementos.isEmpty
+              ? Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 6),
+                  child: Text(l.escenarioSinElementos,
+                      textAlign: TextAlign.center,
+                      style: Theme.of(context).textTheme.bodySmall),
+                )
+              : null;
+          final paleta = widget.soloLectura
+              ? null
+              : _Paleta(
+                  alAgregar: _agregar,
+                  lleno: _elementos.length >= kMaxElementosEscenario);
+          final sel = _elementoSel;
+          final ficha = sel == null
+              ? null
+              : _Ficha(
+                  key: ValueKey('ficha_${sel.id}'),
+                  elemento: sel,
+                  soloLectura: widget.soloLectura,
+                  alCambiar: _actualizar,
+                  alEliminar: () => _eliminarElemento(sel.id),
+                  alCerrar: () => setState(() => _sel = null),
+                );
+          // Input List
+          final entradaSel = _entradaSel;
+          final fichaEntrada = entradaSel == null
+              ? null
+              : _FichaEntrada(
+                  key: ValueKey('fila_${entradaSel.id}'),
+                  entrada: entradaSel,
+                  soloLectura: widget.soloLectura,
+                  nota: widget.notas[entradaSel.id] ?? '',
+                  alGuardarNota: widget.alGuardarNota == null
+                      ? null
+                      : (t) => widget.alGuardarNota!(entradaSel.id, t),
+                  alCambiar: _actualizarEntrada,
+                  alSubir: () => _moverEntrada(entradaSel.id, -1),
+                  alBajar: () => _moverEntrada(entradaSel.id, 1),
+                  alEliminar: () => _eliminarEntrada(entradaSel.id),
+                  alCerrar: () => setState(() => _selEntrada = null),
+                );
+          final listaEntradas = _ListaEntradas(
+            entradas: entradasOrdenadas(_entradas),
+            elementos: _elementos,
+            notas: widget.notas,
+            seleccionada: _selEntrada,
+            soloLectura: widget.soloLectura,
+            alSeleccionar: (id) =>
+                setState(() => _selEntrada = id == _selEntrada ? null : id),
+            alGenerar: _generarEntradas,
+            alAgregar: _agregarEntrada,
+          );
+          final selector = Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              _SelectorVista(
+                vista: _vista,
+                alCambiar: (v) => setState(() => _vista = v),
               ),
-              OutlinedButton.icon(
-                onPressed: _abrirMonitoreo,
-                icon: const Icon(Icons.headphones_outlined),
-                label: Text(l.monitoreoBoton),
+              Padding(
+                padding: const EdgeInsets.only(bottom: 8),
+                child: Wrap(spacing: 8, runSpacing: 4, children: [
+                  OutlinedButton.icon(
+                    onPressed: _abrirRider,
+                    icon: const Icon(Icons.picture_as_pdf_outlined),
+                    label: Text(l.riderBoton),
+                  ),
+                  OutlinedButton.icon(
+                    onPressed: _abrirMonitoreo,
+                    icon: const Icon(Icons.headphones_outlined),
+                    label: Text(l.monitoreoBoton),
+                  ),
+                  OutlinedButton.icon(
+                    onPressed: _abrirEventos,
+                    icon: const Icon(Icons.event_note_outlined),
+                    label: Text(l.eventoBoton),
+                  ),
+                ]),
               ),
-              OutlinedButton.icon(
-                onPressed: _abrirEventos,
-                icon: const Icon(Icons.event_note_outlined),
-                label: Text(l.eventoBoton),
-              ),
-            ]),
-          ),
-        ],
-      );
-      final enEntradas = _vista == _Vista.entradas;
-      final cabecera = _Cabecera(
-        nombre: _nombre,
-        soloLectura: widget.soloLectura,
-        estado: _estado,
-        alCambiarNombre: (t) => setState(() {
-          _nombre = t;
-          _cambio();
-        }),
-        alEliminar: widget.soloLectura || widget.alEliminar == null
-            ? null
-            : _eliminarEscenario,
-      );
-      final avisos = <Widget>[
-        if (_conflicto)
-          _Aviso(
-              icono: Icons.sync_problem,
-              texto: l.escenarioConflicto,
-              boton: l.escenarioRecargar,
-              alBoton: _recargar),
-        if (widget.soloLectura)
-          _Aviso(icono: Icons.visibility_outlined, texto: l.escenarioSoloDueno),
-        if (_estado == _Estado.error)
-          _Aviso(
-              icono: Icons.error_outline,
-              texto: l.escenarioErrorGuardar,
-              boton: l.reintentar,
-              alBoton: () {
-                setState(() {
-                  _cambio();
-                });
-                _guardar();
-              }),
-      ];
-      if (ancho) {
-        return Padding(
-          padding: const EdgeInsets.all(12),
-          child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Expanded(
-              child: ListView(children: [
-                cabecera,
-                ...avisos,
-                selector,
-                if (enEntradas)
-                  listaEntradas
-                else ...[
-                  resumen,
-                  plano,
-                  if (consultaVacia != null) consultaVacia,
-                  if (paleta != null) paleta,
-                ],
+            ],
+          );
+          final enEntradas = _vista == _Vista.entradas;
+          final cabecera = _Cabecera(
+            nombre: _nombre,
+            soloLectura: widget.soloLectura,
+            estado: _estado,
+            alCambiarNombre: (t) => setState(() {
+              _nombre = t;
+              _cambio();
+            }),
+            alEliminar: widget.soloLectura || widget.alEliminar == null
+                ? null
+                : _eliminarEscenario,
+          );
+          final avisos = <Widget>[
+            if (_conflicto)
+              _Aviso(
+                  icono: Icons.sync_problem,
+                  texto: l.escenarioConflicto,
+                  boton: l.escenarioRecargar,
+                  alBoton: _recargar),
+            if (widget.soloLectura)
+              _Aviso(
+                  icono: Icons.visibility_outlined,
+                  texto: l.escenarioSoloDueno),
+            if (_estado == _Estado.error)
+              _Aviso(
+                  icono: Icons.error_outline,
+                  texto: l.escenarioErrorGuardar,
+                  boton: l.reintentar,
+                  alBoton: () {
+                    setState(() {
+                      _cambio();
+                    });
+                    _guardar();
+                  }),
+          ];
+          if (ancho) {
+            return Padding(
+              padding: const EdgeInsets.all(12),
+              child:
+                  Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Expanded(
+                  child: ListView(children: [
+                    cabecera,
+                    ...avisos,
+                    selector,
+                    if (enEntradas)
+                      listaEntradas
+                    else ...[
+                      resumen,
+                      plano,
+                      if (consultaVacia != null) consultaVacia,
+                      if (paleta != null) paleta,
+                    ],
+                  ]),
+                ),
+                const SizedBox(width: 12),
+                SizedBox(
+                  width: 320,
+                  child: (enEntradas ? fichaEntrada : ficha) ??
+                      Padding(
+                        padding: const EdgeInsets.all(8),
+                        child: Text(
+                            enEntradas
+                                ? l.inputTocaUnCanal
+                                : (_elementos.isEmpty && !widget.soloLectura
+                                    ? l.escenarioPlanoVacio
+                                    : l.escenarioTocaUnElemento),
+                            style: Theme.of(context).textTheme.bodySmall),
+                      ),
+                ),
               ]),
-            ),
-            const SizedBox(width: 12),
-            SizedBox(
-              width: 320,
-              child: (enEntradas ? fichaEntrada : ficha) ??
+            );
+          }
+          return ListView(
+            padding: const EdgeInsets.all(12),
+            children: [
+              cabecera,
+              ...avisos,
+              selector,
+              if (enEntradas) ...[
+                listaEntradas,
+                if (fichaEntrada != null) fichaEntrada,
+              ] else ...[
+                resumen,
+                plano,
+                if (consultaVacia != null) consultaVacia,
+                if (_elementos.isEmpty && !widget.soloLectura)
                   Padding(
-                    padding: const EdgeInsets.all(8),
-                    child: Text(
-                        enEntradas
-                            ? l.inputTocaUnCanal
-                            : (_elementos.isEmpty && !widget.soloLectura
-                                ? l.escenarioPlanoVacio
-                                : l.escenarioTocaUnElemento),
+                    padding: const EdgeInsets.symmetric(vertical: 6),
+                    child: Text(l.escenarioPlanoVacio,
+                        textAlign: TextAlign.center,
                         style: Theme.of(context).textTheme.bodySmall),
                   ),
-            ),
-          ]),
-        );
-      }
-      return ListView(
-        padding: const EdgeInsets.all(12),
-        children: [
-          cabecera,
-          ...avisos,
-          selector,
-          if (enEntradas) ...[
-            listaEntradas,
-            if (fichaEntrada != null) fichaEntrada,
-          ] else ...[
-            resumen,
-            plano,
-            if (consultaVacia != null) consultaVacia,
-            if (_elementos.isEmpty && !widget.soloLectura)
-              Padding(
-                padding: const EdgeInsets.symmetric(vertical: 6),
-                child: Text(l.escenarioPlanoVacio,
-                    textAlign: TextAlign.center,
-                    style: Theme.of(context).textTheme.bodySmall),
-              ),
-            if (paleta != null) paleta,
-            if (ficha != null) ficha,
-          ],
-        ],
-      );
-    });
+                if (paleta != null) paleta,
+                if (ficha != null) ficha,
+              ],
+            ],
+          );
+        }));
   }
 }
 
@@ -3713,14 +3743,14 @@ class _EventoPantallaState extends State<_EventoPantalla> {
               ]),
               Wrap(crossAxisAlignment: WrapCrossAlignment.center, children: [
                 IconButton(
-                  tooltip: l.bloqueMinutos,
+                  tooltip: l.bloqueMenosMinutos,
                   icon: const Icon(Icons.remove),
                   onPressed: () =>
                       _cambiarBloque(b.copiar(minutos: b.minutos - 5)),
                 ),
                 Text('${b.minutos} min'),
                 IconButton(
-                  tooltip: l.bloqueMinutos,
+                  tooltip: l.bloqueMasMinutos,
                   icon: const Icon(Icons.add),
                   onPressed: () =>
                       _cambiarBloque(b.copiar(minutos: b.minutos + 5)),
@@ -4502,8 +4532,11 @@ class _RiderPantallaState extends State<_RiderPantalla> {
       if (widget.compartir != null) {
         await widget.compartir!(pdf, nombre);
       } else {
+        // Sin fileNameOverrides, en Android el archivo sale con un nombre al
+        // azar: un XFile hecho de bytes no conserva el suyo.
         await Share.shareXFiles(
-            [XFile.fromData(pdf, mimeType: 'application/pdf', name: nombre)]);
+            [XFile.fromData(pdf, mimeType: 'application/pdf', name: nombre)],
+            fileNameOverrides: [nombre]);
       }
     } catch (_) {
       mensajero.showSnackBar(SnackBar(content: Text(l.riderErrorCompartir)));

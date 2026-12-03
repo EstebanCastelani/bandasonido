@@ -917,7 +917,9 @@
   "bloqueAgregarDescanso": "Ajouter une pause",
   "bloqueAgregarCambio": "Ajouter un changement de scène",
   "bloqueNombre": "Nom",
-  "bloqueMinutos": "Minutes",
+  "bloqueMenosMinutos": "5 minutes de moins",
+
+  "bloqueMasMinutos": "5 minutes de plus",
   "bloqueSubir": "Monter le bloc",
   "bloqueBajar": "Descendre le bloc",
   "bloqueEliminar": "Supprimer le bloc",
