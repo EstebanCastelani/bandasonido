@@ -1194,5 +1194,7 @@
   },
   "verificarParaEntrar": "Nous avons envoyé un lien à {correo}. Touchez-le puis revenez ici pour entrer.",
   "siNoLoVesSpam": "Si vous ne le voyez pas, vérifiez les spams.",
-  "usarOtroCorreo": "Utiliser un autre e-mail"
+  "usarOtroCorreo": "Utiliser un autre e-mail",
+  "avisoEscenario": "Cette salle a un plan de scène avec la place de chacun.",
+  "avisoEscenarioVer": "Voir"
 }

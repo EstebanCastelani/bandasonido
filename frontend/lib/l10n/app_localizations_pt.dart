@@ -3344,4 +3344,10 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get usarOtroCorreo => 'Usar outro e-mail';
+
+  @override
+  String get avisoEscenario => 'Esta sala tem um palco com a posição da banda.';
+
+  @override
+  String get avisoEscenarioVer => 'Ver';
 }

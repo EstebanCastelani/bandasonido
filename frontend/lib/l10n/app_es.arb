@@ -1636,5 +1636,7 @@
   "verificarParaEntrar": "Te enviamos un enlace a {correo}. Tocalo y volvé acá para entrar.",
   "@verificarParaEntrar": {"placeholders": {"correo": {"type": "String"}}},
   "siNoLoVesSpam": "Si no lo ves, revisá el spam.",
-  "usarOtroCorreo": "Usar otro correo"
+  "usarOtroCorreo": "Usar otro correo",
+  "avisoEscenario": "Esta sala tiene un escenario con la ubicación de la banda.",
+  "avisoEscenarioVer": "Verlo"
 }

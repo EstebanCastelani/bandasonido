@@ -1194,5 +1194,7 @@
   },
   "verificarParaEntrar": "We sent a link to {correo}. Tap it and come back here to sign in.",
   "siNoLoVesSpam": "If you don’t see it, check your spam folder.",
-  "usarOtroCorreo": "Use another email"
+  "usarOtroCorreo": "Use another email",
+  "avisoEscenario": "This room has a stage plot showing where the band stands.",
+  "avisoEscenarioVer": "View it"
 }

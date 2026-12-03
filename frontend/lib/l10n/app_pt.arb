@@ -1194,5 +1194,7 @@
   },
   "verificarParaEntrar": "Enviamos um link para {correo}. Toque nele e volte aqui para entrar.",
   "siNoLoVesSpam": "Se não encontrar, verifique o spam.",
-  "usarOtroCorreo": "Usar outro e-mail"
+  "usarOtroCorreo": "Usar outro e-mail",
+  "avisoEscenario": "Esta sala tem um palco com a posição da banda.",
+  "avisoEscenarioVer": "Ver"
 }

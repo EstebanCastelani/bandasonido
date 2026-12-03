@@ -1194,5 +1194,7 @@
   },
   "verificarParaEntrar": "Abbiamo inviato un link a {correo}. Toccalo e torna qui per entrare.",
   "siNoLoVesSpam": "Se non lo vedi, controlla lo spam.",
-  "usarOtroCorreo": "Usa un’altra email"
+  "usarOtroCorreo": "Usa un’altra email",
+  "avisoEscenario": "Questa sala ha un palco con la posizione della band.",
+  "avisoEscenarioVer": "Vedi"
 }

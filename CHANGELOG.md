@@ -30,6 +30,20 @@ _Etapas 3 y 4 del plan de Escenario (`docs/escenario-etapa-1.md` y `docs/escenar
 - **No se podían arrastrar los elementos del plano en pantalla táctil:** las pestañas de la sala y la lista reclamaban el dedo antes. Ahora cada elemento tiene su propio reconocedor de arrastre; quien solo consulta sigue deslizando como siempre.
 - 11 pruebas que imitan el umbral táctil de distintos equipos (924 en total) y comprobado en un Redmi. Resultados de la tanda manual en `docs/etapa-11-estabilizacion.md`.
 
+### Escenario editado desde otro dispositivo (3-dic-2026)
+- Al recargar, o cuando llega un cambio de otro dispositivo, el nombre y las fichas muestran lo nuevo (antes conservaban el texto anterior y se podía volver a escribir encima).
+- Ante un conflicto ya no aparece además "No se pudo guardar / Reintentar": solo "Recargar".
+- 926 pruebas de la app; el cambio remoto se comprobó en un Redmi.
+
+### Escenario desactivado por defecto (3-dic-2026)
+- La pestaña **Escenario no se muestra hasta que cada persona la activa** en "Elegir qué ver en la sala", tanto en la consola del sonidista como en la pantalla de músico. La elección se guarda en el dispositivo, por separado para cada pantalla. Quien ya había elegido sus pestañas la conserva como estaba.
+- 4 pruebas nuevas (930 en total) y comprobado en un Redmi, también con la letra grande.
+
+### Aviso de sala con escenario (3-dic-2026)
+- Quien entra a una sala que ya tiene escenario y no activó la pestaña ve **"Esta sala tiene un escenario con la ubicación de la banda"**, con **Verlo** (activa la pestaña y va a ella) y **Ahora no**. Sale una vez por sala en cada dispositivo y no se le muestra a quien lo creó. Suma una lectura de Firestore al entrar, solo con la pestaña desactivada.
+- Con letra grande ya no se recorta el texto del selector "Monitor".
+- 24 pruebas del aviso (954 en total). Comprobado en un Redmi contra emuladores, como sonidista y como músico: aparece, "Verlo" activa la pestaña y la conserva al reabrir, y "Ahora no" no vuelve a salir. **Sin probar en la web** ni en pantallas anchas.
+
 ### Escenario (nuevo)
 - **Pestaña "Escenario" en la sala**: plano 2D donde la banda ubica a cada integrante e instrumento (voz, corista, guitarra, bajo, teclado, batería, percusión, monitor de piso y "otro"), con nombre, integrante, canal, micrófono o conexión y notas. Hasta 40 elementos; las posiciones se guardan como proporción del escenario, así se ven igual en cualquier pantalla.
 - **Dueño del escenario:** quien lo crea (con cuenta registrada) es el único que lo edita; el resto de la sala lo consulta. Se hace cumplir en `firestore.rules` (versión que sube de a uno: un guardado desde un dispositivo desactualizado se rechaza y la app avisa "El escenario cambió en otro dispositivo").

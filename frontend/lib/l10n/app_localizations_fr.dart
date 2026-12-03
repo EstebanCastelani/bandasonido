@@ -3370,4 +3370,11 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get usarOtroCorreo => 'Utiliser un autre e-mail';
+
+  @override
+  String get avisoEscenario =>
+      'Cette salle a un plan de scène avec la place de chacun.';
+
+  @override
+  String get avisoEscenarioVer => 'Voir';
 }

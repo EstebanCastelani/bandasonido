@@ -5779,6 +5779,18 @@ abstract class AppLocalizations {
   /// In es, this message translates to:
   /// **'Usar otro correo'**
   String get usarOtroCorreo;
+
+  /// No description provided for @avisoEscenario.
+  ///
+  /// In es, this message translates to:
+  /// **'Esta sala tiene un escenario con la ubicación de la banda.'**
+  String get avisoEscenario;
+
+  /// No description provided for @avisoEscenarioVer.
+  ///
+  /// In es, this message translates to:
+  /// **'Verlo'**
+  String get avisoEscenarioVer;
 }
 
 class _AppLocalizationsDelegate

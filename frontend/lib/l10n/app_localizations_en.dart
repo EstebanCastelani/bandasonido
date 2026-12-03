@@ -3340,4 +3340,11 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get usarOtroCorreo => 'Use another email';
+
+  @override
+  String get avisoEscenario =>
+      'This room has a stage plot showing where the band stands.';
+
+  @override
+  String get avisoEscenarioVer => 'View it';
 }

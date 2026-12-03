@@ -30,6 +30,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
 import 'package:share_plus/share_plus.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:syncfusion_flutter_pdf/pdf.dart' as sf_pdf;
 import 'package:syncfusion_flutter_pdfviewer/pdfviewer.dart' show SfPdfViewer;
 
@@ -947,6 +948,12 @@ class EscenarioService {
 
   /// La versión que hay hoy en el servidor (null si no hay escenario o no se
   /// pudo leer): sirve para distinguir un conflicto de un error de permisos.
+  /// El escenario de la sala leído una sola vez, o null si no hay.
+  static Future<Escenario?> unaVez(String codigo) async {
+    final s = await _ref(codigo).get();
+    return s.exists ? Escenario.deDatos(s.data()) : null;
+  }
+
   static Future<int?> versionRemota(String codigo) async {
     try {
       final s = await _ref(codigo).get(const GetOptions(source: Source.server));
@@ -2023,6 +2030,138 @@ Future<Uint8List> generarRider(Escenario e, AppLocalizations l,
 
 /// La pestaña "Escenario" de la sala: carga el escenario y muestra, según el
 /// caso, el estado vacío, el editor (dueño) o la consulta (el resto).
+/// Como la pestaña Escenario viene desactivada, quien entra a una sala que ya
+/// tiene uno no se enteraría: se le avisa arriba de [child], con "Verlo" (la
+/// activa) o "Ahora no". Sale una sola vez por sala en cada dispositivo, no se
+/// le muestra a quien lo creó y solo se consulta el servidor si hace falta.
+class AvisoEscenarioDeSala extends StatefulWidget {
+  final String codigoSala;
+
+  /// La persona no tiene activada la pestaña (y ya se sabe qué eligió).
+  final bool pestanaOculta;
+
+  /// Activa la pestaña y la muestra.
+  final VoidCallback alVer;
+  final Widget child;
+
+  /// Para las pruebas; sin ellos se usa la sala real y la cuenta actual.
+  final Future<Escenario?> Function()? consultar;
+  final String? miUid;
+
+  const AvisoEscenarioDeSala({
+    super.key,
+    required this.codigoSala,
+    required this.pestanaOculta,
+    required this.alVer,
+    required this.child,
+    this.consultar,
+    this.miUid,
+  });
+
+  static String claveVisto(String codigo) => 'aviso_escenario_visto_$codigo';
+
+  @override
+  State<AvisoEscenarioDeSala> createState() => _AvisoEscenarioDeSalaState();
+}
+
+class _AvisoEscenarioDeSalaState extends State<AvisoEscenarioDeSala> {
+  bool _consultado = false;
+  bool _hay = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _consultarSiHaceFalta();
+  }
+
+  @override
+  void didUpdateWidget(AvisoEscenarioDeSala viejo) {
+    super.didUpdateWidget(viejo);
+    _consultarSiHaceFalta();
+  }
+
+  Future<void> _consultarSiHaceFalta() async {
+    if (_consultado || !widget.pestanaOculta) return;
+    _consultado = true;
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final clave = AvisoEscenarioDeSala.claveVisto(widget.codigoSala);
+      if (prefs.getBool(clave) ?? false) return;
+      final e = await (widget.consultar ??
+          () => EscenarioService.unaVez(widget.codigoSala))();
+      if (e == null || !mounted) return;
+      if (e.duenoUid == (widget.miUid ?? AuthService.currentUser?.uid)) return;
+      setState(() => _hay = true);
+    } catch (err) {
+      // Es solo un aviso: sin red o ante cualquier error, no se muestra.
+      debugPrint('No se pudo mirar si la sala tiene escenario: $err');
+    }
+  }
+
+  Future<void> _cerrar({required bool ver}) async {
+    setState(() => _hay = false);
+    if (ver) widget.alVer();
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setBool(
+          AvisoEscenarioDeSala.claveVisto(widget.codigoSala), true);
+    } catch (_) {}
+  }
+
+  Widget _aviso(BuildContext context) {
+    final l = context.l10n;
+    final tema = Theme.of(context);
+    final boton =
+        OutlinedButton.styleFrom(foregroundColor: tema.colorScheme.onSurface);
+    return Material(
+      color: tema.colorScheme.surface,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Icon(Icons.map_outlined, color: context.acento),
+              const SizedBox(width: 10),
+              Expanded(child: Text(l.avisoEscenario)),
+            ]),
+            const SizedBox(height: 8),
+            Wrap(
+              alignment: WrapAlignment.end,
+              spacing: 8,
+              runSpacing: 4,
+              children: [
+                TextButton(
+                    onPressed: () => _cerrar(ver: false),
+                    style: TextButton.styleFrom(
+                        foregroundColor: tema.colorScheme.onSurface),
+                    child: Text(l.tarjetasAhoraNo)),
+                OutlinedButton(
+                    onPressed: () => _cerrar(ver: true),
+                    style: boton,
+                    child: Text(l.avisoEscenarioVer,
+                        style: const TextStyle(fontWeight: FontWeight.bold))),
+              ],
+            ),
+            const Divider(height: 12),
+          ],
+        ),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) => Column(children: [
+        // Siempre en el mismo lugar: así, al cerrarse el aviso, las pestañas de
+        // abajo no se vuelven a armar.
+        if (_hay && widget.pestanaOculta)
+          _aviso(context)
+        else
+          const SizedBox.shrink(),
+        Expanded(child: widget.child),
+      ]);
+}
+
 class EscenarioTab extends StatefulWidget {
   final String codigoSala;
   const EscenarioTab({super.key, required this.codigoSala});
@@ -2305,7 +2444,12 @@ class _EscenarioEditorState extends State<EscenarioEditor>
     WidgetsBinding.instance.addObserver(this);
   }
 
+  /// Cuántas veces se reemplazó lo del editor por lo del servidor. Va en la
+  /// clave de los campos de texto: sin eso conservan lo que mostraban.
+  int _recargas = 0;
+
   void _adoptar(Escenario e) {
+    _recargas++;
     _elementos = List.of(e.elementos);
     _entradas = List.of(e.entradas);
     _nombre = e.nombre;
@@ -2657,7 +2801,7 @@ class _EscenarioEditorState extends State<EscenarioEditor>
           final ficha = sel == null
               ? null
               : _Ficha(
-                  key: ValueKey('ficha_${sel.id}'),
+                  key: ValueKey('ficha_${sel.id}_$_recargas'),
                   elemento: sel,
                   soloLectura: widget.soloLectura,
                   alCambiar: _actualizar,
@@ -2669,7 +2813,7 @@ class _EscenarioEditorState extends State<EscenarioEditor>
           final fichaEntrada = entradaSel == null
               ? null
               : _FichaEntrada(
-                  key: ValueKey('fila_${entradaSel.id}'),
+                  key: ValueKey('fila_${entradaSel.id}_$_recargas'),
                   entrada: entradaSel,
                   soloLectura: widget.soloLectura,
                   nota: widget.notas[entradaSel.id] ?? '',
@@ -2724,6 +2868,7 @@ class _EscenarioEditorState extends State<EscenarioEditor>
           );
           final enEntradas = _vista == _Vista.entradas;
           final cabecera = _Cabecera(
+            key: ValueKey('cabecera_$_recargas'),
             nombre: _nombre,
             soloLectura: widget.soloLectura,
             estado: _estado,
@@ -2746,7 +2891,8 @@ class _EscenarioEditorState extends State<EscenarioEditor>
               _Aviso(
                   icono: Icons.visibility_outlined,
                   texto: l.escenarioSoloDueno),
-            if (_estado == _Estado.error)
+            // Con un conflicto reintentar no serviría: solo queda recargar.
+            if (_estado == _Estado.error && !_conflicto)
               _Aviso(
                   icono: Icons.error_outline,
                   texto: l.escenarioErrorGuardar,
@@ -2856,6 +3002,7 @@ class _Cabecera extends StatelessWidget {
   final ValueChanged<String> alCambiarNombre;
   final VoidCallback? alEliminar;
   const _Cabecera({
+    super.key,
     required this.nombre,
     required this.soloLectura,
     required this.estado,
@@ -4365,8 +4512,8 @@ class _MonitoreoPantallaState extends State<_MonitoreoPantalla> {
             DropdownButtonFormField<String>(
               isExpanded: true,
               initialValue: _monitorId,
-              decoration:
-                  InputDecoration(labelText: l.monitoreoCual, isDense: true),
+              // Sin isDense: con letra grande recortaba la parte baja del texto.
+              decoration: InputDecoration(labelText: l.monitoreoCual),
               items: [
                 DropdownMenuItem(value: '', child: Text(l.monitoreoSinAsignar)),
                 for (final m in monitores)

@@ -11609,15 +11609,22 @@ Widget cuerpoDeSala({
 class PestanasSalaService {
   static String _clave(String pantalla) => 'pestanas_sala_$pantalla';
 
+  /// Lo que se ve sin haber elegido nada: todo menos el Escenario, que se
+  /// activa desde el selector de pestañas cuando se lo quiere usar.
+  static List<PestanaSala> porDefecto(List<PestanaSala> todas) => [
+        for (final p in todas)
+          if (p != PestanaSala.escenario) p
+      ];
+
   /// Las pestañas elegidas, en el orden de [todas]. Si nunca se eligió nada
-  /// (o lo guardado ya no sirve), todas.
+  /// (o lo guardado ya no sirve), las de [porDefecto].
   static Future<List<PestanaSala>> cargar(
       String pantalla, List<PestanaSala> todas) async {
     final prefs = await SharedPreferences.getInstance();
     final guardadas = prefs.getStringList(_clave(pantalla));
-    if (guardadas == null) return todas;
+    if (guardadas == null) return porDefecto(todas);
     final elegidas = todas.where((p) => guardadas.contains(p.name)).toList();
-    return elegidas.isEmpty ? todas : elegidas;
+    return elegidas.isEmpty ? porDefecto(todas) : elegidas;
   }
 
   static Future<void> guardar(
@@ -11743,7 +11750,8 @@ class _RequestScreenState extends State<RequestScreen>
     PestanaSala.escenario
   ];
 
-  List<PestanaSala> _pestanas = _todasLasPestanas;
+  List<PestanaSala> _pestanas =
+      PestanasSalaService.porDefecto(_todasLasPestanas);
 
   /// Último visor de PDF/cifrado abierto desde el setlist, para poder
 
@@ -11776,8 +11784,25 @@ class _RequestScreenState extends State<RequestScreen>
     _tabController = TabController(length: _pestanas.length, vsync: this);
 
     PestanasSalaService.cargar('musico', _todasLasPestanas).then((elegidas) {
-      if (mounted) _aplicarPestanas(elegidas);
+      if (!mounted) return;
+      _aplicarPestanas(elegidas);
+      setState(() => _pestanasCargadas = true);
     });
+  }
+
+  /// Si ya se leyó qué pestañas eligió la persona.
+  bool _pestanasCargadas = false;
+
+  /// Activa la pestaña Escenario (desde el aviso de la sala) y va a ella.
+  Future<void> _verEscenario() async {
+    final nuevas = [
+      for (final p in _todasLasPestanas)
+        if (_pestanas.contains(p) || p == PestanaSala.escenario) p
+    ];
+    await PestanasSalaService.guardar('musico', nuevas);
+    if (!mounted) return;
+    _aplicarPestanas(nuevas);
+    _tabController.animateTo(nuevas.indexOf(PestanaSala.escenario));
   }
 
   @override
@@ -12290,307 +12315,317 @@ class _RequestScreenState extends State<RequestScreen>
           visor: _ultimoVisor,
           controlador: _tabController,
           pestanas: _pestanas),
-      body: cuerpoDeSala(
-        context: context,
-        controller: _tabController,
-        pestanas: _pestanas,
-        contenido: _contenidoDePestanas({
-          PestanaSala.pedidos: ConBotonVolverAlVisor(
-            visor: _ultimoVisor,
-            child: Listener(
-              onPointerDown: (e) => _inicioArrastrePedidos = e.position,
-              onPointerUp: _manejarSwipeAbajoEnPedidos,
-              child: LayoutBuilder(builder: (context, caja) {
-                final grilla = Builder(builder: (context) {
-                  final user = AuthService.currentUser;
+      body: AvisoEscenarioDeSala(
+        codigoSala: widget.codigoSala,
+        pestanaOculta:
+            _pestanasCargadas && !_pestanas.contains(PestanaSala.escenario),
+        alVer: _verEscenario,
+        child: cuerpoDeSala(
+          context: context,
+          controller: _tabController,
+          pestanas: _pestanas,
+          contenido: _contenidoDePestanas({
+            PestanaSala.pedidos: ConBotonVolverAlVisor(
+              visor: _ultimoVisor,
+              child: Listener(
+                onPointerDown: (e) => _inicioArrastrePedidos = e.position,
+                onPointerUp: _manejarSwipeAbajoEnPedidos,
+                child: LayoutBuilder(builder: (context, caja) {
+                  final grilla = Builder(builder: (context) {
+                    final user = AuthService.currentUser;
 
-                  if (user == null || user.isAnonymous) {
-                    return _construirGridFrases(
-                        AppConstants.pedidosRapidos(context.l10n));
-                  }
+                    if (user == null || user.isAnonymous) {
+                      return _construirGridFrases(
+                          AppConstants.pedidosRapidos(context.l10n));
+                    }
 
-                  return StreamBuilder<List<String>?>(
-                    stream: FuentesService.streamFuentes(user.uid),
-                    builder: (context, snapFuentes) =>
-                        StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
-                      stream: FrasesService.streamFrases(user.uid),
-                      builder: (context, snapshot) {
-                        final docs = snapshot.data?.docs;
+                    return StreamBuilder<List<String>?>(
+                      stream: FuentesService.streamFuentes(user.uid),
+                      builder: (context, snapFuentes) =>
+                          StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
+                        stream: FrasesService.streamFrases(user.uid),
+                        builder: (context, snapshot) {
+                          final docs = snapshot.data?.docs;
 
-                        final pedidosRapidos = (docs == null || docs.isEmpty)
-                            ? AppConstants.pedidosRapidos(context.l10n)
-                            : docs
-                                .map((d) => d.data()['texto'] as String)
-                                .toList();
+                          final pedidosRapidos = (docs == null || docs.isEmpty)
+                              ? AppConstants.pedidosRapidos(context.l10n)
+                              : docs
+                                  .map((d) => d.data()['texto'] as String)
+                                  .toList();
 
-                        return _construirGridFrases(
-                            pedidosRapidos, snapFuentes.data);
-                      },
-                    ),
-                  );
-                });
-                final entrada = Padding(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-                  child: Row(
-                    children: [
-                      Expanded(
-                        child: TextField(
-                          controller: _customPedidoController,
-                          style: const TextStyle(fontSize: 14),
-                          inputFormatters: [
-                            LengthLimitingTextInputFormatter(
-                                kMaxCaracteresPedido)
-                          ],
-                          textInputAction: TextInputAction.send,
-                          onSubmitted: (t) {
-                            _enviarMensaje(t);
+                          return _construirGridFrases(
+                              pedidosRapidos, snapFuentes.data);
+                        },
+                      ),
+                    );
+                  });
+                  final entrada = Padding(
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: TextField(
+                            controller: _customPedidoController,
+                            style: const TextStyle(fontSize: 14),
+                            inputFormatters: [
+                              LengthLimitingTextInputFormatter(
+                                  kMaxCaracteresPedido)
+                            ],
+                            textInputAction: TextInputAction.send,
+                            onSubmitted: (t) {
+                              _enviarMensaje(t);
+
+                              _customPedidoController.clear();
+                            },
+                            decoration: InputDecoration(
+                              hintText:
+                                  context.l10n.escribirPedidoPersonalizado,
+                              isDense: true,
+                              contentPadding: const EdgeInsets.symmetric(
+                                  horizontal: 12, vertical: 10),
+                              border: const OutlineInputBorder(),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 4),
+                        IconButton(
+                          icon: Icon(Icons.priority_high,
+                              color:
+                                  _esUrgente ? Colors.redAccent : Colors.grey),
+                          tooltip: _esUrgente
+                              ? context.l10n.pedidoUrgenteActivado
+                              : context.l10n.marcarElProximoPedidoComo,
+                          onPressed: () =>
+                              setState(() => _esUrgente = !_esUrgente),
+                        ),
+                        const SizedBox(width: 4),
+                        IconButton.filled(
+                          icon: const Icon(Icons.send, size: 18),
+                          style: _esUrgente
+                              ? IconButton.styleFrom(
+                                  backgroundColor: Colors.redAccent)
+                              : null,
+                          onPressed: () {
+                            _enviarMensaje(_customPedidoController.text);
 
                             _customPedidoController.clear();
                           },
-                          decoration: InputDecoration(
-                            hintText: context.l10n.escribirPedidoPersonalizado,
-                            isDense: true,
-                            contentPadding: const EdgeInsets.symmetric(
-                                horizontal: 12, vertical: 10),
-                            border: const OutlineInputBorder(),
-                          ),
                         ),
-                      ),
-                      const SizedBox(width: 4),
-                      IconButton(
-                        icon: Icon(Icons.priority_high,
-                            color: _esUrgente ? Colors.redAccent : Colors.grey),
-                        tooltip: _esUrgente
-                            ? context.l10n.pedidoUrgenteActivado
-                            : context.l10n.marcarElProximoPedidoComo,
-                        onPressed: () =>
-                            setState(() => _esUrgente = !_esUrgente),
-                      ),
-                      const SizedBox(width: 4),
-                      IconButton.filled(
-                        icon: const Icon(Icons.send, size: 18),
-                        style: _esUrgente
-                            ? IconButton.styleFrom(
-                                backgroundColor: Colors.redAccent)
-                            : null,
-                        onPressed: () {
-                          _enviarMensaje(_customPedidoController.text);
+                      ],
+                    ),
+                  );
+                  final etiqueta = Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 6),
+                      child: Text(context.l10n.misUltimosPedidos,
+                          style: const TextStyle(
+                              fontSize: 12,
+                              color: Colors.grey,
+                              letterSpacing: 1.1)));
+                  final historial = StreamBuilder<QuerySnapshot>(
+                    stream: FirebaseFirestore.instance
+                        .collection('salas')
+                        .doc(widget.codigoSala)
+                        .collection('pedidos')
+                        .where('nombre', isEqualTo: widget.userName)
+                        .orderBy('createdAt', descending: true)
+                        .limit(10)
+                        .snapshots(),
+                    builder: (context, snapshot) {
+                      if (snapshot.hasError) {
+                        return Center(
+                            child: Text(
+                                context.l10n.error(
+                                    mensajeError(context.l10n, snapshot.error)),
+                                style: const TextStyle(fontSize: 14)));
+                      }
 
-                          _customPedidoController.clear();
-                        },
-                      ),
-                    ],
-                  ),
-                );
-                final etiqueta = Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 6),
-                    child: Text(context.l10n.misUltimosPedidos,
-                        style: const TextStyle(
-                            fontSize: 12,
-                            color: Colors.grey,
-                            letterSpacing: 1.1)));
-                final historial = StreamBuilder<QuerySnapshot>(
-                  stream: FirebaseFirestore.instance
-                      .collection('salas')
-                      .doc(widget.codigoSala)
-                      .collection('pedidos')
-                      .where('nombre', isEqualTo: widget.userName)
-                      .orderBy('createdAt', descending: true)
-                      .limit(10)
-                      .snapshots(),
-                  builder: (context, snapshot) {
-                    if (snapshot.hasError) {
-                      return Center(
-                          child: Text(
-                              context.l10n.error(
-                                  mensajeError(context.l10n, snapshot.error)),
-                              style: const TextStyle(fontSize: 14)));
-                    }
+                      if (!snapshot.hasData) {
+                        return const Center(child: CircularProgressIndicator());
+                      }
 
-                    if (!snapshot.hasData) {
-                      return const Center(child: CircularProgressIndicator());
-                    }
+                      final docs = snapshot.data!.docs;
 
-                    final docs = snapshot.data!.docs;
+                      if (docs.isEmpty) {
+                        return Center(
+                            child: Text(context.l10n.sinPedidosPropios,
+                                style: const TextStyle(
+                                    color: Colors.grey, fontSize: 14)));
+                      }
 
-                    if (docs.isEmpty) {
-                      return Center(
-                          child: Text(context.l10n.sinPedidosPropios,
-                              style: const TextStyle(
-                                  color: Colors.grey, fontSize: 14)));
-                    }
+                      return ListView.builder(
+                        itemCount: docs.length,
+                        itemBuilder: (context, i) {
+                          final doc = docs[i];
 
-                    return ListView.builder(
-                      itemCount: docs.length,
-                      itemBuilder: (context, i) {
-                        final doc = docs[i];
+                          final data = doc.data() as Map<String, dynamic>;
 
-                        final data = doc.data() as Map<String, dynamic>;
+                          final isAtendido = data['atendido'] ?? false;
 
-                        final isAtendido = data['atendido'] ?? false;
+                          final esUrgente = data['urgente'] ?? false;
 
-                        final esUrgente = data['urgente'] ?? false;
+                          final respuestaTecnico = data['respuesta'] ?? '';
 
-                        final respuestaTecnico = data['respuesta'] ?? '';
-
-                        return GestureDetector(
-                          onLongPress: () async {
-                            ScaffoldMessenger.of(context).showSnackBar(
-                              SnackBar(
-                                content: Text(context.l10n
-                                    .eliminandoPedido(data['pedido'])),
-                                duration: const Duration(seconds: 2),
-                                backgroundColor: Colors.redAccent,
-                              ),
-                            );
-
-                            await FirestoreService.eliminarPedidoIndividual(
-                                widget.codigoSala, doc.id);
-                          },
-                          child: ListTile(
-                            dense: true,
-                            visualDensity: VisualDensity.compact,
-                            leading: Builder(builder: (context) {
-                              final estado = estadoDePedido(data);
-                              final l = context.l10n;
-                              return Tooltip(
-                                message: switch (estado) {
-                                  EstadoPedido.atendido => l.pedidoAtendido,
-                                  EstadoPedido.visto => l.pedidoVisto,
-                                  EstadoPedido.enviado => l.pedidoEnviado,
-                                },
-                                child: Icon(
-                                  switch (estado) {
-                                    EstadoPedido.atendido => Icons.check_circle,
-                                    EstadoPedido.visto => Icons.done_all,
-                                    EstadoPedido.enviado => esUrgente
-                                        ? Icons.priority_high
-                                        : Icons.access_time_filled,
-                                  },
-                                  color: switch (estado) {
-                                    EstadoPedido.atendido => Colors.green,
-                                    EstadoPedido.visto => Colors.lightBlue,
-                                    EstadoPedido.enviado => esUrgente
-                                        ? Colors.redAccent
-                                        : Colors.orange,
-                                  },
-                                  size: 16,
+                          return GestureDetector(
+                            onLongPress: () async {
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                SnackBar(
+                                  content: Text(context.l10n
+                                      .eliminandoPedido(data['pedido'])),
+                                  duration: const Duration(seconds: 2),
+                                  backgroundColor: Colors.redAccent,
                                 ),
                               );
-                            }),
-                            title: Text(
-                              "${data['pedido']}",
-                              style: TextStyle(
-                                fontSize: 12,
-                                fontWeight: esUrgente && !isAtendido
-                                    ? FontWeight.bold
-                                    : null,
-                                decoration: isAtendido
-                                    ? TextDecoration.lineThrough
-                                    : null,
-                              ),
-                            ),
-                            subtitle: respuestaTecnico.isNotEmpty
-                                ? Text(
-                                    context.l10n.consola(respuestaTecnico),
-                                    style: TextStyle(
-                                        fontSize: 13,
-                                        fontWeight: FontWeight.bold,
-                                        color: context.acento),
-                                  )
-                                : null,
-                          ),
-                        );
-                      },
-                    );
-                  },
-                );
-                // En horizontal (poca altura) una sola columna no deja lugar para
-                // las frases: se ponen al costado del texto y del historial.
-                // Se decide con el alto de la pantalla, no con el de esta caja:
-                // al abrirse el teclado la caja se achica, el diseño cambiaría
-                // a mitad del toque, se recrearía el campo y se cerraría el
-                // teclado.
-                if (MediaQuery.sizeOf(context).height < 500 ||
-                    caja.maxWidth >= 800) {
-                  return Row(
-                    children: [
-                      Expanded(flex: 3, child: grilla),
-                      Expanded(
-                        flex: 2,
-                        child: Column(
-                          children: [
-                            entrada,
-                            const Divider(thickness: 1, height: 1),
-                            etiqueta,
-                            Expanded(child: historial),
-                          ],
-                        ),
-                      ),
-                    ],
-                  );
-                }
-                // La barrita se arrastra hacia abajo o arriba para dar más lugar
-                // a las frases o a "Mis últimos pedidos".
-                return ValueListenableBuilder<double>(
-                  valueListenable: DivisionPedidos.frases,
-                  builder: (context, fraccion, _) => Column(
-                    children: [
-                      Expanded(flex: (fraccion * 1000).round(), child: grilla),
-                      entrada,
-                      GestureDetector(
-                        behavior: HitTestBehavior.opaque,
-                        onVerticalDragStart: (_) =>
-                            _inicioArrastrePedidos = null,
-                        onVerticalDragUpdate: (d) {
-                          final util = caja.maxHeight - 130;
-                          if (util <= 0) return;
-                          DivisionPedidos.frases.value =
-                              DivisionPedidos.limitar(
-                                  DivisionPedidos.frases.value +
-                                      d.delta.dy / util);
-                        },
-                        onVerticalDragEnd: (_) => DivisionPedidos.guardar(
-                            DivisionPedidos.frases.value),
-                        child: Column(
-                          children: [
-                            const Divider(thickness: 1, height: 1),
-                            Padding(
-                              padding: const EdgeInsets.only(top: 6),
-                              child: Container(
-                                width: 40,
-                                height: 4,
-                                decoration: BoxDecoration(
-                                  color: Colors.grey.withValues(alpha: 0.6),
-                                  borderRadius: BorderRadius.circular(2),
+
+                              await FirestoreService.eliminarPedidoIndividual(
+                                  widget.codigoSala, doc.id);
+                            },
+                            child: ListTile(
+                              dense: true,
+                              visualDensity: VisualDensity.compact,
+                              leading: Builder(builder: (context) {
+                                final estado = estadoDePedido(data);
+                                final l = context.l10n;
+                                return Tooltip(
+                                  message: switch (estado) {
+                                    EstadoPedido.atendido => l.pedidoAtendido,
+                                    EstadoPedido.visto => l.pedidoVisto,
+                                    EstadoPedido.enviado => l.pedidoEnviado,
+                                  },
+                                  child: Icon(
+                                    switch (estado) {
+                                      EstadoPedido.atendido =>
+                                        Icons.check_circle,
+                                      EstadoPedido.visto => Icons.done_all,
+                                      EstadoPedido.enviado => esUrgente
+                                          ? Icons.priority_high
+                                          : Icons.access_time_filled,
+                                    },
+                                    color: switch (estado) {
+                                      EstadoPedido.atendido => Colors.green,
+                                      EstadoPedido.visto => Colors.lightBlue,
+                                      EstadoPedido.enviado => esUrgente
+                                          ? Colors.redAccent
+                                          : Colors.orange,
+                                    },
+                                    size: 16,
+                                  ),
+                                );
+                              }),
+                              title: Text(
+                                "${data['pedido']}",
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  fontWeight: esUrgente && !isAtendido
+                                      ? FontWeight.bold
+                                      : null,
+                                  decoration: isAtendido
+                                      ? TextDecoration.lineThrough
+                                      : null,
                                 ),
                               ),
+                              subtitle: respuestaTecnico.isNotEmpty
+                                  ? Text(
+                                      context.l10n.consola(respuestaTecnico),
+                                      style: TextStyle(
+                                          fontSize: 13,
+                                          fontWeight: FontWeight.bold,
+                                          color: context.acento),
+                                    )
+                                  : null,
                             ),
-                            etiqueta,
-                          ],
+                          );
+                        },
+                      );
+                    },
+                  );
+                  // En horizontal (poca altura) una sola columna no deja lugar para
+                  // las frases: se ponen al costado del texto y del historial.
+                  // Se decide con el alto de la pantalla, no con el de esta caja:
+                  // al abrirse el teclado la caja se achica, el diseño cambiaría
+                  // a mitad del toque, se recrearía el campo y se cerraría el
+                  // teclado.
+                  if (MediaQuery.sizeOf(context).height < 500 ||
+                      caja.maxWidth >= 800) {
+                    return Row(
+                      children: [
+                        Expanded(flex: 3, child: grilla),
+                        Expanded(
+                          flex: 2,
+                          child: Column(
+                            children: [
+                              entrada,
+                              const Divider(thickness: 1, height: 1),
+                              etiqueta,
+                              Expanded(child: historial),
+                            ],
+                          ),
                         ),
-                      ),
-                      Expanded(
-                          flex: ((1 - fraccion) * 1000).round(),
-                          child: historial),
-                    ],
-                  ),
-                );
-              }),
+                      ],
+                    );
+                  }
+                  // La barrita se arrastra hacia abajo o arriba para dar más lugar
+                  // a las frases o a "Mis últimos pedidos".
+                  return ValueListenableBuilder<double>(
+                    valueListenable: DivisionPedidos.frases,
+                    builder: (context, fraccion, _) => Column(
+                      children: [
+                        Expanded(
+                            flex: (fraccion * 1000).round(), child: grilla),
+                        entrada,
+                        GestureDetector(
+                          behavior: HitTestBehavior.opaque,
+                          onVerticalDragStart: (_) =>
+                              _inicioArrastrePedidos = null,
+                          onVerticalDragUpdate: (d) {
+                            final util = caja.maxHeight - 130;
+                            if (util <= 0) return;
+                            DivisionPedidos.frases.value =
+                                DivisionPedidos.limitar(
+                                    DivisionPedidos.frases.value +
+                                        d.delta.dy / util);
+                          },
+                          onVerticalDragEnd: (_) => DivisionPedidos.guardar(
+                              DivisionPedidos.frases.value),
+                          child: Column(
+                            children: [
+                              const Divider(thickness: 1, height: 1),
+                              Padding(
+                                padding: const EdgeInsets.only(top: 6),
+                                child: Container(
+                                  width: 40,
+                                  height: 4,
+                                  decoration: BoxDecoration(
+                                    color: Colors.grey.withValues(alpha: 0.6),
+                                    borderRadius: BorderRadius.circular(2),
+                                  ),
+                                ),
+                              ),
+                              etiqueta,
+                            ],
+                          ),
+                        ),
+                        Expanded(
+                            flex: ((1 - fraccion) * 1000).round(),
+                            child: historial),
+                      ],
+                    ),
+                  );
+                }),
+              ),
             ),
-          ),
-          PestanaSala.setlist: SetlistTab(
-            codigoSala: widget.codigoSala,
-            nombreUsuario: widget.userName,
-            onIrAPedidos: _irAPedidos,
-          ),
-          PestanaSala.secuencias: SecuenciasTab(
-            codigoSala: widget.codigoSala,
-            nombreUsuario: widget.userName,
-          ),
-          PestanaSala.escenario: EscenarioTab(codigoSala: widget.codigoSala),
-        }),
+            PestanaSala.setlist: SetlistTab(
+              codigoSala: widget.codigoSala,
+              nombreUsuario: widget.userName,
+              onIrAPedidos: _irAPedidos,
+            ),
+            PestanaSala.secuencias: SecuenciasTab(
+              codigoSala: widget.codigoSala,
+              nombreUsuario: widget.userName,
+            ),
+            PestanaSala.escenario: EscenarioTab(codigoSala: widget.codigoSala),
+          }),
+        ),
       ),
     );
   }
@@ -17823,7 +17858,8 @@ class _SonidistaPageState extends State<SonidistaPage>
     PestanaSala.escenario,
   ];
 
-  List<PestanaSala> _pestanas = _todasLasPestanas;
+  List<PestanaSala> _pestanas =
+      PestanasSalaService.porDefecto(_todasLasPestanas);
 
   /// Último visor de PDF/cifrado abierto desde el setlist, para poder
 
@@ -17858,8 +17894,25 @@ class _SonidistaPageState extends State<SonidistaPage>
       ..addListener(_alCambiarPestana);
 
     PestanasSalaService.cargar('sonidista', _todasLasPestanas).then((elegidas) {
-      if (mounted) _aplicarPestanas(elegidas);
+      if (!mounted) return;
+      _aplicarPestanas(elegidas);
+      setState(() => _pestanasCargadas = true);
     });
+  }
+
+  /// Si ya se leyó qué pestañas eligió la persona.
+  bool _pestanasCargadas = false;
+
+  /// Activa la pestaña Escenario (desde el aviso de la sala) y va a ella.
+  Future<void> _verEscenario() async {
+    final nuevas = [
+      for (final p in _todasLasPestanas)
+        if (_pestanas.contains(p) || p == PestanaSala.escenario) p
+    ];
+    await PestanasSalaService.guardar('sonidista', nuevas);
+    if (!mounted) return;
+    _aplicarPestanas(nuevas);
+    _tabController.animateTo(nuevas.indexOf(PestanaSala.escenario));
   }
 
   @override
@@ -18596,174 +18649,180 @@ class _SonidistaPageState extends State<SonidistaPage>
           );
         },
       ),
-      body: cuerpoDeSala(
-        context: context,
-        controller: _tabController,
-        pestanas: _pestanas,
-        contenido: _contenidoDePestanas({
-          PestanaSala.pedidos: ConBotonVolverAlVisor(
-            visor: _ultimoVisor,
-            arriba: TarjetaTemaActual(codigoSala: widget.codigoSala),
-            child: Listener(
-              onPointerDown: (e) => _inicioArrastrePedidos = e.position,
-              onPointerUp: _manejarSwipeAbajoEnPedidos,
-              child: StreamBuilder<QuerySnapshot>(
-                stream: FirebaseFirestore.instance
-                    .collection('salas')
-                    .doc(widget.codigoSala)
-                    .collection('pedidos')
-                    .orderBy('createdAt', descending: true)
-                    .limit(kMaximoPedidosVisibles)
-                    .snapshots(),
-                builder: (context, snapshot) {
-                  if (snapshot.hasError) {
-                    return Center(
-                        child: Text(
-                            context.l10n.errorDeConexion('${snapshot.error}')));
-                  }
+      body: AvisoEscenarioDeSala(
+        codigoSala: widget.codigoSala,
+        pestanaOculta:
+            _pestanasCargadas && !_pestanas.contains(PestanaSala.escenario),
+        alVer: _verEscenario,
+        child: cuerpoDeSala(
+          context: context,
+          controller: _tabController,
+          pestanas: _pestanas,
+          contenido: _contenidoDePestanas({
+            PestanaSala.pedidos: ConBotonVolverAlVisor(
+              visor: _ultimoVisor,
+              arriba: TarjetaTemaActual(codigoSala: widget.codigoSala),
+              child: Listener(
+                onPointerDown: (e) => _inicioArrastrePedidos = e.position,
+                onPointerUp: _manejarSwipeAbajoEnPedidos,
+                child: StreamBuilder<QuerySnapshot>(
+                  stream: FirebaseFirestore.instance
+                      .collection('salas')
+                      .doc(widget.codigoSala)
+                      .collection('pedidos')
+                      .orderBy('createdAt', descending: true)
+                      .limit(kMaximoPedidosVisibles)
+                      .snapshots(),
+                  builder: (context, snapshot) {
+                    if (snapshot.hasError) {
+                      return Center(
+                          child: Text(context.l10n
+                              .errorDeConexion('${snapshot.error}')));
+                    }
 
-                  if (!snapshot.hasData) {
-                    return const Center(child: CircularProgressIndicator());
-                  }
+                    if (!snapshot.hasData) {
+                      return const Center(child: CircularProgressIndicator());
+                    }
 
-                  final docs = snapshot.data!.docs;
+                    final docs = snapshot.data!.docs;
 
-                  if (docs.isEmpty) {
-                    return Center(child: Text(context.l10n.esperandoPedidos));
-                  }
+                    if (docs.isEmpty) {
+                      return Center(child: Text(context.l10n.esperandoPedidos));
+                    }
 
-                  if (!_agruparPorRol) {
-                    return ListView.separated(
-                      itemCount: docs.length,
-                      separatorBuilder: (_, __) => const Divider(height: 1),
-                      itemBuilder: (context, i) => _buildPedidoTile(docs[i]),
-                    );
-                  }
+                    if (!_agruparPorRol) {
+                      return ListView.separated(
+                        itemCount: docs.length,
+                        separatorBuilder: (_, __) => const Divider(height: 1),
+                        itemBuilder: (context, i) => _buildPedidoTile(docs[i]),
+                      );
+                    }
 
-                  final grupos = <String, List<QueryDocumentSnapshot>>{};
+                    final grupos = <String, List<QueryDocumentSnapshot>>{};
 
-                  for (final d in docs) {
-                    final rol =
-                        ((d.data() as Map<String, dynamic>)['rol'] ?? 'Otro')
-                            .toString();
+                    for (final d in docs) {
+                      final rol =
+                          ((d.data() as Map<String, dynamic>)['rol'] ?? 'Otro')
+                              .toString();
 
-                    grupos.putIfAbsent(rol, () => []).add(d);
-                  }
+                      grupos.putIfAbsent(rol, () => []).add(d);
+                    }
 
-                  final rolesOrdenados = grupos.keys.toList()..sort();
+                    final rolesOrdenados = grupos.keys.toList()..sort();
 
-                  return ListView(
-                    children: [
-                      for (final rol in rolesOrdenados) ...[
-                        Container(
-                          width: double.infinity,
-                          color: _colorPorRemitente(rol, rol)
-                              .withValues(alpha: 0.15),
-                          padding: const EdgeInsets.symmetric(
-                              horizontal: 12, vertical: 6),
-                          child: Text(
-                            '${rolParaMostrar(context.l10n, rol)} (${grupos[rol]!.length})',
-                            style: const TextStyle(
-                                fontWeight: FontWeight.bold,
-                                fontSize: 12,
-                                letterSpacing: 1),
+                    return ListView(
+                      children: [
+                        for (final rol in rolesOrdenados) ...[
+                          Container(
+                            width: double.infinity,
+                            color: _colorPorRemitente(rol, rol)
+                                .withValues(alpha: 0.15),
+                            padding: const EdgeInsets.symmetric(
+                                horizontal: 12, vertical: 6),
+                            child: Text(
+                              '${rolParaMostrar(context.l10n, rol)} (${grupos[rol]!.length})',
+                              style: const TextStyle(
+                                  fontWeight: FontWeight.bold,
+                                  fontSize: 12,
+                                  letterSpacing: 1),
+                            ),
                           ),
-                        ),
-                        for (final d in grupos[rol]!) _buildPedidoTile(d),
+                          for (final d in grupos[rol]!) _buildPedidoTile(d),
+                        ],
                       ],
-                    ],
-                  );
-                },
+                    );
+                  },
+                ),
               ),
             ),
-          ),
-          PestanaSala.historial: StreamBuilder<QuerySnapshot>(
-            stream: FirebaseFirestore.instance
-                .collection('salas')
-                .doc(widget.codigoSala)
-                .collection('pedidos')
-                .where('atendido', isEqualTo: true)
-                // Solo los últimos: sin tope, cada pedido atendido nuevo
-                // releía todo el historial. Usa el índice (atendido,
-                // createdAt desc) de firestore.indexes.json.
-                .orderBy('createdAt', descending: true)
-                .limit(kMaximoPedidosVisibles)
-                .snapshots(),
-            builder: (context, snapshot) {
-              if (snapshot.hasError) {
-                return Center(
-                    child: Text(
-                        context.l10n.errorDeConexion('${snapshot.error}')));
-              }
+            PestanaSala.historial: StreamBuilder<QuerySnapshot>(
+              stream: FirebaseFirestore.instance
+                  .collection('salas')
+                  .doc(widget.codigoSala)
+                  .collection('pedidos')
+                  .where('atendido', isEqualTo: true)
+                  // Solo los últimos: sin tope, cada pedido atendido nuevo
+                  // releía todo el historial. Usa el índice (atendido,
+                  // createdAt desc) de firestore.indexes.json.
+                  .orderBy('createdAt', descending: true)
+                  .limit(kMaximoPedidosVisibles)
+                  .snapshots(),
+              builder: (context, snapshot) {
+                if (snapshot.hasError) {
+                  return Center(
+                      child: Text(
+                          context.l10n.errorDeConexion('${snapshot.error}')));
+                }
 
-              if (!snapshot.hasData) {
-                return const Center(child: CircularProgressIndicator());
-              }
+                if (!snapshot.hasData) {
+                  return const Center(child: CircularProgressIndicator());
+                }
 
-              final docs = snapshot.data!.docs.toList()
-                ..sort((a, b) {
-                  final ta = (a.data() as Map<String, dynamic>)['createdAt']
-                      as Timestamp?;
+                final docs = snapshot.data!.docs.toList()
+                  ..sort((a, b) {
+                    final ta = (a.data() as Map<String, dynamic>)['createdAt']
+                        as Timestamp?;
 
-                  final tb = (b.data() as Map<String, dynamic>)['createdAt']
-                      as Timestamp?;
+                    final tb = (b.data() as Map<String, dynamic>)['createdAt']
+                        as Timestamp?;
 
-                  if (ta == null || tb == null) return 0;
+                    if (ta == null || tb == null) return 0;
 
-                  return tb.compareTo(ta);
-                });
+                    return tb.compareTo(ta);
+                  });
 
-              if (docs.isEmpty) {
-                return Center(
-                    child: Text(context.l10n.todaviaNoAtendisteNingunPedido,
-                        style: const TextStyle(color: Colors.grey)));
-              }
+                if (docs.isEmpty) {
+                  return Center(
+                      child: Text(context.l10n.todaviaNoAtendisteNingunPedido,
+                          style: const TextStyle(color: Colors.grey)));
+                }
 
-              return ListView.separated(
-                itemCount: docs.length,
-                separatorBuilder: (_, __) => const Divider(height: 1),
-                itemBuilder: (context, i) {
-                  final data = docs[i].data() as Map<String, dynamic>;
+                return ListView.separated(
+                  itemCount: docs.length,
+                  separatorBuilder: (_, __) => const Divider(height: 1),
+                  itemBuilder: (context, i) {
+                    final data = docs[i].data() as Map<String, dynamic>;
 
-                  final respuestaActual = data['respuesta'] ?? '';
+                    final respuestaActual = data['respuesta'] ?? '';
 
-                  return ListTile(
-                    leading:
-                        const Icon(Icons.check_circle, color: Colors.green),
-                    title: Text('${data['pedido']}',
-                        style: const TextStyle(
-                            decoration: TextDecoration.lineThrough)),
-                    subtitle: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                            '${data['nombre']} (${rolParaMostrar(context.l10n, '${data['rol']}')})'),
-                        if (respuestaActual.isNotEmpty)
-                          Text(context.l10n.tuRespuesta(respuestaActual),
-                              style: TextStyle(
-                                  color: context.acento,
-                                  fontSize: 12,
-                                  fontWeight: FontWeight.w500)),
-                      ],
-                    ),
-                  );
-                },
-              );
-            },
-          ),
-          PestanaSala.setlist: SetlistTab(
-            codigoSala: widget.codigoSala,
-            nombreUsuario: 'Sonidista',
-            onIrAPedidos: _irAPedidos,
-            esSonidista: true,
-          ),
-          PestanaSala.secuencias: SecuenciasTab(
-            codigoSala: widget.codigoSala,
-            nombreUsuario: 'Sonidista',
-            esSonidista: true,
-          ),
-          PestanaSala.escenario: EscenarioTab(codigoSala: widget.codigoSala),
-        }),
+                    return ListTile(
+                      leading:
+                          const Icon(Icons.check_circle, color: Colors.green),
+                      title: Text('${data['pedido']}',
+                          style: const TextStyle(
+                              decoration: TextDecoration.lineThrough)),
+                      subtitle: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                              '${data['nombre']} (${rolParaMostrar(context.l10n, '${data['rol']}')})'),
+                          if (respuestaActual.isNotEmpty)
+                            Text(context.l10n.tuRespuesta(respuestaActual),
+                                style: TextStyle(
+                                    color: context.acento,
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.w500)),
+                        ],
+                      ),
+                    );
+                  },
+                );
+              },
+            ),
+            PestanaSala.setlist: SetlistTab(
+              codigoSala: widget.codigoSala,
+              nombreUsuario: 'Sonidista',
+              onIrAPedidos: _irAPedidos,
+              esSonidista: true,
+            ),
+            PestanaSala.secuencias: SecuenciasTab(
+              codigoSala: widget.codigoSala,
+              nombreUsuario: 'Sonidista',
+              esSonidista: true,
+            ),
+            PestanaSala.escenario: EscenarioTab(codigoSala: widget.codigoSala),
+          }),
+        ),
       ),
     );
   }

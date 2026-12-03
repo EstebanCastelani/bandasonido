@@ -81,6 +81,42 @@ fue un programa que escribe con su propia sesión, no otra pantalla.
 Además: el segundo músico no pudo editar el escenario ni crear eventos (403).
 **Sin pasar:** M-02, M-08, M-12, M-13, M-14, M-15 y toda la columna Web.
 
+### Segunda tanda: celular y web a la vez (3-dic-2026)
+Celular (dueña) y web `--release` (segundo músico) contra emuladores locales.
+
+| # | Resultado |
+|---|---|
+| M-01 | Pasa: la web ve en vivo lo que agrega el celular |
+| M-02 | Pasa tras corregir: avisa y no pisa lo del otro dispositivo (el "otro" fue un programa) |
+| M-04 | Pasa: la nota escrita en la web aparece en el celular |
+| M-05 | Web: la vista previa se ve legible (no se probó descargar) |
+| M-06 | Pasa: el monitoreo guardado en la web aparece en el celular |
+| M-08 | Pasa: "hay reunión ese día" (grupo y reunión cargados en el emulador) |
+| M-09 | Pasa: mismo tiempo en las dos pantallas y la web no controla; sin probar el aviso de cambio de bloque |
+| M-12 | Pasa: la sala vieja con escenario queda; la vieja vacía se quita |
+| M-13 | Pasa: en otra sala no se ve nada del escenario anterior |
+| M-15 | Parcial: pedido web → celular → atendido, y setlist en el celular. Sin probar secuencias |
+
+Defectos corregidos en M-02: al recargar (o al llegar un cambio de otro
+dispositivo) los campos de texto seguían mostrando lo anterior, y ante un
+conflicto se ofrecía además "Reintentar", que no servía.
+
+**Sin pasar:** M-14 (letra grande y TalkBack), secuencias de M-15, aviso de
+cambio de bloque, y crear/editar como dueña desde la web.
+
+### Letra grande (3-dic-2026)
+Redmi con la letra del sistema en 1,5 (restaurada a 1,0 al terminar).
+
+| # | Resultado |
+|---|---|
+| M-14 | Letra grande: pasan el plano, la Input List, Monitoreo y la ficha del evento; todo se alcanza deslizando. Detalle menor: en el selector "Monitor" se recorta apenas la parte baja de las letras |
+
+**M-14 sin pasar:** TalkBack.
+
+Desde esta versión la pestaña **Escenario viene desactivada** y se activa en
+"Elegir qué ver en la sala"; para las pruebas de arriba hay que activarla
+primero en cada dispositivo.
+
 ## 3. Antes de publicar
 - ☐ Subir la versión (hoy el CHANGELOG la llama 1.3.4, en preparación; el último
   código publicado es 8).
