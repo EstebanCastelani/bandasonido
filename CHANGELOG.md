@@ -20,6 +20,12 @@ _Etapas 3 y 4 del plan de Escenario (`docs/escenario-etapa-1.md` y `docs/escenar
 - "La web no recibe eventos ni monitoreo": **no es un error de la versión publicada.** Solo pasa en compilaciones web `--profile` (`cloud_firestore_web` 5.7.3 junto con `firebase_core_web` 3.12.0 hace que cada lista nueva cancele la anterior). En `--release` se comprobó contra los emuladores que llegan. Para probar la web no usar `--profile`.
 - 908 pruebas de la app. **Falta confirmar en el celular** el margen inferior y el nombre del PDF.
 
+### Actualización desde Google Play (3-dic-2026)
+- Al abrir la app en Android, si Play tiene una versión nueva aparece **su pantalla de actualización a pantalla completa** (paquete `in_app_update`). Si se cierra, la app sigue funcionando y se vuelve a ofrecer en la próxima apertura: no bloquea a nadie. Sin red, en la web o en un APK que no viene de Play no hace nada.
+- Funciona **desde la versión que la incluye**: las anteriores no se ven afectadas.
+- 5 pruebas de la lógica; el APK de release compila. **No se pudo probar contra Play**: hace falta instalar esta versión desde la prueba cerrada y publicar después una con código mayor.
+- Retoque: la fila del fondo del plano ya no tapa el rótulo "FONDO DEL ESCENARIO".
+
 ### Escenario (nuevo)
 - **Pestaña "Escenario" en la sala**: plano 2D donde la banda ubica a cada integrante e instrumento (voz, corista, guitarra, bajo, teclado, batería, percusión, monitor de piso y "otro"), con nombre, integrante, canal, micrófono o conexión y notas. Hasta 40 elementos; las posiciones se guardan como proporción del escenario, así se ven igual en cualquier pantalla.
 - **Dueño del escenario:** quien lo crea (con cuenta registrada) es el único que lo edita; el resto de la sala lo consulta. Se hace cumplir en `firestore.rules` (versión que sube de a uno: un guardado desde un dispositivo desactualizado se rechaza y la app avisa "El escenario cambió en otro dispositivo").

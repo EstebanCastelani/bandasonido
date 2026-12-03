@@ -50,6 +50,7 @@ import 'package:mobile_scanner/mobile_scanner.dart';
 import 'package:appsonido_frontend/escenario.dart';
 import 'package:firebase_analytics/firebase_analytics.dart';
 import 'package:url_launcher/url_launcher.dart';
+import 'package:in_app_update/in_app_update.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 
 import 'package:share_plus/share_plus.dart';
@@ -314,6 +315,42 @@ void main() async {
   await DivisionPedidos.cargar();
 
   runApp(const SoundCheckProApp());
+  // Con la primera pantalla ya dibujada, para no demorar el arranque.
+  WidgetsBinding.instance
+      .addPostFrameCallback((_) => unawaited(ActualizacionPlay.revisar()));
+}
+
+/// Al abrir la app, si Google Play tiene una versión nueva muestra su pantalla
+/// de actualización a pantalla completa (se descarga e instala sin salir). Si la
+/// persona la cierra, sigue usando la app: a minutos de un show nadie debe
+/// quedarse afuera, y se vuelve a ofrecer la próxima vez que la abra. En la web,
+/// sin conexión o en una instalación que no es de Play no hace nada.
+class ActualizacionPlay {
+  /// Los parámetros son para las pruebas; sin ellos se usa Google Play.
+  static Future<void> revisar({
+    Future<AppUpdateInfo> Function()? consultar,
+    Future<void> Function()? actualizar,
+  }) async {
+    if (kIsWeb || defaultTargetPlatform != TargetPlatform.android) return;
+    try {
+      final info = await (consultar ?? InAppUpdate.checkForUpdate)();
+      if (!hayQueOfrecer(info)) return;
+      if (actualizar != null) {
+        await actualizar();
+      } else {
+        await InAppUpdate.performImmediateUpdate();
+      }
+    } catch (e) {
+      debugPrint('No se pudo buscar actualizaciones: $e');
+    }
+  }
+
+  /// Hay una versión nueva que se puede instalar ya, o quedó una a medias.
+  static bool hayQueOfrecer(AppUpdateInfo info) =>
+      info.updateAvailability ==
+          UpdateAvailability.developerTriggeredUpdateInProgress ||
+      (info.updateAvailability == UpdateAvailability.updateAvailable &&
+          info.immediateUpdateAllowed);
 }
 
 // --- MODELOS Y CONSTANTES ---

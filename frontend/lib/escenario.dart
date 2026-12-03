@@ -726,8 +726,8 @@ const int _anchoLibre = 270, _altoLibre = 390;
 ({int x, int y})? _lugarLibre(
     TipoElemento tipo, List<ElementoEscenario> existentes) {
   final filas = tipo == TipoElemento.monitor
-      ? const [920, 500, 80]
-      : const [500, 80, 920];
+      ? const [920, 500, 110]
+      : const [500, 110, 920];
   for (final y in filas) {
     for (final x in const [333, 667, 0, 1000]) {
       if (existentes.every((e) =>
