@@ -1,7 +1,7 @@
 # Sound Check Pro (AppSonido): auditoría técnica y contexto general para otra IA
 
 > **Para qué sirve este archivo.** Es un resumen autocontenido del proyecto: qué es, cómo está construido, en qué estado está y qué riesgos tiene. Está pensado para que una IA (o una persona nueva) pueda trabajar sin haber visto la conversación que lo originó.
-> **Fecha de la auditoría:** 2-dic-2026. **Rama auditada:** `desarrollo` (último commit: `8a90e62`, más el cambio del correo de soporte a `checkprosound@gmail.com`, todavía sin commitear). **Versión del código:** 1.3.3 (código 8).
+> **Fecha de la auditoría:** 2-dic-2026. **Rama auditada:** `desarrollo` (último commit: `54757d4`, que incluye el correo de soporte `checkprosound@gmail.com` y la primera versión de este documento). **Actualizado el 2-dic-2026** (estado de Git, hoja de ruta de producto e idiomas). **Versión del código:** 1.3.3 (código 8).
 > **Alcance y límites.** Se revisó el repositorio, se corrieron las pruebas y se compilaron la web y el paquete de Android. **No** se auditó el contenido de las consolas de Firebase, Cloudflare ni Google Play (solo lo que el repo y la documentación dicen de ellas), ni se hizo una prueba de intrusión. Los hallazgos son del código y de la configuración versionada. Lo que no se pudo verificar está marcado como *no verificado*.
 > **Qué NO hay acá:** claves, contraseñas ni datos personales. Las claves públicas de Firebase están en el código a propósito (se protegen con reglas). La clave de firma de Android vive fuera del repositorio.
 > **Documento hermano:** `CONTEXTO_PARA_IA.md` (≈1.600 líneas, historia detallada, decisiones y deudas). Este archivo es la versión corta y auditada; ante una duda de detalle, ir a ese.
@@ -265,11 +265,12 @@ Para volver a restringir lo Pro hay que cambiar **cuatro cosas a la vez**: `kFun
 
 ## 12. Estado actual y ramas
 
-- **Ramas:** `main` (publicada en GitHub Pages), `desarrollo` (trabajo; ≈9 commits por delante de lo subido a GitHub en la fecha de la auditoría), `respaldo-pre-1.3.2` (local, copia previa a limpiar un correo de un historial; se puede borrar).
+- **Ramas:** `main` (publicada en GitHub Pages), `desarrollo` (trabajo; **10 commits por delante** de lo subido a GitHub: nada de la 1.3.3 está en `origin`), `respaldo-pre-1.3.2` (local, copia previa a limpiar un correo de un historial; se puede borrar).
 - **1.3.2 (código 7):** publicada en la web y en GitHub (`main`, tag `v1.3.2`); en Play, enviada a revisión de la prueba cerrada.
 - **1.3.3 (código 8):** armada (web y `.aab` firmado), **sin publicar y sin probar en celular**. Contiene: estadísticas opcionales, sala de ejemplo, pantalla Acerca de, mensajes del sonidista como tarjeta, aviso de sin conexión en la consola, ortografía de acordes por tono, exportar setlist con tonalidad, reglas con validación de pedidos (sin publicar), CI ampliada y pruebas nuevas.
 - **Correo de soporte:** `checkprosound@gmail.com` (constante `kCorreoSoporte`).
-- **Sin commitear al momento de escribir esto:** el cambio del correo de soporte y este documento; además `docs/respaldo-frases-esteban-2026-11-15.txt` (respaldo personal, no subir).
+- **Sin commitear al momento de escribir esto:** solo `docs/respaldo-frases-esteban-2026-11-15.txt` (respaldo personal de frases; el repo es público, no subir sin que el dueño lo pida). Todo lo demás está commiteado en `desarrollo`.
+- **Idiomas:** el código vigente trae **5** archivos de traducción (`es`, `en`, `pt`, `fr`, `it`). `CONTEXTO_PARA_IA.md` §5 ítem 25 menciona una ampliación a 12 idiomas hecha en octubre y otro ítem posterior la reduce a 5; si alguien habla de 12, verificar contra `frontend/lib/l10n/`.
 - **Play:** cuenta verificada; hace falta una prueba cerrada con testers durante 14 días antes de pedir producción (el dueño avisa cuándo).
 
 ---
@@ -358,6 +359,17 @@ Gravedad: **Alta** = puede causar daño real o bloquea crecer; **Media** = riesg
 
 ---
 
+### 14.1 Hoja de ruta de producto (plan de evolución)
+
+Existe un documento de planificación fuera del repositorio (`PLAN_EVOLUCION_SOUND_CHECK_PRO.md`, en el escritorio del dueño, 2-dic-2026; **no está versionado y no autoriza cambios ni commits**). Resumen:
+
+- **Dirección:** pasar de "comunicación músico–sonidista" a una **plataforma integral para preparar y ejecutar ensayos y shows**, evolucionando la app actual sin reescribirla. Público: músicos/bandas y sonidistas.
+- **Primera prioridad: módulo Escenario** (plano del escenario con elementos, integrantes e instrumentos, guardado y consulta por el sonidista). Después: Input List automática → Rider técnico en PDF → preferencias de monitoreo → eventos/shows → cronómetro e historial; funciones avanzadas (modo local, consolas digitales, 3D) solo como exploración.
+- **Estructura:** 12 etapas (0 a 11), cada una cerrada con revisión del dueño. **La primera tarea autorizada es solo la Etapa 0** (leer documentación, revisar Git, correr pruebas, mapear lo reutilizable e informar) y luego detenerse.
+- **Decisiones de producto aún abiertas** (no asumir): plano 2D vs vista ilustrada; a quién pertenece el escenario (sala, evento o plantilla con copias); quién edita y quién consulta; si el sonidista puede proponer cambios; coordenadas libres o grilla; catálogo inicial.
+- **Restricciones que repite:** no dividir `main.dart`; sin backend, base de datos ni proveedor de archivos nuevos; no cambiar el modelo de acceso a salas sin aprobación; permisos validados en `firestore.rules` y no solo en pantalla; pruebas y traducciones por cada cambio; ni commit, ni push, ni despliegues sin orden explícita.
+- **Relación con esta auditoría:** el plan asume que los hallazgos S1 (código de sala como única llave), S2 (App Check apagado) y S4 (cualquiera escribe "a todos") se evalúan **antes** de habilitar edición de datos técnicos por rol; el módulo Escenario hace más urgente la decisión sobre membresía real por sala.
+
 ## 15. Cómo trabajar en este proyecto (reglas para una IA)
 
 **Reglas explícitas del dueño (`AGENTS.md`):**
@@ -423,6 +435,7 @@ Gravedad: **Alta** = puede causar daño real o bloquea crecer; **Media** = riesg
 | `AUDITORIA_*.md` | Auditorías de usabilidad, testing y calidad (anteriores a esta) |
 | `docs/lanzamiento-1.3.3.md` | Guía de publicación de la 1.3.3 y notas para Play |
 | `docs/plan-de-pruebas-1.3.2.md` | Plan y resultados de pruebas con dos cuentas |
+| `PLAN_EVOLUCION_SOUND_CHECK_PRO.md` (fuera del repo, en el escritorio del dueño) | Hoja de ruta de producto: módulo Escenario y plataforma integral (ver 14.1) |
 | `worker/README.md`, `rules-tests/README.md`, `simulador/README.md` | Detalle de cada subproyecto |
 
 ---

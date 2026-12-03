@@ -1,5 +1,6 @@
 // Accesibilidad: cada botón tiene una etiqueta que un lector de pantalla puede
 // leer y un área táctil de al menos 48 px (guías de Android).
+import 'package:appsonido_frontend/escenario.dart';
 import 'package:appsonido_frontend/l10n/app_localizations.dart';
 import 'package:appsonido_frontend/main.dart';
 import 'package:flutter/material.dart';
@@ -22,10 +23,41 @@ Widget _app(Widget Function(BuildContext) contenido) => MaterialApp(
       }),
     );
 
+const _escenarioDeEjemplo = Escenario(
+  nombre: 'Escenario de la sala',
+  duenoUid: 'u1',
+  version: 1,
+  elementos: [
+    ElementoEscenario(
+        id: 'a',
+        tipo: TipoElemento.voz,
+        x: 500,
+        y: 700,
+        integrante: 'Valeria',
+        canal: 1),
+    ElementoEscenario(
+        id: 'b', tipo: TipoElemento.guitarra, x: 150, y: 450, canal: 2),
+    ElementoEscenario(id: 'c', tipo: TipoElemento.bajo, x: 850, y: 450),
+    ElementoEscenario(
+        id: 'd', tipo: TipoElemento.bateria, x: 500, y: 200, canal: 5),
+    ElementoEscenario(id: 'e', tipo: TipoElemento.monitor, x: 120, y: 850),
+  ],
+);
+
 final Map<String, Widget Function(BuildContext)> _pantallas = {
   'Acerca de': (_) => const AcercaDeScreen(),
   'Sala de ejemplo': (_) => const SalaEjemploScreen(),
   'Estadísticas': (_) => const EstadisticasScreen(),
+  'Escenario (editor)': (_) => Scaffold(
+      body: EscenarioEditor(
+          escenario: _escenarioDeEjemplo,
+          soloLectura: false,
+          alGuardar: (_) async {})),
+  'Escenario (consulta)': (_) => Scaffold(
+      body: EscenarioEditor(
+          escenario: _escenarioDeEjemplo,
+          soloLectura: true,
+          alGuardar: (_) async {})),
   'Menú ☰': (_) =>
       const Align(alignment: Alignment.topRight, child: MenuHamburguesa()),
 };
@@ -56,7 +88,16 @@ void main() {
           locale: const Locale('es'),
           home: Builder(builder: (context) {
             L10n.t = AppLocalizations.of(context);
-            return const AcercaDeScreen();
+            return Scaffold(
+                body: ListView(children: [
+              const SizedBox(height: 420, child: AcercaDeScreen()),
+              SizedBox(
+                  height: 600,
+                  child: EscenarioEditor(
+                      escenario: _escenarioDeEjemplo,
+                      soloLectura: false,
+                      alGuardar: (_) async {})),
+            ]));
           }),
         ));
         await tester.pumpAndSettle();

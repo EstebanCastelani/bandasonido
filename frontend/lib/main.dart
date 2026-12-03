@@ -47,8 +47,10 @@ import 'package:http/http.dart' as http;
 import 'package:path_provider/path_provider.dart';
 
 import 'package:mobile_scanner/mobile_scanner.dart';
+import 'package:appsonido_frontend/escenario.dart';
 import 'package:firebase_analytics/firebase_analytics.dart';
 import 'package:url_launcher/url_launcher.dart';
+import 'package:in_app_update/in_app_update.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 
 import 'package:share_plus/share_plus.dart';
@@ -313,6 +315,42 @@ void main() async {
   await DivisionPedidos.cargar();
 
   runApp(const SoundCheckProApp());
+  // Con la primera pantalla ya dibujada, para no demorar el arranque.
+  WidgetsBinding.instance
+      .addPostFrameCallback((_) => unawaited(ActualizacionPlay.revisar()));
+}
+
+/// Al abrir la app, si Google Play tiene una versión nueva muestra su pantalla
+/// de actualización a pantalla completa (se descarga e instala sin salir). Si la
+/// persona la cierra, sigue usando la app: a minutos de un show nadie debe
+/// quedarse afuera, y se vuelve a ofrecer la próxima vez que la abra. En la web,
+/// sin conexión o en una instalación que no es de Play no hace nada.
+class ActualizacionPlay {
+  /// Los parámetros son para las pruebas; sin ellos se usa Google Play.
+  static Future<void> revisar({
+    Future<AppUpdateInfo> Function()? consultar,
+    Future<void> Function()? actualizar,
+  }) async {
+    if (kIsWeb || defaultTargetPlatform != TargetPlatform.android) return;
+    try {
+      final info = await (consultar ?? InAppUpdate.checkForUpdate)();
+      if (!hayQueOfrecer(info)) return;
+      if (actualizar != null) {
+        await actualizar();
+      } else {
+        await InAppUpdate.performImmediateUpdate();
+      }
+    } catch (e) {
+      debugPrint('No se pudo buscar actualizaciones: $e');
+    }
+  }
+
+  /// Hay una versión nueva que se puede instalar ya, o quedó una a medias.
+  static bool hayQueOfrecer(AppUpdateInfo info) =>
+      info.updateAvailability ==
+          UpdateAvailability.developerTriggeredUpdateInProgress ||
+      (info.updateAvailability == UpdateAvailability.updateAvailable &&
+          info.immediateUpdateAllowed);
 }
 
 // --- MODELOS Y CONSTANTES ---
@@ -564,7 +602,7 @@ void irAlSalirDeSala(BuildContext context, {bool volverAMisSalas = false}) {
 
 /// Versión de la app que se muestra en Configuración. Tiene que coincidir
 /// con `version:` de pubspec.yaml (lo verifica una prueba).
-const String kVersionApp = '1.3.3';
+const String kVersionApp = '1.3.4';
 
 /// Dirección pública de la versión web (para armar el enlace de una sala).
 const String kUrlWeb =
@@ -2671,15 +2709,60 @@ class AuthService {
         !u.emailVerified;
   }
 
+  /// Pide que los correos de la cuenta (verificar, restablecer la contraseña)
+  /// salgan en el idioma de la app. Si no se puede, sale el del proyecto.
+  static Future<void> _correosEnElIdiomaDeLaApp() async {
+    try {
+      await _auth.setLanguageCode(L10n.t.localeName);
+    } catch (e) {
+      debugPrint('No se pudo fijar el idioma de los correos: $e');
+    }
+  }
+
+  static const _claveVerificacionEnviada = 'verificacion_enviada_';
+
+  /// Cuenta a la que ya se le está mandando el correo en esta sesión.
+  static String? _verificacionEnviadaA;
+
   /// Manda el correo para verificar la cuenta (no falla si no se puede).
   static Future<bool> enviarVerificacionDeCorreo() async {
+    final uid = _auth.currentUser?.uid;
+    _verificacionEnviadaA = uid;
     try {
+      await _correosEnElIdiomaDeLaApp();
       await _auth.currentUser?.sendEmailVerification();
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setInt('$_claveVerificacionEnviada$uid',
+          DateTime.now().millisecondsSinceEpoch);
       return true;
     } catch (e) {
+      _verificacionEnviadaA = null;
       debugPrint('No se pudo enviar el correo de verificación: $e');
       return false;
     }
+  }
+
+  /// Manda el correo de verificación salvo que ya haya salido hace menos de
+  /// una hora (para no mandar uno cada vez que se abre la app). Devuelve false
+  /// solo si hacía falta mandarlo y no se pudo.
+  static Future<bool> enviarVerificacionSiHaceFalta() async {
+    final uid = _auth.currentUser?.uid;
+    if (uid == null || _verificacionEnviadaA == uid) return true;
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final antes = prefs.getInt('$_claveVerificacionEnviada$uid') ?? 0;
+      final hace = DateTime.now().millisecondsSinceEpoch - antes;
+      if (hace < const Duration(hours: 1).inMilliseconds) return true;
+    } catch (_) {}
+    return enviarVerificacionDeCorreo();
+  }
+
+  /// True si hay que frenar en la pantalla "Verificá tu correo": cuenta con
+  /// contraseña que, aun preguntándole al servidor, sigue sin verificar.
+  static Future<bool> faltaVerificarCorreo() async {
+    if (!correoSinVerificar) return false;
+    return !await refrescarVerificacion()
+        .timeout(const Duration(seconds: 8), onTimeout: () => false);
   }
 
   /// Vuelve a leer la cuenta y, si ya verificó el correo, renueva la sesión
@@ -2705,8 +2788,9 @@ class AuthService {
         email: email.trim(), password: password);
   }
 
-  static Future<void> sendPasswordResetEmail(String email) {
-    return _auth.sendPasswordResetEmail(email: email.trim());
+  static Future<void> sendPasswordResetEmail(String email) async {
+    await _correosEnElIdiomaDeLaApp();
+    await _auth.sendPasswordResetEmail(email: email.trim());
   }
 
   static Future<void> signOut() async {
@@ -3153,7 +3237,7 @@ class MisSalasService {
       if (!salaPudoCaducar(ultimo, DateTime.now())) return false;
       final sala =
           FirebaseFirestore.instance.collection('salas').doc(codigoSala);
-      for (final sub in ['pedidos', 'setlist', 'secuencias']) {
+      for (final sub in ['pedidos', 'setlist', 'secuencias', 'escenario']) {
         final r = await sala.collection(sub).limit(1).get();
         if (r.docs.isNotEmpty) return false;
       }
@@ -3248,8 +3332,21 @@ class CuentaService {
       await _borrarArchivo(a);
     }
 
-    // Presencia en las salas donde estuvo (para que no quede su nombre).
+    // Escenarios que creó (marcados en mis_salas al crearlos): se borran con la cuenta.
     for (final sala in porColeccion['mis_salas']!.docs) {
+      if (sala.data()['escenarioDueno'] == true) {
+        await EscenarioService.eliminarSiEsDueno(sala.id, uid);
+      }
+    }
+
+    // Presencia y preferencias de monitoreo en las salas donde estuvo (para que
+    // no quede su nombre).
+    for (final sala in porColeccion['mis_salas']!.docs) {
+      try {
+        await EscenarioService.eliminarMonitoreo(sala.id, uid);
+      } catch (e) {
+        debugPrint('No se pudo borrar el monitoreo en ${sala.id}: $e');
+      }
       try {
         await fs
             .collection('salas')
@@ -6106,6 +6203,15 @@ class _SplashScreenState extends State<SplashScreen> {
     // Quien estaba como invitado (versiones anteriores) tiene que registrarse.
     await AuthService.descartarInvitado();
     if (!mounted) return;
+    // Sin el correo verificado no se entra a la app (ni a una sala guardada).
+    if (await AuthService.faltaVerificarCorreo()) {
+      if (!mounted) return;
+      AuthService.salaPendiente ??= codigoDeSalaDesdeUri(Uri.base);
+      Navigator.pushReplacement(context,
+          MaterialPageRoute(builder: (_) => const VerificarCorreoScreen()));
+      return;
+    }
+    if (!mounted) return;
     try {
       final prefs = await SharedPreferences.getInstance();
 
@@ -6687,19 +6793,15 @@ class _AuthScreenState extends State<AuthScreen> {
 
   Future<void> _irAIngreso() async {
     if (!mounted) return;
-
     final nav = Navigator.of(context);
-    nav.pushAndRemoveUntil(
-      MaterialPageRoute(builder: (_) => const IngressMenuScreen()),
-      (route) => false,
-    );
-    // Si venía de un enlace o un QR de sala, se sigue hacia esa sala.
-    final sala = AuthService.salaPendiente;
-    if (sala != null) {
-      AuthService.salaPendiente = null;
-      nav.push(MaterialPageRoute(
-          builder: (_) => UnirmeSalaScreen(codigoInicial: sala)));
+    if (await AuthService.faltaVerificarCorreo()) {
+      nav.pushAndRemoveUntil(
+        MaterialPageRoute(builder: (_) => const VerificarCorreoScreen()),
+        (route) => false,
+      );
+      return;
     }
+    irAlInicioConCuenta(nav);
   }
 
   void _mostrarError(Object error) {
@@ -6767,17 +6869,7 @@ class _AuthScreenState extends State<AuthScreen> {
     setState(() => _procesando = true);
 
     try {
-      final credential = await AuthService.signInWithGoogle();
-
-      final user = credential.user;
-
-      if (user != null) {
-        final perfil = await UsuarioService.obtenerPerfil(user.uid);
-
-        if (perfil == null && mounted) {
-          await _completarPerfilGoogle(user);
-        }
-      }
+      await entrarConGoogle(context);
 
       await _irAIngreso();
     } catch (e) {
@@ -6785,67 +6877,6 @@ class _AuthScreenState extends State<AuthScreen> {
     } finally {
       if (mounted) setState(() => _procesando = false);
     }
-  }
-
-  Future<void> _completarPerfilGoogle(User user) async {
-    final nombreController =
-        TextEditingController(text: user.displayName ?? '');
-
-    final rolController = TextEditingController();
-
-    final formKey = GlobalKey<FormState>();
-
-    await showDialog<void>(
-      context: context,
-      barrierDismissible: false,
-      builder: (context) => AlertDialog(
-        scrollable: true,
-        title: Text(context.l10n.completaTuPerfil),
-        content: Form(
-          key: formKey,
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              TextFormField(
-                controller: nombreController,
-                decoration: InputDecoration(labelText: context.l10n.tuNombre),
-                validator: (v) => (v == null || v.trim().isEmpty)
-                    ? context.l10n.requerido
-                    : null,
-              ),
-              const SizedBox(height: 12),
-              TextFormField(
-                controller: rolController,
-                decoration: InputDecoration(
-                    labelText: context.l10n.tuRolEjSonidistaGuitarrista),
-                validator: (v) => (v == null || v.trim().isEmpty)
-                    ? context.l10n.requerido
-                    : null,
-              ),
-            ],
-          ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () async {
-              if (!(formKey.currentState?.validate() ?? false)) return;
-
-              await UsuarioService.guardarPerfil(
-                uid: user.uid,
-                nombre: nombreController.text.trim(),
-                rol: rolController.text.trim(),
-                email: user.email,
-              );
-
-              await FrasesService.copiarFrasesBaseParaUsuario(user.uid);
-
-              if (context.mounted) Navigator.pop(context);
-            },
-            child: Text(context.l10n.guardar),
-          ),
-        ],
-      ),
-    );
   }
 
   Future<void> _olvideMiContrasena() async {
@@ -9336,6 +9367,8 @@ class _EscuchaCompartidosState extends State<EscuchaCompartidos> {
   }
 
   Future<void> _atender() async {
+    // Sin el correo verificado no se abre nada: quedan pendientes.
+    if (AuthService.correoSinVerificar) return;
     final todos = await ArchivosCompartidos.tomar();
     if (todos.isEmpty) return;
     final contexto = navegadorGlobal.currentContext;
@@ -11504,7 +11537,8 @@ enum PestanaSala {
   pedidos,
   historial,
   setlist,
-  secuencias;
+  secuencias,
+  escenario;
 
   /// Texto en el selector, en el idioma de la app.
   String nombre(AppLocalizations l) => switch (this) {
@@ -11512,6 +11546,7 @@ enum PestanaSala {
         PestanaSala.historial => l.pestanaHistorial,
         PestanaSala.setlist => l.pestanaSetlist,
         PestanaSala.secuencias => l.pestanaSecuencias,
+        PestanaSala.escenario => l.escenarioPestana,
       };
 
   /// Texto de la pestaña (mayúsculas donde el idioma las tiene).
@@ -11574,15 +11609,22 @@ Widget cuerpoDeSala({
 class PestanasSalaService {
   static String _clave(String pantalla) => 'pestanas_sala_$pantalla';
 
+  /// Lo que se ve sin haber elegido nada: todo menos el Escenario, que se
+  /// activa desde el selector de pestañas cuando se lo quiere usar.
+  static List<PestanaSala> porDefecto(List<PestanaSala> todas) => [
+        for (final p in todas)
+          if (p != PestanaSala.escenario) p
+      ];
+
   /// Las pestañas elegidas, en el orden de [todas]. Si nunca se eligió nada
-  /// (o lo guardado ya no sirve), todas.
+  /// (o lo guardado ya no sirve), las de [porDefecto].
   static Future<List<PestanaSala>> cargar(
       String pantalla, List<PestanaSala> todas) async {
     final prefs = await SharedPreferences.getInstance();
     final guardadas = prefs.getStringList(_clave(pantalla));
-    if (guardadas == null) return todas;
+    if (guardadas == null) return porDefecto(todas);
     final elegidas = todas.where((p) => guardadas.contains(p.name)).toList();
-    return elegidas.isEmpty ? todas : elegidas;
+    return elegidas.isEmpty ? porDefecto(todas) : elegidas;
   }
 
   static Future<void> guardar(
@@ -11704,10 +11746,12 @@ class _RequestScreenState extends State<RequestScreen>
   static const _todasLasPestanas = [
     PestanaSala.pedidos,
     PestanaSala.setlist,
-    PestanaSala.secuencias
+    PestanaSala.secuencias,
+    PestanaSala.escenario
   ];
 
-  List<PestanaSala> _pestanas = _todasLasPestanas;
+  List<PestanaSala> _pestanas =
+      PestanasSalaService.porDefecto(_todasLasPestanas);
 
   /// Último visor de PDF/cifrado abierto desde el setlist, para poder
 
@@ -11740,8 +11784,25 @@ class _RequestScreenState extends State<RequestScreen>
     _tabController = TabController(length: _pestanas.length, vsync: this);
 
     PestanasSalaService.cargar('musico', _todasLasPestanas).then((elegidas) {
-      if (mounted) _aplicarPestanas(elegidas);
+      if (!mounted) return;
+      _aplicarPestanas(elegidas);
+      setState(() => _pestanasCargadas = true);
     });
+  }
+
+  /// Si ya se leyó qué pestañas eligió la persona.
+  bool _pestanasCargadas = false;
+
+  /// Activa la pestaña Escenario (desde el aviso de la sala) y va a ella.
+  Future<void> _verEscenario() async {
+    final nuevas = [
+      for (final p in _todasLasPestanas)
+        if (_pestanas.contains(p) || p == PestanaSala.escenario) p
+    ];
+    await PestanasSalaService.guardar('musico', nuevas);
+    if (!mounted) return;
+    _aplicarPestanas(nuevas);
+    _tabController.animateTo(nuevas.indexOf(PestanaSala.escenario));
   }
 
   @override
@@ -12254,306 +12315,317 @@ class _RequestScreenState extends State<RequestScreen>
           visor: _ultimoVisor,
           controlador: _tabController,
           pestanas: _pestanas),
-      body: cuerpoDeSala(
-        context: context,
-        controller: _tabController,
-        pestanas: _pestanas,
-        contenido: _contenidoDePestanas({
-          PestanaSala.pedidos: ConBotonVolverAlVisor(
-            visor: _ultimoVisor,
-            child: Listener(
-              onPointerDown: (e) => _inicioArrastrePedidos = e.position,
-              onPointerUp: _manejarSwipeAbajoEnPedidos,
-              child: LayoutBuilder(builder: (context, caja) {
-                final grilla = Builder(builder: (context) {
-                  final user = AuthService.currentUser;
+      body: AvisoEscenarioDeSala(
+        codigoSala: widget.codigoSala,
+        pestanaOculta:
+            _pestanasCargadas && !_pestanas.contains(PestanaSala.escenario),
+        alVer: _verEscenario,
+        child: cuerpoDeSala(
+          context: context,
+          controller: _tabController,
+          pestanas: _pestanas,
+          contenido: _contenidoDePestanas({
+            PestanaSala.pedidos: ConBotonVolverAlVisor(
+              visor: _ultimoVisor,
+              child: Listener(
+                onPointerDown: (e) => _inicioArrastrePedidos = e.position,
+                onPointerUp: _manejarSwipeAbajoEnPedidos,
+                child: LayoutBuilder(builder: (context, caja) {
+                  final grilla = Builder(builder: (context) {
+                    final user = AuthService.currentUser;
 
-                  if (user == null || user.isAnonymous) {
-                    return _construirGridFrases(
-                        AppConstants.pedidosRapidos(context.l10n));
-                  }
+                    if (user == null || user.isAnonymous) {
+                      return _construirGridFrases(
+                          AppConstants.pedidosRapidos(context.l10n));
+                    }
 
-                  return StreamBuilder<List<String>?>(
-                    stream: FuentesService.streamFuentes(user.uid),
-                    builder: (context, snapFuentes) =>
-                        StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
-                      stream: FrasesService.streamFrases(user.uid),
-                      builder: (context, snapshot) {
-                        final docs = snapshot.data?.docs;
+                    return StreamBuilder<List<String>?>(
+                      stream: FuentesService.streamFuentes(user.uid),
+                      builder: (context, snapFuentes) =>
+                          StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
+                        stream: FrasesService.streamFrases(user.uid),
+                        builder: (context, snapshot) {
+                          final docs = snapshot.data?.docs;
 
-                        final pedidosRapidos = (docs == null || docs.isEmpty)
-                            ? AppConstants.pedidosRapidos(context.l10n)
-                            : docs
-                                .map((d) => d.data()['texto'] as String)
-                                .toList();
+                          final pedidosRapidos = (docs == null || docs.isEmpty)
+                              ? AppConstants.pedidosRapidos(context.l10n)
+                              : docs
+                                  .map((d) => d.data()['texto'] as String)
+                                  .toList();
 
-                        return _construirGridFrases(
-                            pedidosRapidos, snapFuentes.data);
-                      },
-                    ),
-                  );
-                });
-                final entrada = Padding(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-                  child: Row(
-                    children: [
-                      Expanded(
-                        child: TextField(
-                          controller: _customPedidoController,
-                          style: const TextStyle(fontSize: 14),
-                          inputFormatters: [
-                            LengthLimitingTextInputFormatter(
-                                kMaxCaracteresPedido)
-                          ],
-                          textInputAction: TextInputAction.send,
-                          onSubmitted: (t) {
-                            _enviarMensaje(t);
+                          return _construirGridFrases(
+                              pedidosRapidos, snapFuentes.data);
+                        },
+                      ),
+                    );
+                  });
+                  final entrada = Padding(
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: TextField(
+                            controller: _customPedidoController,
+                            style: const TextStyle(fontSize: 14),
+                            inputFormatters: [
+                              LengthLimitingTextInputFormatter(
+                                  kMaxCaracteresPedido)
+                            ],
+                            textInputAction: TextInputAction.send,
+                            onSubmitted: (t) {
+                              _enviarMensaje(t);
+
+                              _customPedidoController.clear();
+                            },
+                            decoration: InputDecoration(
+                              hintText:
+                                  context.l10n.escribirPedidoPersonalizado,
+                              isDense: true,
+                              contentPadding: const EdgeInsets.symmetric(
+                                  horizontal: 12, vertical: 10),
+                              border: const OutlineInputBorder(),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 4),
+                        IconButton(
+                          icon: Icon(Icons.priority_high,
+                              color:
+                                  _esUrgente ? Colors.redAccent : Colors.grey),
+                          tooltip: _esUrgente
+                              ? context.l10n.pedidoUrgenteActivado
+                              : context.l10n.marcarElProximoPedidoComo,
+                          onPressed: () =>
+                              setState(() => _esUrgente = !_esUrgente),
+                        ),
+                        const SizedBox(width: 4),
+                        IconButton.filled(
+                          icon: const Icon(Icons.send, size: 18),
+                          style: _esUrgente
+                              ? IconButton.styleFrom(
+                                  backgroundColor: Colors.redAccent)
+                              : null,
+                          onPressed: () {
+                            _enviarMensaje(_customPedidoController.text);
 
                             _customPedidoController.clear();
                           },
-                          decoration: InputDecoration(
-                            hintText: context.l10n.escribirPedidoPersonalizado,
-                            isDense: true,
-                            contentPadding: const EdgeInsets.symmetric(
-                                horizontal: 12, vertical: 10),
-                            border: const OutlineInputBorder(),
-                          ),
                         ),
-                      ),
-                      const SizedBox(width: 4),
-                      IconButton(
-                        icon: Icon(Icons.priority_high,
-                            color: _esUrgente ? Colors.redAccent : Colors.grey),
-                        tooltip: _esUrgente
-                            ? context.l10n.pedidoUrgenteActivado
-                            : context.l10n.marcarElProximoPedidoComo,
-                        onPressed: () =>
-                            setState(() => _esUrgente = !_esUrgente),
-                      ),
-                      const SizedBox(width: 4),
-                      IconButton.filled(
-                        icon: const Icon(Icons.send, size: 18),
-                        style: _esUrgente
-                            ? IconButton.styleFrom(
-                                backgroundColor: Colors.redAccent)
-                            : null,
-                        onPressed: () {
-                          _enviarMensaje(_customPedidoController.text);
+                      ],
+                    ),
+                  );
+                  final etiqueta = Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 6),
+                      child: Text(context.l10n.misUltimosPedidos,
+                          style: const TextStyle(
+                              fontSize: 12,
+                              color: Colors.grey,
+                              letterSpacing: 1.1)));
+                  final historial = StreamBuilder<QuerySnapshot>(
+                    stream: FirebaseFirestore.instance
+                        .collection('salas')
+                        .doc(widget.codigoSala)
+                        .collection('pedidos')
+                        .where('nombre', isEqualTo: widget.userName)
+                        .orderBy('createdAt', descending: true)
+                        .limit(10)
+                        .snapshots(),
+                    builder: (context, snapshot) {
+                      if (snapshot.hasError) {
+                        return Center(
+                            child: Text(
+                                context.l10n.error(
+                                    mensajeError(context.l10n, snapshot.error)),
+                                style: const TextStyle(fontSize: 14)));
+                      }
 
-                          _customPedidoController.clear();
-                        },
-                      ),
-                    ],
-                  ),
-                );
-                final etiqueta = Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 6),
-                    child: Text(context.l10n.misUltimosPedidos,
-                        style: const TextStyle(
-                            fontSize: 12,
-                            color: Colors.grey,
-                            letterSpacing: 1.1)));
-                final historial = StreamBuilder<QuerySnapshot>(
-                  stream: FirebaseFirestore.instance
-                      .collection('salas')
-                      .doc(widget.codigoSala)
-                      .collection('pedidos')
-                      .where('nombre', isEqualTo: widget.userName)
-                      .orderBy('createdAt', descending: true)
-                      .limit(10)
-                      .snapshots(),
-                  builder: (context, snapshot) {
-                    if (snapshot.hasError) {
-                      return Center(
-                          child: Text(
-                              context.l10n.error(
-                                  mensajeError(context.l10n, snapshot.error)),
-                              style: const TextStyle(fontSize: 14)));
-                    }
+                      if (!snapshot.hasData) {
+                        return const Center(child: CircularProgressIndicator());
+                      }
 
-                    if (!snapshot.hasData) {
-                      return const Center(child: CircularProgressIndicator());
-                    }
+                      final docs = snapshot.data!.docs;
 
-                    final docs = snapshot.data!.docs;
+                      if (docs.isEmpty) {
+                        return Center(
+                            child: Text(context.l10n.sinPedidosPropios,
+                                style: const TextStyle(
+                                    color: Colors.grey, fontSize: 14)));
+                      }
 
-                    if (docs.isEmpty) {
-                      return Center(
-                          child: Text(context.l10n.sinPedidosPropios,
-                              style: const TextStyle(
-                                  color: Colors.grey, fontSize: 14)));
-                    }
+                      return ListView.builder(
+                        itemCount: docs.length,
+                        itemBuilder: (context, i) {
+                          final doc = docs[i];
 
-                    return ListView.builder(
-                      itemCount: docs.length,
-                      itemBuilder: (context, i) {
-                        final doc = docs[i];
+                          final data = doc.data() as Map<String, dynamic>;
 
-                        final data = doc.data() as Map<String, dynamic>;
+                          final isAtendido = data['atendido'] ?? false;
 
-                        final isAtendido = data['atendido'] ?? false;
+                          final esUrgente = data['urgente'] ?? false;
 
-                        final esUrgente = data['urgente'] ?? false;
+                          final respuestaTecnico = data['respuesta'] ?? '';
 
-                        final respuestaTecnico = data['respuesta'] ?? '';
-
-                        return GestureDetector(
-                          onLongPress: () async {
-                            ScaffoldMessenger.of(context).showSnackBar(
-                              SnackBar(
-                                content: Text(context.l10n
-                                    .eliminandoPedido(data['pedido'])),
-                                duration: const Duration(seconds: 2),
-                                backgroundColor: Colors.redAccent,
-                              ),
-                            );
-
-                            await FirestoreService.eliminarPedidoIndividual(
-                                widget.codigoSala, doc.id);
-                          },
-                          child: ListTile(
-                            dense: true,
-                            visualDensity: VisualDensity.compact,
-                            leading: Builder(builder: (context) {
-                              final estado = estadoDePedido(data);
-                              final l = context.l10n;
-                              return Tooltip(
-                                message: switch (estado) {
-                                  EstadoPedido.atendido => l.pedidoAtendido,
-                                  EstadoPedido.visto => l.pedidoVisto,
-                                  EstadoPedido.enviado => l.pedidoEnviado,
-                                },
-                                child: Icon(
-                                  switch (estado) {
-                                    EstadoPedido.atendido => Icons.check_circle,
-                                    EstadoPedido.visto => Icons.done_all,
-                                    EstadoPedido.enviado => esUrgente
-                                        ? Icons.priority_high
-                                        : Icons.access_time_filled,
-                                  },
-                                  color: switch (estado) {
-                                    EstadoPedido.atendido => Colors.green,
-                                    EstadoPedido.visto => Colors.lightBlue,
-                                    EstadoPedido.enviado => esUrgente
-                                        ? Colors.redAccent
-                                        : Colors.orange,
-                                  },
-                                  size: 16,
+                          return GestureDetector(
+                            onLongPress: () async {
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                SnackBar(
+                                  content: Text(context.l10n
+                                      .eliminandoPedido(data['pedido'])),
+                                  duration: const Duration(seconds: 2),
+                                  backgroundColor: Colors.redAccent,
                                 ),
                               );
-                            }),
-                            title: Text(
-                              "${data['pedido']}",
-                              style: TextStyle(
-                                fontSize: 12,
-                                fontWeight: esUrgente && !isAtendido
-                                    ? FontWeight.bold
-                                    : null,
-                                decoration: isAtendido
-                                    ? TextDecoration.lineThrough
-                                    : null,
-                              ),
-                            ),
-                            subtitle: respuestaTecnico.isNotEmpty
-                                ? Text(
-                                    context.l10n.consola(respuestaTecnico),
-                                    style: TextStyle(
-                                        fontSize: 13,
-                                        fontWeight: FontWeight.bold,
-                                        color: context.acento),
-                                  )
-                                : null,
-                          ),
-                        );
-                      },
-                    );
-                  },
-                );
-                // En horizontal (poca altura) una sola columna no deja lugar para
-                // las frases: se ponen al costado del texto y del historial.
-                // Se decide con el alto de la pantalla, no con el de esta caja:
-                // al abrirse el teclado la caja se achica, el diseño cambiaría
-                // a mitad del toque, se recrearía el campo y se cerraría el
-                // teclado.
-                if (MediaQuery.sizeOf(context).height < 500 ||
-                    caja.maxWidth >= 800) {
-                  return Row(
-                    children: [
-                      Expanded(flex: 3, child: grilla),
-                      Expanded(
-                        flex: 2,
-                        child: Column(
-                          children: [
-                            entrada,
-                            const Divider(thickness: 1, height: 1),
-                            etiqueta,
-                            Expanded(child: historial),
-                          ],
-                        ),
-                      ),
-                    ],
-                  );
-                }
-                // La barrita se arrastra hacia abajo o arriba para dar más lugar
-                // a las frases o a "Mis últimos pedidos".
-                return ValueListenableBuilder<double>(
-                  valueListenable: DivisionPedidos.frases,
-                  builder: (context, fraccion, _) => Column(
-                    children: [
-                      Expanded(flex: (fraccion * 1000).round(), child: grilla),
-                      entrada,
-                      GestureDetector(
-                        behavior: HitTestBehavior.opaque,
-                        onVerticalDragStart: (_) =>
-                            _inicioArrastrePedidos = null,
-                        onVerticalDragUpdate: (d) {
-                          final util = caja.maxHeight - 130;
-                          if (util <= 0) return;
-                          DivisionPedidos.frases.value =
-                              DivisionPedidos.limitar(
-                                  DivisionPedidos.frases.value +
-                                      d.delta.dy / util);
-                        },
-                        onVerticalDragEnd: (_) => DivisionPedidos.guardar(
-                            DivisionPedidos.frases.value),
-                        child: Column(
-                          children: [
-                            const Divider(thickness: 1, height: 1),
-                            Padding(
-                              padding: const EdgeInsets.only(top: 6),
-                              child: Container(
-                                width: 40,
-                                height: 4,
-                                decoration: BoxDecoration(
-                                  color: Colors.grey.withValues(alpha: 0.6),
-                                  borderRadius: BorderRadius.circular(2),
+
+                              await FirestoreService.eliminarPedidoIndividual(
+                                  widget.codigoSala, doc.id);
+                            },
+                            child: ListTile(
+                              dense: true,
+                              visualDensity: VisualDensity.compact,
+                              leading: Builder(builder: (context) {
+                                final estado = estadoDePedido(data);
+                                final l = context.l10n;
+                                return Tooltip(
+                                  message: switch (estado) {
+                                    EstadoPedido.atendido => l.pedidoAtendido,
+                                    EstadoPedido.visto => l.pedidoVisto,
+                                    EstadoPedido.enviado => l.pedidoEnviado,
+                                  },
+                                  child: Icon(
+                                    switch (estado) {
+                                      EstadoPedido.atendido =>
+                                        Icons.check_circle,
+                                      EstadoPedido.visto => Icons.done_all,
+                                      EstadoPedido.enviado => esUrgente
+                                          ? Icons.priority_high
+                                          : Icons.access_time_filled,
+                                    },
+                                    color: switch (estado) {
+                                      EstadoPedido.atendido => Colors.green,
+                                      EstadoPedido.visto => Colors.lightBlue,
+                                      EstadoPedido.enviado => esUrgente
+                                          ? Colors.redAccent
+                                          : Colors.orange,
+                                    },
+                                    size: 16,
+                                  ),
+                                );
+                              }),
+                              title: Text(
+                                "${data['pedido']}",
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  fontWeight: esUrgente && !isAtendido
+                                      ? FontWeight.bold
+                                      : null,
+                                  decoration: isAtendido
+                                      ? TextDecoration.lineThrough
+                                      : null,
                                 ),
                               ),
+                              subtitle: respuestaTecnico.isNotEmpty
+                                  ? Text(
+                                      context.l10n.consola(respuestaTecnico),
+                                      style: TextStyle(
+                                          fontSize: 13,
+                                          fontWeight: FontWeight.bold,
+                                          color: context.acento),
+                                    )
+                                  : null,
                             ),
-                            etiqueta,
-                          ],
+                          );
+                        },
+                      );
+                    },
+                  );
+                  // En horizontal (poca altura) una sola columna no deja lugar para
+                  // las frases: se ponen al costado del texto y del historial.
+                  // Se decide con el alto de la pantalla, no con el de esta caja:
+                  // al abrirse el teclado la caja se achica, el diseño cambiaría
+                  // a mitad del toque, se recrearía el campo y se cerraría el
+                  // teclado.
+                  if (MediaQuery.sizeOf(context).height < 500 ||
+                      caja.maxWidth >= 800) {
+                    return Row(
+                      children: [
+                        Expanded(flex: 3, child: grilla),
+                        Expanded(
+                          flex: 2,
+                          child: Column(
+                            children: [
+                              entrada,
+                              const Divider(thickness: 1, height: 1),
+                              etiqueta,
+                              Expanded(child: historial),
+                            ],
+                          ),
                         ),
-                      ),
-                      Expanded(
-                          flex: ((1 - fraccion) * 1000).round(),
-                          child: historial),
-                    ],
-                  ),
-                );
-              }),
+                      ],
+                    );
+                  }
+                  // La barrita se arrastra hacia abajo o arriba para dar más lugar
+                  // a las frases o a "Mis últimos pedidos".
+                  return ValueListenableBuilder<double>(
+                    valueListenable: DivisionPedidos.frases,
+                    builder: (context, fraccion, _) => Column(
+                      children: [
+                        Expanded(
+                            flex: (fraccion * 1000).round(), child: grilla),
+                        entrada,
+                        GestureDetector(
+                          behavior: HitTestBehavior.opaque,
+                          onVerticalDragStart: (_) =>
+                              _inicioArrastrePedidos = null,
+                          onVerticalDragUpdate: (d) {
+                            final util = caja.maxHeight - 130;
+                            if (util <= 0) return;
+                            DivisionPedidos.frases.value =
+                                DivisionPedidos.limitar(
+                                    DivisionPedidos.frases.value +
+                                        d.delta.dy / util);
+                          },
+                          onVerticalDragEnd: (_) => DivisionPedidos.guardar(
+                              DivisionPedidos.frases.value),
+                          child: Column(
+                            children: [
+                              const Divider(thickness: 1, height: 1),
+                              Padding(
+                                padding: const EdgeInsets.only(top: 6),
+                                child: Container(
+                                  width: 40,
+                                  height: 4,
+                                  decoration: BoxDecoration(
+                                    color: Colors.grey.withValues(alpha: 0.6),
+                                    borderRadius: BorderRadius.circular(2),
+                                  ),
+                                ),
+                              ),
+                              etiqueta,
+                            ],
+                          ),
+                        ),
+                        Expanded(
+                            flex: ((1 - fraccion) * 1000).round(),
+                            child: historial),
+                      ],
+                    ),
+                  );
+                }),
+              ),
             ),
-          ),
-          PestanaSala.setlist: SetlistTab(
-            codigoSala: widget.codigoSala,
-            nombreUsuario: widget.userName,
-            onIrAPedidos: _irAPedidos,
-          ),
-          PestanaSala.secuencias: SecuenciasTab(
-            codigoSala: widget.codigoSala,
-            nombreUsuario: widget.userName,
-          ),
-        }),
+            PestanaSala.setlist: SetlistTab(
+              codigoSala: widget.codigoSala,
+              nombreUsuario: widget.userName,
+              onIrAPedidos: _irAPedidos,
+            ),
+            PestanaSala.secuencias: SecuenciasTab(
+              codigoSala: widget.codigoSala,
+              nombreUsuario: widget.userName,
+            ),
+            PestanaSala.escenario: EscenarioTab(codigoSala: widget.codigoSala),
+          }),
+        ),
       ),
     );
   }
@@ -14919,6 +14991,8 @@ class _MiRepertorioScreenState extends State<MiRepertorioScreen> {
         XFile.fromData(Uint8List.fromList(utf8.encode(texto)),
             mimeType: respaldo ? 'application/json' : 'text/plain',
             name: nombre)
+      ], fileNameOverrides: [
+        nombre
       ]);
     } catch (_) {
       await Clipboard.setData(ClipboardData(text: texto));
@@ -17781,9 +17855,11 @@ class _SonidistaPageState extends State<SonidistaPage>
     PestanaSala.historial,
     PestanaSala.setlist,
     PestanaSala.secuencias,
+    PestanaSala.escenario,
   ];
 
-  List<PestanaSala> _pestanas = _todasLasPestanas;
+  List<PestanaSala> _pestanas =
+      PestanasSalaService.porDefecto(_todasLasPestanas);
 
   /// Último visor de PDF/cifrado abierto desde el setlist, para poder
 
@@ -17818,8 +17894,25 @@ class _SonidistaPageState extends State<SonidistaPage>
       ..addListener(_alCambiarPestana);
 
     PestanasSalaService.cargar('sonidista', _todasLasPestanas).then((elegidas) {
-      if (mounted) _aplicarPestanas(elegidas);
+      if (!mounted) return;
+      _aplicarPestanas(elegidas);
+      setState(() => _pestanasCargadas = true);
     });
+  }
+
+  /// Si ya se leyó qué pestañas eligió la persona.
+  bool _pestanasCargadas = false;
+
+  /// Activa la pestaña Escenario (desde el aviso de la sala) y va a ella.
+  Future<void> _verEscenario() async {
+    final nuevas = [
+      for (final p in _todasLasPestanas)
+        if (_pestanas.contains(p) || p == PestanaSala.escenario) p
+    ];
+    await PestanasSalaService.guardar('sonidista', nuevas);
+    if (!mounted) return;
+    _aplicarPestanas(nuevas);
+    _tabController.animateTo(nuevas.indexOf(PestanaSala.escenario));
   }
 
   @override
@@ -18556,173 +18649,180 @@ class _SonidistaPageState extends State<SonidistaPage>
           );
         },
       ),
-      body: cuerpoDeSala(
-        context: context,
-        controller: _tabController,
-        pestanas: _pestanas,
-        contenido: _contenidoDePestanas({
-          PestanaSala.pedidos: ConBotonVolverAlVisor(
-            visor: _ultimoVisor,
-            arriba: TarjetaTemaActual(codigoSala: widget.codigoSala),
-            child: Listener(
-              onPointerDown: (e) => _inicioArrastrePedidos = e.position,
-              onPointerUp: _manejarSwipeAbajoEnPedidos,
-              child: StreamBuilder<QuerySnapshot>(
-                stream: FirebaseFirestore.instance
-                    .collection('salas')
-                    .doc(widget.codigoSala)
-                    .collection('pedidos')
-                    .orderBy('createdAt', descending: true)
-                    .limit(kMaximoPedidosVisibles)
-                    .snapshots(),
-                builder: (context, snapshot) {
-                  if (snapshot.hasError) {
-                    return Center(
-                        child: Text(
-                            context.l10n.errorDeConexion('${snapshot.error}')));
-                  }
+      body: AvisoEscenarioDeSala(
+        codigoSala: widget.codigoSala,
+        pestanaOculta:
+            _pestanasCargadas && !_pestanas.contains(PestanaSala.escenario),
+        alVer: _verEscenario,
+        child: cuerpoDeSala(
+          context: context,
+          controller: _tabController,
+          pestanas: _pestanas,
+          contenido: _contenidoDePestanas({
+            PestanaSala.pedidos: ConBotonVolverAlVisor(
+              visor: _ultimoVisor,
+              arriba: TarjetaTemaActual(codigoSala: widget.codigoSala),
+              child: Listener(
+                onPointerDown: (e) => _inicioArrastrePedidos = e.position,
+                onPointerUp: _manejarSwipeAbajoEnPedidos,
+                child: StreamBuilder<QuerySnapshot>(
+                  stream: FirebaseFirestore.instance
+                      .collection('salas')
+                      .doc(widget.codigoSala)
+                      .collection('pedidos')
+                      .orderBy('createdAt', descending: true)
+                      .limit(kMaximoPedidosVisibles)
+                      .snapshots(),
+                  builder: (context, snapshot) {
+                    if (snapshot.hasError) {
+                      return Center(
+                          child: Text(context.l10n
+                              .errorDeConexion('${snapshot.error}')));
+                    }
 
-                  if (!snapshot.hasData) {
-                    return const Center(child: CircularProgressIndicator());
-                  }
+                    if (!snapshot.hasData) {
+                      return const Center(child: CircularProgressIndicator());
+                    }
 
-                  final docs = snapshot.data!.docs;
+                    final docs = snapshot.data!.docs;
 
-                  if (docs.isEmpty) {
-                    return Center(child: Text(context.l10n.esperandoPedidos));
-                  }
+                    if (docs.isEmpty) {
+                      return Center(child: Text(context.l10n.esperandoPedidos));
+                    }
 
-                  if (!_agruparPorRol) {
-                    return ListView.separated(
-                      itemCount: docs.length,
-                      separatorBuilder: (_, __) => const Divider(height: 1),
-                      itemBuilder: (context, i) => _buildPedidoTile(docs[i]),
-                    );
-                  }
+                    if (!_agruparPorRol) {
+                      return ListView.separated(
+                        itemCount: docs.length,
+                        separatorBuilder: (_, __) => const Divider(height: 1),
+                        itemBuilder: (context, i) => _buildPedidoTile(docs[i]),
+                      );
+                    }
 
-                  final grupos = <String, List<QueryDocumentSnapshot>>{};
+                    final grupos = <String, List<QueryDocumentSnapshot>>{};
 
-                  for (final d in docs) {
-                    final rol =
-                        ((d.data() as Map<String, dynamic>)['rol'] ?? 'Otro')
-                            .toString();
+                    for (final d in docs) {
+                      final rol =
+                          ((d.data() as Map<String, dynamic>)['rol'] ?? 'Otro')
+                              .toString();
 
-                    grupos.putIfAbsent(rol, () => []).add(d);
-                  }
+                      grupos.putIfAbsent(rol, () => []).add(d);
+                    }
 
-                  final rolesOrdenados = grupos.keys.toList()..sort();
+                    final rolesOrdenados = grupos.keys.toList()..sort();
 
-                  return ListView(
-                    children: [
-                      for (final rol in rolesOrdenados) ...[
-                        Container(
-                          width: double.infinity,
-                          color: _colorPorRemitente(rol, rol)
-                              .withValues(alpha: 0.15),
-                          padding: const EdgeInsets.symmetric(
-                              horizontal: 12, vertical: 6),
-                          child: Text(
-                            '${rolParaMostrar(context.l10n, rol)} (${grupos[rol]!.length})',
-                            style: const TextStyle(
-                                fontWeight: FontWeight.bold,
-                                fontSize: 12,
-                                letterSpacing: 1),
+                    return ListView(
+                      children: [
+                        for (final rol in rolesOrdenados) ...[
+                          Container(
+                            width: double.infinity,
+                            color: _colorPorRemitente(rol, rol)
+                                .withValues(alpha: 0.15),
+                            padding: const EdgeInsets.symmetric(
+                                horizontal: 12, vertical: 6),
+                            child: Text(
+                              '${rolParaMostrar(context.l10n, rol)} (${grupos[rol]!.length})',
+                              style: const TextStyle(
+                                  fontWeight: FontWeight.bold,
+                                  fontSize: 12,
+                                  letterSpacing: 1),
+                            ),
                           ),
-                        ),
-                        for (final d in grupos[rol]!) _buildPedidoTile(d),
+                          for (final d in grupos[rol]!) _buildPedidoTile(d),
+                        ],
                       ],
-                    ],
-                  );
-                },
+                    );
+                  },
+                ),
               ),
             ),
-          ),
-          PestanaSala.historial: StreamBuilder<QuerySnapshot>(
-            stream: FirebaseFirestore.instance
-                .collection('salas')
-                .doc(widget.codigoSala)
-                .collection('pedidos')
-                .where('atendido', isEqualTo: true)
-                // Solo los últimos: sin tope, cada pedido atendido nuevo
-                // releía todo el historial. Usa el índice (atendido,
-                // createdAt desc) de firestore.indexes.json.
-                .orderBy('createdAt', descending: true)
-                .limit(kMaximoPedidosVisibles)
-                .snapshots(),
-            builder: (context, snapshot) {
-              if (snapshot.hasError) {
-                return Center(
-                    child: Text(
-                        context.l10n.errorDeConexion('${snapshot.error}')));
-              }
+            PestanaSala.historial: StreamBuilder<QuerySnapshot>(
+              stream: FirebaseFirestore.instance
+                  .collection('salas')
+                  .doc(widget.codigoSala)
+                  .collection('pedidos')
+                  .where('atendido', isEqualTo: true)
+                  // Solo los últimos: sin tope, cada pedido atendido nuevo
+                  // releía todo el historial. Usa el índice (atendido,
+                  // createdAt desc) de firestore.indexes.json.
+                  .orderBy('createdAt', descending: true)
+                  .limit(kMaximoPedidosVisibles)
+                  .snapshots(),
+              builder: (context, snapshot) {
+                if (snapshot.hasError) {
+                  return Center(
+                      child: Text(
+                          context.l10n.errorDeConexion('${snapshot.error}')));
+                }
 
-              if (!snapshot.hasData) {
-                return const Center(child: CircularProgressIndicator());
-              }
+                if (!snapshot.hasData) {
+                  return const Center(child: CircularProgressIndicator());
+                }
 
-              final docs = snapshot.data!.docs.toList()
-                ..sort((a, b) {
-                  final ta = (a.data() as Map<String, dynamic>)['createdAt']
-                      as Timestamp?;
+                final docs = snapshot.data!.docs.toList()
+                  ..sort((a, b) {
+                    final ta = (a.data() as Map<String, dynamic>)['createdAt']
+                        as Timestamp?;
 
-                  final tb = (b.data() as Map<String, dynamic>)['createdAt']
-                      as Timestamp?;
+                    final tb = (b.data() as Map<String, dynamic>)['createdAt']
+                        as Timestamp?;
 
-                  if (ta == null || tb == null) return 0;
+                    if (ta == null || tb == null) return 0;
 
-                  return tb.compareTo(ta);
-                });
+                    return tb.compareTo(ta);
+                  });
 
-              if (docs.isEmpty) {
-                return Center(
-                    child: Text(context.l10n.todaviaNoAtendisteNingunPedido,
-                        style: const TextStyle(color: Colors.grey)));
-              }
+                if (docs.isEmpty) {
+                  return Center(
+                      child: Text(context.l10n.todaviaNoAtendisteNingunPedido,
+                          style: const TextStyle(color: Colors.grey)));
+                }
 
-              return ListView.separated(
-                itemCount: docs.length,
-                separatorBuilder: (_, __) => const Divider(height: 1),
-                itemBuilder: (context, i) {
-                  final data = docs[i].data() as Map<String, dynamic>;
+                return ListView.separated(
+                  itemCount: docs.length,
+                  separatorBuilder: (_, __) => const Divider(height: 1),
+                  itemBuilder: (context, i) {
+                    final data = docs[i].data() as Map<String, dynamic>;
 
-                  final respuestaActual = data['respuesta'] ?? '';
+                    final respuestaActual = data['respuesta'] ?? '';
 
-                  return ListTile(
-                    leading:
-                        const Icon(Icons.check_circle, color: Colors.green),
-                    title: Text('${data['pedido']}',
-                        style: const TextStyle(
-                            decoration: TextDecoration.lineThrough)),
-                    subtitle: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                            '${data['nombre']} (${rolParaMostrar(context.l10n, '${data['rol']}')})'),
-                        if (respuestaActual.isNotEmpty)
-                          Text(context.l10n.tuRespuesta(respuestaActual),
-                              style: TextStyle(
-                                  color: context.acento,
-                                  fontSize: 12,
-                                  fontWeight: FontWeight.w500)),
-                      ],
-                    ),
-                  );
-                },
-              );
-            },
-          ),
-          PestanaSala.setlist: SetlistTab(
-            codigoSala: widget.codigoSala,
-            nombreUsuario: 'Sonidista',
-            onIrAPedidos: _irAPedidos,
-            esSonidista: true,
-          ),
-          PestanaSala.secuencias: SecuenciasTab(
-            codigoSala: widget.codigoSala,
-            nombreUsuario: 'Sonidista',
-            esSonidista: true,
-          ),
-        }),
+                    return ListTile(
+                      leading:
+                          const Icon(Icons.check_circle, color: Colors.green),
+                      title: Text('${data['pedido']}',
+                          style: const TextStyle(
+                              decoration: TextDecoration.lineThrough)),
+                      subtitle: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                              '${data['nombre']} (${rolParaMostrar(context.l10n, '${data['rol']}')})'),
+                          if (respuestaActual.isNotEmpty)
+                            Text(context.l10n.tuRespuesta(respuestaActual),
+                                style: TextStyle(
+                                    color: context.acento,
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.w500)),
+                        ],
+                      ),
+                    );
+                  },
+                );
+              },
+            ),
+            PestanaSala.setlist: SetlistTab(
+              codigoSala: widget.codigoSala,
+              nombreUsuario: 'Sonidista',
+              onIrAPedidos: _irAPedidos,
+              esSonidista: true,
+            ),
+            PestanaSala.secuencias: SecuenciasTab(
+              codigoSala: widget.codigoSala,
+              nombreUsuario: 'Sonidista',
+              esSonidista: true,
+            ),
+            PestanaSala.escenario: EscenarioTab(codigoSala: widget.codigoSala),
+          }),
+        ),
       ),
     );
   }
@@ -20118,6 +20218,290 @@ class _AvisoCorreoSinVerificarState extends State<_AvisoCorreoSinVerificar> {
     return Center(
         child: SingleChildScrollView(
             padding: const EdgeInsets.all(24), child: tarjeta));
+  }
+}
+
+/// Entra con Google y, si es una cuenta nueva, pide completar el perfil.
+Future<void> entrarConGoogle(BuildContext context) async {
+  final credential = await AuthService.signInWithGoogle();
+  final user = credential.user;
+  if (user == null) return;
+  final perfil = await UsuarioService.obtenerPerfil(user.uid);
+  if (perfil == null && context.mounted) {
+    await _completarPerfilGoogle(context, user);
+  }
+}
+
+Future<void> _completarPerfilGoogle(BuildContext context, User user) async {
+  final nombreController = TextEditingController(text: user.displayName ?? '');
+
+  final rolController = TextEditingController();
+
+  final formKey = GlobalKey<FormState>();
+
+  await showDialog<void>(
+    context: context,
+    barrierDismissible: false,
+    builder: (context) => AlertDialog(
+      scrollable: true,
+      title: Text(context.l10n.completaTuPerfil),
+      content: Form(
+        key: formKey,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            TextFormField(
+              controller: nombreController,
+              decoration: InputDecoration(labelText: context.l10n.tuNombre),
+              validator: (v) => (v == null || v.trim().isEmpty)
+                  ? context.l10n.requerido
+                  : null,
+            ),
+            const SizedBox(height: 12),
+            TextFormField(
+              controller: rolController,
+              decoration: InputDecoration(
+                  labelText: context.l10n.tuRolEjSonidistaGuitarrista),
+              validator: (v) => (v == null || v.trim().isEmpty)
+                  ? context.l10n.requerido
+                  : null,
+            ),
+          ],
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () async {
+            if (!(formKey.currentState?.validate() ?? false)) return;
+
+            await UsuarioService.guardarPerfil(
+              uid: user.uid,
+              nombre: nombreController.text.trim(),
+              rol: rolController.text.trim(),
+              email: user.email,
+            );
+
+            await FrasesService.copiarFrasesBaseParaUsuario(user.uid);
+
+            if (context.mounted) Navigator.pop(context);
+          },
+          child: Text(context.l10n.guardar),
+        ),
+      ],
+    ),
+  );
+}
+
+/// Primera pantalla con la cuenta ya lista; si la persona venía de un enlace o
+/// un QR de sala, se sigue hacia esa sala.
+void irAlInicioConCuenta(NavigatorState nav) {
+  nav.pushAndRemoveUntil(
+    MaterialPageRoute(builder: (_) => const IngressMenuScreen()),
+    (route) => false,
+  );
+  final sala = AuthService.salaPendiente;
+  if (sala != null) {
+    AuthService.salaPendiente = null;
+    nav.push(MaterialPageRoute(
+        builder: (_) => UnirmeSalaScreen(codigoInicial: sala)));
+  }
+}
+
+/// Quien se registró con correo y contraseña no entra a la app hasta verificar
+/// el correo. Desde acá puede comprobarlo, pedir otro envío, entrar con Google
+/// (si es un Gmail) o salir para usar otro correo. Al volver a la app desde el
+/// mail se comprueba sola.
+///
+/// Los parámetros son para las pruebas; sin ellos usa la cuenta real.
+class VerificarCorreoScreen extends StatefulWidget {
+  final String? correo;
+  final Future<bool> Function()? comprobar;
+  final Future<bool> Function()? reenviar;
+  final Future<bool> Function()? enviarSiHaceFalta;
+  final Future<void> Function(BuildContext)? conGoogle;
+  final Future<void> Function()? salir;
+  final void Function(BuildContext)? alEntrar;
+
+  const VerificarCorreoScreen({
+    super.key,
+    this.correo,
+    this.comprobar,
+    this.reenviar,
+    this.enviarSiHaceFalta,
+    this.conGoogle,
+    this.salir,
+    this.alEntrar,
+  });
+
+  @override
+  State<VerificarCorreoScreen> createState() => _VerificarCorreoScreenState();
+}
+
+class _VerificarCorreoScreenState extends State<VerificarCorreoScreen>
+    with WidgetsBindingObserver {
+  bool _trabajando = false;
+  bool _entro = false;
+
+  String get _correo => widget.correo ?? AuthService.currentUser?.email ?? '';
+
+  bool get _esGmail {
+    final c = _correo.toLowerCase();
+    return c.endsWith('@gmail.com') || c.endsWith('@googlemail.com');
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      final enviar =
+          widget.enviarSiHaceFalta ?? AuthService.enviarVerificacionSiHaceFalta;
+      if (!await enviar() && mounted) _avisar(context.l10n.errorGenerico);
+    });
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed && !_trabajando) {
+      _comprobar(avisarSiFalta: false);
+    }
+  }
+
+  void _avisar(String texto) => ScaffoldMessenger.of(context)
+    ..hideCurrentSnackBar()
+    ..showSnackBar(SnackBar(content: Text(texto)));
+
+  void _entrar() {
+    if (_entro) return;
+    _entro = true;
+    final alEntrar = widget.alEntrar;
+    if (alEntrar != null) return alEntrar(context);
+    final nav = Navigator.of(context);
+    if (AuthService.salaPendiente != null) {
+      irAlInicioConCuenta(nav);
+    } else {
+      // El arranque retoma una sala guardada, si la había.
+      nav.pushAndRemoveUntil(
+          MaterialPageRoute(builder: (_) => const SplashScreen()),
+          (route) => false);
+    }
+  }
+
+  Future<void> _ocupado(Future<void> Function() tarea) async {
+    if (_trabajando) return;
+    setState(() => _trabajando = true);
+    try {
+      await tarea();
+    } catch (e) {
+      if (mounted) _avisar(AuthService.mensajeError(e));
+    } finally {
+      if (mounted) setState(() => _trabajando = false);
+    }
+  }
+
+  Future<void> _comprobar({bool avisarSiFalta = true}) => _ocupado(() async {
+        final verificado =
+            await (widget.comprobar ?? AuthService.refrescarVerificacion)();
+        if (!mounted) return;
+        if (verificado) {
+          _entrar();
+        } else if (avisarSiFalta) {
+          _avisar(context.l10n.correoTodaviaSinVerificar);
+        }
+      });
+
+  Future<void> _reenviar() => _ocupado(() async {
+        final ok =
+            await (widget.reenviar ?? AuthService.enviarVerificacionDeCorreo)();
+        if (!mounted) return;
+        _avisar(ok
+            ? context.l10n.correoDeVerificacionEnviado(_correo)
+            : context.l10n.errorGenerico);
+      });
+
+  Future<void> _google() => _ocupado(() async {
+        await (widget.conGoogle ?? entrarConGoogle)(context);
+        if (!mounted) return;
+        final verificado =
+            await (widget.comprobar ?? AuthService.refrescarVerificacion)();
+        if (verificado && mounted) _entrar();
+      });
+
+  Future<void> _otroCorreo() => _ocupado(() async {
+        final salir = widget.salir;
+        if (salir != null) return salir();
+        final nav = Navigator.of(context);
+        await AuthService.signOut();
+        await borrarSesionDeSala();
+        nav.pushAndRemoveUntil(
+            MaterialPageRoute(builder: (_) => const BienvenidaScreen()),
+            (route) => false);
+      });
+
+  @override
+  Widget build(BuildContext context) {
+    final l = context.l10n;
+    return Scaffold(
+      body: SafeArea(
+        child: Center(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.all(24),
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 420),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Icon(Icons.mark_email_unread_outlined,
+                      size: 48, color: context.acento),
+                  const SizedBox(height: 12),
+                  Text(l.verificaTuCorreo,
+                      textAlign: TextAlign.center,
+                      style: const TextStyle(
+                          fontWeight: FontWeight.bold, fontSize: 20)),
+                  const SizedBox(height: 12),
+                  Text(l.verificarParaEntrar(_correo),
+                      textAlign: TextAlign.center),
+                  const SizedBox(height: 8),
+                  Text(l.siNoLoVesSpam, textAlign: TextAlign.center),
+                  const SizedBox(height: 20),
+                  // Con borde y no relleno: en la paleta "escenario" el texto
+                  // blanco sobre celeste no alcanza el contraste.
+                  OutlinedButton(
+                      onPressed: _trabajando ? null : _comprobar,
+                      child: Text(l.yaLoVerifique,
+                          style: const TextStyle(fontWeight: FontWeight.bold))),
+                  const SizedBox(height: 8),
+                  OutlinedButton(
+                      onPressed: _trabajando ? null : _reenviar,
+                      child: Text(l.reenviarCorreo)),
+                  if (_esGmail) ...[
+                    const SizedBox(height: 8),
+                    OutlinedButton(
+                        onPressed: _trabajando ? null : _google,
+                        child: Text(l.continuarConGoogle)),
+                  ],
+                  const SizedBox(height: 16),
+                  TextButton(
+                      onPressed: _trabajando ? null : _otroCorreo,
+                      style: TextButton.styleFrom(
+                          foregroundColor:
+                              Theme.of(context).colorScheme.onSurface),
+                      child: Text(l.usarOtroCorreo,
+                          style: const TextStyle(
+                              decoration: TextDecoration.underline))),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
   }
 }
 

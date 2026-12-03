@@ -3311,7 +3311,7 @@ abstract class AppLocalizations {
   /// No description provided for @acercaNovedadesTexto.
   ///
   /// In es, this message translates to:
-  /// **'• Botones del inicio y del menú ☰ a tu gusto: arrastralos donde quieras.\n• Cronograma: el líder puede dejar un mes o una fecha solo para quienes participan.\n• Editor de cifrado: corregí acordes y guardalos para vos o para todos.\n• Cambio de tono más seguro con cifrados de todo tipo.\n• Mensaje del sonidista como tarjeta arriba, sin tapar los acordes.'**
+  /// **'• Escenario de la sala: plano, lista de canales, Rider PDF, monitoreo y eventos con cronómetro. Se activa en «Elegir qué ver en la sala».\n• Si te registraste con correo y contraseña, hay que verificar el correo para entrar.\n• Cuando haya una versión nueva, Google Play te la ofrece al abrir la app.\n• Los PDF se comparten con su nombre y varios arreglos.'**
   String get acercaNovedadesTexto;
 
   /// No description provided for @ejemploTitulo.
@@ -3433,6 +3433,1308 @@ abstract class AppLocalizations {
   /// In es, this message translates to:
   /// **'Sin conexión: puede que no te estén llegando los pedidos. Revisá tu internet.'**
   String get sinConexionAvisoConsola;
+
+  /// No description provided for @escenarioPestana.
+  ///
+  /// In es, this message translates to:
+  /// **'Escenario'**
+  String get escenarioPestana;
+
+  /// No description provided for @escenarioNombreDefecto.
+  ///
+  /// In es, this message translates to:
+  /// **'Escenario de la sala'**
+  String get escenarioNombreDefecto;
+
+  /// No description provided for @escenarioNombre.
+  ///
+  /// In es, this message translates to:
+  /// **'Nombre del escenario'**
+  String get escenarioNombre;
+
+  /// No description provided for @escenarioVacio.
+  ///
+  /// In es, this message translates to:
+  /// **'Todavía no hay escenario en esta sala. Creá el plano para que el sonidista vea cómo está armada la banda.'**
+  String get escenarioVacio;
+
+  /// No description provided for @escenarioNecesitaCuenta.
+  ///
+  /// In es, this message translates to:
+  /// **'Todavía no hay escenario en esta sala. Para crearlo necesitás una cuenta registrada.'**
+  String get escenarioNecesitaCuenta;
+
+  /// No description provided for @escenarioCrear.
+  ///
+  /// In es, this message translates to:
+  /// **'Crear escenario'**
+  String get escenarioCrear;
+
+  /// No description provided for @escenarioErrorCarga.
+  ///
+  /// In es, this message translates to:
+  /// **'No se pudo cargar el escenario.'**
+  String get escenarioErrorCarga;
+
+  /// No description provided for @escenarioGuardado.
+  ///
+  /// In es, this message translates to:
+  /// **'Guardado'**
+  String get escenarioGuardado;
+
+  /// No description provided for @escenarioPendiente.
+  ///
+  /// In es, this message translates to:
+  /// **'Cambios sin guardar'**
+  String get escenarioPendiente;
+
+  /// No description provided for @escenarioGuardando.
+  ///
+  /// In es, this message translates to:
+  /// **'Guardando…'**
+  String get escenarioGuardando;
+
+  /// No description provided for @escenarioSinConexion.
+  ///
+  /// In es, this message translates to:
+  /// **'Sin conexión: se guarda al volver'**
+  String get escenarioSinConexion;
+
+  /// No description provided for @escenarioErrorGuardar.
+  ///
+  /// In es, this message translates to:
+  /// **'No se pudo guardar.'**
+  String get escenarioErrorGuardar;
+
+  /// No description provided for @escenarioConflicto.
+  ///
+  /// In es, this message translates to:
+  /// **'El escenario cambió en otro dispositivo.'**
+  String get escenarioConflicto;
+
+  /// No description provided for @escenarioRecargar.
+  ///
+  /// In es, this message translates to:
+  /// **'Recargar'**
+  String get escenarioRecargar;
+
+  /// No description provided for @escenarioSoloDueno.
+  ///
+  /// In es, this message translates to:
+  /// **'Solo quien creó el escenario puede editarlo.'**
+  String get escenarioSoloDueno;
+
+  /// No description provided for @escenarioPlanoVacio.
+  ///
+  /// In es, this message translates to:
+  /// **'Tocá un elemento de abajo para agregarlo.'**
+  String get escenarioPlanoVacio;
+
+  /// No description provided for @escenarioTocaUnElemento.
+  ///
+  /// In es, this message translates to:
+  /// **'Tocá un elemento del plano para ver sus datos.'**
+  String get escenarioTocaUnElemento;
+
+  /// No description provided for @escenarioFondo.
+  ///
+  /// In es, this message translates to:
+  /// **'FONDO DEL ESCENARIO'**
+  String get escenarioFondo;
+
+  /// No description provided for @escenarioMaximo.
+  ///
+  /// In es, this message translates to:
+  /// **'Llegaste al máximo de {n} elementos.'**
+  String escenarioMaximo(int n);
+
+  /// No description provided for @escenarioCanalN.
+  ///
+  /// In es, this message translates to:
+  /// **'Canal {n}'**
+  String escenarioCanalN(int n);
+
+  /// No description provided for @escenarioCanalCorto.
+  ///
+  /// In es, this message translates to:
+  /// **'Ca {n}'**
+  String escenarioCanalCorto(int n);
+
+  /// No description provided for @escenarioEliminar.
+  ///
+  /// In es, this message translates to:
+  /// **'Eliminar escenario'**
+  String get escenarioEliminar;
+
+  /// No description provided for @escenarioEliminarConfirma.
+  ///
+  /// In es, this message translates to:
+  /// **'¿Eliminar el escenario de esta sala? No se puede deshacer.'**
+  String get escenarioEliminarConfirma;
+
+  /// No description provided for @escenarioElementoNombre.
+  ///
+  /// In es, this message translates to:
+  /// **'Nombre'**
+  String get escenarioElementoNombre;
+
+  /// No description provided for @escenarioElementoIntegrante.
+  ///
+  /// In es, this message translates to:
+  /// **'Integrante'**
+  String get escenarioElementoIntegrante;
+
+  /// No description provided for @escenarioElementoCanal.
+  ///
+  /// In es, this message translates to:
+  /// **'Canal'**
+  String get escenarioElementoCanal;
+
+  /// No description provided for @escenarioElementoConexion.
+  ///
+  /// In es, this message translates to:
+  /// **'Micrófono o conexión'**
+  String get escenarioElementoConexion;
+
+  /// No description provided for @escenarioElementoNotas.
+  ///
+  /// In es, this message translates to:
+  /// **'Notas'**
+  String get escenarioElementoNotas;
+
+  /// No description provided for @escenarioElementoEliminar.
+  ///
+  /// In es, this message translates to:
+  /// **'Eliminar elemento'**
+  String get escenarioElementoEliminar;
+
+  /// No description provided for @escenarioTipoVoz.
+  ///
+  /// In es, this message translates to:
+  /// **'Voz'**
+  String get escenarioTipoVoz;
+
+  /// No description provided for @escenarioTipoCoro.
+  ///
+  /// In es, this message translates to:
+  /// **'Corista'**
+  String get escenarioTipoCoro;
+
+  /// No description provided for @escenarioTipoGuitarra.
+  ///
+  /// In es, this message translates to:
+  /// **'Guitarra'**
+  String get escenarioTipoGuitarra;
+
+  /// No description provided for @escenarioTipoBajo.
+  ///
+  /// In es, this message translates to:
+  /// **'Bajo'**
+  String get escenarioTipoBajo;
+
+  /// No description provided for @escenarioTipoTeclado.
+  ///
+  /// In es, this message translates to:
+  /// **'Teclado'**
+  String get escenarioTipoTeclado;
+
+  /// No description provided for @escenarioTipoBateria.
+  ///
+  /// In es, this message translates to:
+  /// **'Batería'**
+  String get escenarioTipoBateria;
+
+  /// No description provided for @escenarioTipoPercusion.
+  ///
+  /// In es, this message translates to:
+  /// **'Percusión'**
+  String get escenarioTipoPercusion;
+
+  /// No description provided for @escenarioTipoMonitor.
+  ///
+  /// In es, this message translates to:
+  /// **'Monitor de piso'**
+  String get escenarioTipoMonitor;
+
+  /// No description provided for @escenarioTipoOtro.
+  ///
+  /// In es, this message translates to:
+  /// **'Otro'**
+  String get escenarioTipoOtro;
+
+  /// No description provided for @escenarioNElementos.
+  ///
+  /// In es, this message translates to:
+  /// **'{n, plural, =1{1 elemento} other{{n} elementos}}'**
+  String escenarioNElementos(int n);
+
+  /// No description provided for @escenarioNSinCanal.
+  ///
+  /// In es, this message translates to:
+  /// **'{n} sin canal'**
+  String escenarioNSinCanal(int n);
+
+  /// No description provided for @escenarioSinCanal.
+  ///
+  /// In es, this message translates to:
+  /// **'Sin canal'**
+  String get escenarioSinCanal;
+
+  /// No description provided for @escenarioTodosConCanal.
+  ///
+  /// In es, this message translates to:
+  /// **'Todos con canal'**
+  String get escenarioTodosConCanal;
+
+  /// No description provided for @escenarioVerLista.
+  ///
+  /// In es, this message translates to:
+  /// **'Ver como lista'**
+  String get escenarioVerLista;
+
+  /// No description provided for @escenarioVerPlano.
+  ///
+  /// In es, this message translates to:
+  /// **'Ver plano'**
+  String get escenarioVerPlano;
+
+  /// No description provided for @escenarioActualizado.
+  ///
+  /// In es, this message translates to:
+  /// **'Actualizado: {fecha}'**
+  String escenarioActualizado(String fecha);
+
+  /// No description provided for @escenarioSinElementos.
+  ///
+  /// In es, this message translates to:
+  /// **'El escenario todavía no tiene elementos.'**
+  String get escenarioSinElementos;
+
+  /// No description provided for @escenarioVistaPlano.
+  ///
+  /// In es, this message translates to:
+  /// **'Plano'**
+  String get escenarioVistaPlano;
+
+  /// No description provided for @escenarioVistaEntradas.
+  ///
+  /// In es, this message translates to:
+  /// **'Input List'**
+  String get escenarioVistaEntradas;
+
+  /// No description provided for @inputVacia.
+  ///
+  /// In es, this message translates to:
+  /// **'Todavía no hay canales. Generá la lista a partir del escenario o agregá canales a mano.'**
+  String get inputVacia;
+
+  /// No description provided for @inputVaciaConsulta.
+  ///
+  /// In es, this message translates to:
+  /// **'Quien creó el escenario todavía no armó la Input List.'**
+  String get inputVaciaConsulta;
+
+  /// No description provided for @inputGenerar.
+  ///
+  /// In es, this message translates to:
+  /// **'Generar desde el escenario'**
+  String get inputGenerar;
+
+  /// No description provided for @inputAgregar.
+  ///
+  /// In es, this message translates to:
+  /// **'Agregar canal'**
+  String get inputAgregar;
+
+  /// No description provided for @inputGeneradas.
+  ///
+  /// In es, this message translates to:
+  /// **'{n, plural, =0{No hay elementos nuevos para sumar.} =1{Se agregó 1 canal.} other{Se agregaron {n} canales.}}'**
+  String inputGeneradas(int n);
+
+  /// No description provided for @inputNCanales.
+  ///
+  /// In es, this message translates to:
+  /// **'{n, plural, =1{1 canal} other{{n} canales}}'**
+  String inputNCanales(int n);
+
+  /// No description provided for @inputNRepetidos.
+  ///
+  /// In es, this message translates to:
+  /// **'{n} con número repetido'**
+  String inputNRepetidos(int n);
+
+  /// No description provided for @inputNIncompletos.
+  ///
+  /// In es, this message translates to:
+  /// **'{n} incompletos'**
+  String inputNIncompletos(int n);
+
+  /// No description provided for @inputNSinElemento.
+  ///
+  /// In es, this message translates to:
+  /// **'{n} sin elemento en el plano'**
+  String inputNSinElemento(int n);
+
+  /// No description provided for @inputTodoBien.
+  ///
+  /// In es, this message translates to:
+  /// **'Todo completo'**
+  String get inputTodoBien;
+
+  /// No description provided for @inputCampoFuente.
+  ///
+  /// In es, this message translates to:
+  /// **'Fuente'**
+  String get inputCampoFuente;
+
+  /// No description provided for @inputCampoMicrofono.
+  ///
+  /// In es, this message translates to:
+  /// **'Micrófono'**
+  String get inputCampoMicrofono;
+
+  /// No description provided for @inputCampoDI.
+  ///
+  /// In es, this message translates to:
+  /// **'Caja directa (DI)'**
+  String get inputCampoDI;
+
+  /// No description provided for @inputCampoSoporte.
+  ///
+  /// In es, this message translates to:
+  /// **'Soporte'**
+  String get inputCampoSoporte;
+
+  /// No description provided for @inputNotaSonido.
+  ///
+  /// In es, this message translates to:
+  /// **'Nota del sonido'**
+  String get inputNotaSonido;
+
+  /// No description provided for @inputNotaSonidoAyuda.
+  ///
+  /// In es, this message translates to:
+  /// **'Cualquiera de la sala puede dejar una nota para el dueño del escenario.'**
+  String get inputNotaSonidoAyuda;
+
+  /// No description provided for @inputSoporteNinguno.
+  ///
+  /// In es, this message translates to:
+  /// **'Ninguno'**
+  String get inputSoporteNinguno;
+
+  /// No description provided for @inputSoportePieAlto.
+  ///
+  /// In es, this message translates to:
+  /// **'Pie alto'**
+  String get inputSoportePieAlto;
+
+  /// No description provided for @inputSoportePieBajo.
+  ///
+  /// In es, this message translates to:
+  /// **'Pie bajo'**
+  String get inputSoportePieBajo;
+
+  /// No description provided for @inputSoporteBoom.
+  ///
+  /// In es, this message translates to:
+  /// **'Jirafa (boom)'**
+  String get inputSoporteBoom;
+
+  /// No description provided for @inputSoporteClip.
+  ///
+  /// In es, this message translates to:
+  /// **'Pinza (clip)'**
+  String get inputSoporteClip;
+
+  /// No description provided for @inputSubir.
+  ///
+  /// In es, this message translates to:
+  /// **'Subir'**
+  String get inputSubir;
+
+  /// No description provided for @inputBajar.
+  ///
+  /// In es, this message translates to:
+  /// **'Bajar'**
+  String get inputBajar;
+
+  /// No description provided for @inputEliminar.
+  ///
+  /// In es, this message translates to:
+  /// **'Eliminar canal'**
+  String get inputEliminar;
+
+  /// No description provided for @inputMaximo.
+  ///
+  /// In es, this message translates to:
+  /// **'Llegaste al máximo de {n} canales.'**
+  String inputMaximo(int n);
+
+  /// No description provided for @inputRepetido.
+  ///
+  /// In es, this message translates to:
+  /// **'Número repetido'**
+  String get inputRepetido;
+
+  /// No description provided for @inputIncompleto.
+  ///
+  /// In es, this message translates to:
+  /// **'Falta micrófono o DI'**
+  String get inputIncompleto;
+
+  /// No description provided for @inputSinElemento.
+  ///
+  /// In es, this message translates to:
+  /// **'Sin elemento en el plano'**
+  String get inputSinElemento;
+
+  /// No description provided for @inputNuevoCanal.
+  ///
+  /// In es, this message translates to:
+  /// **'Canal nuevo'**
+  String get inputNuevoCanal;
+
+  /// No description provided for @inputFuenteBombo.
+  ///
+  /// In es, this message translates to:
+  /// **'Bombo'**
+  String get inputFuenteBombo;
+
+  /// No description provided for @inputFuenteCaja.
+  ///
+  /// In es, this message translates to:
+  /// **'Caja'**
+  String get inputFuenteCaja;
+
+  /// No description provided for @inputFuenteTom.
+  ///
+  /// In es, this message translates to:
+  /// **'Tom {n}'**
+  String inputFuenteTom(int n);
+
+  /// No description provided for @inputFuenteOverheadL.
+  ///
+  /// In es, this message translates to:
+  /// **'Overhead L'**
+  String get inputFuenteOverheadL;
+
+  /// No description provided for @inputFuenteOverheadR.
+  ///
+  /// In es, this message translates to:
+  /// **'Overhead R'**
+  String get inputFuenteOverheadR;
+
+  /// No description provided for @inputFuenteIzq.
+  ///
+  /// In es, this message translates to:
+  /// **'{nombre} L'**
+  String inputFuenteIzq(String nombre);
+
+  /// No description provided for @inputFuenteDer.
+  ///
+  /// In es, this message translates to:
+  /// **'{nombre} R'**
+  String inputFuenteDer(String nombre);
+
+  /// No description provided for @inputTocaUnCanal.
+  ///
+  /// In es, this message translates to:
+  /// **'Tocá un canal para ver sus datos.'**
+  String get inputTocaUnCanal;
+
+  /// No description provided for @riderBoton.
+  ///
+  /// In es, this message translates to:
+  /// **'Rider PDF'**
+  String get riderBoton;
+
+  /// No description provided for @riderTitulo.
+  ///
+  /// In es, this message translates to:
+  /// **'Rider técnico'**
+  String get riderTitulo;
+
+  /// No description provided for @riderPlano.
+  ///
+  /// In es, this message translates to:
+  /// **'Plano de escenario'**
+  String get riderPlano;
+
+  /// No description provided for @riderIntegrantes.
+  ///
+  /// In es, this message translates to:
+  /// **'Integrantes e instrumentos'**
+  String get riderIntegrantes;
+
+  /// No description provided for @riderObservaciones.
+  ///
+  /// In es, this message translates to:
+  /// **'Observaciones'**
+  String get riderObservaciones;
+
+  /// No description provided for @riderPublico.
+  ///
+  /// In es, this message translates to:
+  /// **'Público'**
+  String get riderPublico;
+
+  /// No description provided for @riderSinDatos.
+  ///
+  /// In es, this message translates to:
+  /// **'Sin datos todavía.'**
+  String get riderSinDatos;
+
+  /// No description provided for @riderColElemento.
+  ///
+  /// In es, this message translates to:
+  /// **'Elemento'**
+  String get riderColElemento;
+
+  /// No description provided for @riderColIntegrante.
+  ///
+  /// In es, this message translates to:
+  /// **'Integrante'**
+  String get riderColIntegrante;
+
+  /// No description provided for @riderColConexion.
+  ///
+  /// In es, this message translates to:
+  /// **'Conexión'**
+  String get riderColConexion;
+
+  /// No description provided for @riderColNotas.
+  ///
+  /// In es, this message translates to:
+  /// **'Notas'**
+  String get riderColNotas;
+
+  /// No description provided for @riderColCanal.
+  ///
+  /// In es, this message translates to:
+  /// **'Canal'**
+  String get riderColCanal;
+
+  /// No description provided for @riderColFuente.
+  ///
+  /// In es, this message translates to:
+  /// **'Fuente'**
+  String get riderColFuente;
+
+  /// No description provided for @riderColMicrofono.
+  ///
+  /// In es, this message translates to:
+  /// **'Micrófono'**
+  String get riderColMicrofono;
+
+  /// No description provided for @riderColSoporte.
+  ///
+  /// In es, this message translates to:
+  /// **'Soporte'**
+  String get riderColSoporte;
+
+  /// No description provided for @riderGeneradoCon.
+  ///
+  /// In es, this message translates to:
+  /// **'Generado con Sound Check Pro · {fecha}'**
+  String riderGeneradoCon(String fecha);
+
+  /// No description provided for @riderPagina.
+  ///
+  /// In es, this message translates to:
+  /// **'Página {n} de {total}'**
+  String riderPagina(int n, int total);
+
+  /// No description provided for @riderCompartir.
+  ///
+  /// In es, this message translates to:
+  /// **'Compartir'**
+  String get riderCompartir;
+
+  /// No description provided for @riderGenerando.
+  ///
+  /// In es, this message translates to:
+  /// **'Armando el PDF…'**
+  String get riderGenerando;
+
+  /// No description provided for @riderError.
+  ///
+  /// In es, this message translates to:
+  /// **'No se pudo armar el PDF. Probá de nuevo.'**
+  String get riderError;
+
+  /// No description provided for @riderErrorCompartir.
+  ///
+  /// In es, this message translates to:
+  /// **'No se pudo compartir el PDF.'**
+  String get riderErrorCompartir;
+
+  /// No description provided for @riderObsCampo.
+  ///
+  /// In es, this message translates to:
+  /// **'Observaciones del Rider'**
+  String get riderObsCampo;
+
+  /// No description provided for @riderObsAyuda.
+  ///
+  /// In es, this message translates to:
+  /// **'Salen en el PDF. No pongas teléfonos ni correos.'**
+  String get riderObsAyuda;
+
+  /// No description provided for @monitoreoBoton.
+  ///
+  /// In es, this message translates to:
+  /// **'Monitoreo'**
+  String get monitoreoBoton;
+
+  /// No description provided for @monitoreoAviso.
+  ///
+  /// In es, this message translates to:
+  /// **'Son preferencias y pedidos para el sonidista: la app no controla el volumen real de ninguna consola.'**
+  String get monitoreoAviso;
+
+  /// No description provided for @monitoreoMio.
+  ///
+  /// In es, this message translates to:
+  /// **'Mi monitor'**
+  String get monitoreoMio;
+
+  /// No description provided for @monitoreoNombre.
+  ///
+  /// In es, this message translates to:
+  /// **'Mi nombre'**
+  String get monitoreoNombre;
+
+  /// No description provided for @monitoreoCual.
+  ///
+  /// In es, this message translates to:
+  /// **'Monitor'**
+  String get monitoreoCual;
+
+  /// No description provided for @monitoreoSinAsignar.
+  ///
+  /// In es, this message translates to:
+  /// **'Sin asignar'**
+  String get monitoreoSinAsignar;
+
+  /// No description provided for @monitoreoMonitorN.
+  ///
+  /// In es, this message translates to:
+  /// **'Monitor {n}'**
+  String monitoreoMonitorN(int n);
+
+  /// No description provided for @monitoreoQueQuiero.
+  ///
+  /// In es, this message translates to:
+  /// **'Qué quiero escuchar'**
+  String get monitoreoQueQuiero;
+
+  /// No description provided for @monitoreoNivelSin.
+  ///
+  /// In es, this message translates to:
+  /// **'Sin indicar'**
+  String get monitoreoNivelSin;
+
+  /// No description provided for @monitoreoNivelNada.
+  ///
+  /// In es, this message translates to:
+  /// **'Nada'**
+  String get monitoreoNivelNada;
+
+  /// No description provided for @monitoreoNivelPoco.
+  ///
+  /// In es, this message translates to:
+  /// **'Poco'**
+  String get monitoreoNivelPoco;
+
+  /// No description provided for @monitoreoNivelNormal.
+  ///
+  /// In es, this message translates to:
+  /// **'Normal'**
+  String get monitoreoNivelNormal;
+
+  /// No description provided for @monitoreoNivelMas.
+  ///
+  /// In es, this message translates to:
+  /// **'Más'**
+  String get monitoreoNivelMas;
+
+  /// No description provided for @monitoreoClick.
+  ///
+  /// In es, this message translates to:
+  /// **'Click'**
+  String get monitoreoClick;
+
+  /// No description provided for @monitoreoPistas.
+  ///
+  /// In es, this message translates to:
+  /// **'Pistas'**
+  String get monitoreoPistas;
+
+  /// No description provided for @monitoreoNota.
+  ///
+  /// In es, this message translates to:
+  /// **'Nota para el sonidista'**
+  String get monitoreoNota;
+
+  /// No description provided for @monitoreoGuardar.
+  ///
+  /// In es, this message translates to:
+  /// **'Guardar'**
+  String get monitoreoGuardar;
+
+  /// No description provided for @monitoreoGuardado.
+  ///
+  /// In es, this message translates to:
+  /// **'Preferencias guardadas'**
+  String get monitoreoGuardado;
+
+  /// No description provided for @monitoreoErrorGuardar.
+  ///
+  /// In es, this message translates to:
+  /// **'No se pudieron guardar las preferencias.'**
+  String get monitoreoErrorGuardar;
+
+  /// No description provided for @monitoreoResumen.
+  ///
+  /// In es, this message translates to:
+  /// **'Resumen para el sonidista'**
+  String get monitoreoResumen;
+
+  /// No description provided for @monitoreoResumenVacio.
+  ///
+  /// In es, this message translates to:
+  /// **'Todavía nadie indicó preferencias.'**
+  String get monitoreoResumenVacio;
+
+  /// No description provided for @monitoreoSinMonitor.
+  ///
+  /// In es, this message translates to:
+  /// **'Sin monitor asignado'**
+  String get monitoreoSinMonitor;
+
+  /// No description provided for @monitoreoSinNombre.
+  ///
+  /// In es, this message translates to:
+  /// **'Sin nombre'**
+  String get monitoreoSinNombre;
+
+  /// No description provided for @monitoreoTiempoReal.
+  ///
+  /// In es, this message translates to:
+  /// **'Para pedir algo en el momento, usá Pedidos.'**
+  String get monitoreoTiempoReal;
+
+  /// No description provided for @eventoBoton.
+  ///
+  /// In es, this message translates to:
+  /// **'Eventos'**
+  String get eventoBoton;
+
+  /// No description provided for @eventoVacio.
+  ///
+  /// In es, this message translates to:
+  /// **'Todavía no hay eventos. Creá el primero para reunir el escenario, el setlist y el monitoreo de un show.'**
+  String get eventoVacio;
+
+  /// No description provided for @eventoVacioConsulta.
+  ///
+  /// In es, this message translates to:
+  /// **'Todavía no hay eventos cargados.'**
+  String get eventoVacioConsulta;
+
+  /// No description provided for @eventoNuevo.
+  ///
+  /// In es, this message translates to:
+  /// **'Nuevo evento'**
+  String get eventoNuevo;
+
+  /// No description provided for @eventoNombre.
+  ///
+  /// In es, this message translates to:
+  /// **'Nombre'**
+  String get eventoNombre;
+
+  /// No description provided for @eventoFecha.
+  ///
+  /// In es, this message translates to:
+  /// **'Fecha'**
+  String get eventoFecha;
+
+  /// No description provided for @eventoHora.
+  ///
+  /// In es, this message translates to:
+  /// **'Hora'**
+  String get eventoHora;
+
+  /// No description provided for @eventoLugar.
+  ///
+  /// In es, this message translates to:
+  /// **'Lugar'**
+  String get eventoLugar;
+
+  /// No description provided for @eventoNotas.
+  ///
+  /// In es, this message translates to:
+  /// **'Notas'**
+  String get eventoNotas;
+
+  /// No description provided for @eventoEstado.
+  ///
+  /// In es, this message translates to:
+  /// **'Estado'**
+  String get eventoEstado;
+
+  /// No description provided for @eventoEstadoPreparacion.
+  ///
+  /// In es, this message translates to:
+  /// **'En preparación'**
+  String get eventoEstadoPreparacion;
+
+  /// No description provided for @eventoEstadoConfirmado.
+  ///
+  /// In es, this message translates to:
+  /// **'Confirmado'**
+  String get eventoEstadoConfirmado;
+
+  /// No description provided for @eventoEstadoRealizado.
+  ///
+  /// In es, this message translates to:
+  /// **'Realizado'**
+  String get eventoEstadoRealizado;
+
+  /// No description provided for @eventoEstadoCancelado.
+  ///
+  /// In es, this message translates to:
+  /// **'Cancelado'**
+  String get eventoEstadoCancelado;
+
+  /// No description provided for @eventoCronograma.
+  ///
+  /// In es, this message translates to:
+  /// **'Cronograma'**
+  String get eventoCronograma;
+
+  /// No description provided for @eventoSinVincular.
+  ///
+  /// In es, this message translates to:
+  /// **'Sin vincular'**
+  String get eventoSinVincular;
+
+  /// No description provided for @eventoGuardar.
+  ///
+  /// In es, this message translates to:
+  /// **'Guardar'**
+  String get eventoGuardar;
+
+  /// No description provided for @eventoGuardado.
+  ///
+  /// In es, this message translates to:
+  /// **'Evento guardado'**
+  String get eventoGuardado;
+
+  /// No description provided for @eventoErrorGuardar.
+  ///
+  /// In es, this message translates to:
+  /// **'No se pudo guardar el evento.'**
+  String get eventoErrorGuardar;
+
+  /// No description provided for @eventoNombreVacio.
+  ///
+  /// In es, this message translates to:
+  /// **'Escribí un nombre para el evento.'**
+  String get eventoNombreVacio;
+
+  /// No description provided for @eventoDuplicar.
+  ///
+  /// In es, this message translates to:
+  /// **'Duplicar'**
+  String get eventoDuplicar;
+
+  /// No description provided for @eventoDuplicado.
+  ///
+  /// In es, this message translates to:
+  /// **'Evento duplicado'**
+  String get eventoDuplicado;
+
+  /// No description provided for @eventoCopia.
+  ///
+  /// In es, this message translates to:
+  /// **'{nombre} (copia)'**
+  String eventoCopia(String nombre);
+
+  /// No description provided for @eventoEliminar.
+  ///
+  /// In es, this message translates to:
+  /// **'Eliminar evento'**
+  String get eventoEliminar;
+
+  /// No description provided for @eventoEliminarConfirma.
+  ///
+  /// In es, this message translates to:
+  /// **'¿Eliminar este evento? No se puede deshacer.'**
+  String get eventoEliminarConfirma;
+
+  /// No description provided for @eventoMaximo.
+  ///
+  /// In es, this message translates to:
+  /// **'Llegaste al máximo de {n} eventos por sala.'**
+  String eventoMaximo(int n);
+
+  /// No description provided for @eventoSinFecha.
+  ///
+  /// In es, this message translates to:
+  /// **'Sin fecha'**
+  String get eventoSinFecha;
+
+  /// No description provided for @eventoResumen.
+  ///
+  /// In es, this message translates to:
+  /// **'Resumen del show'**
+  String get eventoResumen;
+
+  /// No description provided for @eventoEscenarioTitulo.
+  ///
+  /// In es, this message translates to:
+  /// **'Escenario'**
+  String get eventoEscenarioTitulo;
+
+  /// No description provided for @eventoVersionVivo.
+  ///
+  /// In es, this message translates to:
+  /// **'En vivo: sigue los cambios del escenario.'**
+  String get eventoVersionVivo;
+
+  /// No description provided for @eventoVersionFijada.
+  ///
+  /// In es, this message translates to:
+  /// **'Versión fijada ({fecha})'**
+  String eventoVersionFijada(String fecha);
+
+  /// No description provided for @eventoFijarAviso.
+  ///
+  /// In es, this message translates to:
+  /// **'Los cambios nuevos del escenario no afectan este evento.'**
+  String get eventoFijarAviso;
+
+  /// No description provided for @eventoElementosCanales.
+  ///
+  /// In es, this message translates to:
+  /// **'{e} elementos · {c} canales'**
+  String eventoElementosCanales(int e, int c);
+
+  /// No description provided for @eventoFijar.
+  ///
+  /// In es, this message translates to:
+  /// **'Fijar versión'**
+  String get eventoFijar;
+
+  /// No description provided for @eventoFijarDeNuevo.
+  ///
+  /// In es, this message translates to:
+  /// **'Fijar de nuevo'**
+  String get eventoFijarDeNuevo;
+
+  /// No description provided for @eventoVolverVivo.
+  ///
+  /// In es, this message translates to:
+  /// **'Volver al vivo'**
+  String get eventoVolverVivo;
+
+  /// No description provided for @eventoIntegrantes.
+  ///
+  /// In es, this message translates to:
+  /// **'Integrantes'**
+  String get eventoIntegrantes;
+
+  /// No description provided for @eventoSinIntegrantes.
+  ///
+  /// In es, this message translates to:
+  /// **'Sin integrantes anotados en el escenario.'**
+  String get eventoSinIntegrantes;
+
+  /// No description provided for @eventoSetlist.
+  ///
+  /// In es, this message translates to:
+  /// **'Setlist (en vivo)'**
+  String get eventoSetlist;
+
+  /// No description provided for @eventoSetlistN.
+  ///
+  /// In es, this message translates to:
+  /// **'{n, plural, =0{Sin temas todavía} =1{1 tema} other{{n} temas}}'**
+  String eventoSetlistN(int n);
+
+  /// No description provided for @eventoMonitoreoN.
+  ///
+  /// In es, this message translates to:
+  /// **'{n, plural, =0{Nadie indicó preferencias} =1{1 músico indicó preferencias} other{{n} músicos indicaron preferencias}}'**
+  String eventoMonitoreoN(int n);
+
+  /// No description provided for @eventoHayReunion.
+  ///
+  /// In es, this message translates to:
+  /// **'{grupo}: hay reunión ese día'**
+  String eventoHayReunion(String grupo);
+
+  /// No description provided for @eventoNoHayReunion.
+  ///
+  /// In es, this message translates to:
+  /// **'{grupo}: no hay reunión cargada ese día'**
+  String eventoNoHayReunion(String grupo);
+
+  /// No description provided for @eventoCronogramaSinDato.
+  ///
+  /// In es, this message translates to:
+  /// **'{grupo}: sin fecha o sin acceso al Cronograma'**
+  String eventoCronogramaSinDato(String grupo);
+
+  /// No description provided for @bloqueSet.
+  ///
+  /// In es, this message translates to:
+  /// **'Set'**
+  String get bloqueSet;
+
+  /// No description provided for @bloqueDescanso.
+  ///
+  /// In es, this message translates to:
+  /// **'Descanso'**
+  String get bloqueDescanso;
+
+  /// No description provided for @bloqueCambio.
+  ///
+  /// In es, this message translates to:
+  /// **'Cambio de escenario'**
+  String get bloqueCambio;
+
+  /// No description provided for @tiemposTitulo.
+  ///
+  /// In es, this message translates to:
+  /// **'Tiempos del show'**
+  String get tiemposTitulo;
+
+  /// No description provided for @bloqueAgregarSet.
+  ///
+  /// In es, this message translates to:
+  /// **'Agregar set'**
+  String get bloqueAgregarSet;
+
+  /// No description provided for @bloqueAgregarDescanso.
+  ///
+  /// In es, this message translates to:
+  /// **'Agregar descanso'**
+  String get bloqueAgregarDescanso;
+
+  /// No description provided for @bloqueAgregarCambio.
+  ///
+  /// In es, this message translates to:
+  /// **'Agregar cambio de escenario'**
+  String get bloqueAgregarCambio;
+
+  /// No description provided for @bloqueNombre.
+  ///
+  /// In es, this message translates to:
+  /// **'Nombre'**
+  String get bloqueNombre;
+
+  /// No description provided for @bloqueMenosMinutos.
+  ///
+  /// In es, this message translates to:
+  /// **'5 minutos menos'**
+  String get bloqueMenosMinutos;
+
+  /// No description provided for @bloqueMasMinutos.
+  ///
+  /// In es, this message translates to:
+  /// **'5 minutos más'**
+  String get bloqueMasMinutos;
+
+  /// No description provided for @bloqueSubir.
+  ///
+  /// In es, this message translates to:
+  /// **'Subir bloque'**
+  String get bloqueSubir;
+
+  /// No description provided for @bloqueBajar.
+  ///
+  /// In es, this message translates to:
+  /// **'Bajar bloque'**
+  String get bloqueBajar;
+
+  /// No description provided for @bloqueEliminar.
+  ///
+  /// In es, this message translates to:
+  /// **'Eliminar bloque'**
+  String get bloqueEliminar;
+
+  /// No description provided for @bloqueMaximo.
+  ///
+  /// In es, this message translates to:
+  /// **'Llegaste al máximo de {n} bloques por evento.'**
+  String bloqueMaximo(int n);
+
+  /// No description provided for @tiemposTotal.
+  ///
+  /// In es, this message translates to:
+  /// **'Duración estimada: {duracion}'**
+  String tiemposTotal(String duracion);
+
+  /// No description provided for @tiemposSinPlan.
+  ///
+  /// In es, this message translates to:
+  /// **'Sin bloques todavía.'**
+  String get tiemposSinPlan;
+
+  /// No description provided for @eventoObsPost.
+  ///
+  /// In es, this message translates to:
+  /// **'Observaciones posteriores'**
+  String get eventoObsPost;
+
+  /// No description provided for @eventoTabProximos.
+  ///
+  /// In es, this message translates to:
+  /// **'Próximos'**
+  String get eventoTabProximos;
+
+  /// No description provided for @eventoTabHistorial.
+  ///
+  /// In es, this message translates to:
+  /// **'Historial'**
+  String get eventoTabHistorial;
+
+  /// No description provided for @eventoHistorialVacio.
+  ///
+  /// In es, this message translates to:
+  /// **'Todavía no hay shows realizados o cancelados.'**
+  String get eventoHistorialVacio;
+
+  /// No description provided for @eventoDuro.
+  ///
+  /// In es, this message translates to:
+  /// **'Duró {tiempo}'**
+  String eventoDuro(String tiempo);
+
+  /// No description provided for @relojBoton.
+  ///
+  /// In es, this message translates to:
+  /// **'Cronómetro'**
+  String get relojBoton;
+
+  /// No description provided for @relojIniciar.
+  ///
+  /// In es, this message translates to:
+  /// **'Iniciar'**
+  String get relojIniciar;
+
+  /// No description provided for @relojReanudar.
+  ///
+  /// In es, this message translates to:
+  /// **'Reanudar'**
+  String get relojReanudar;
+
+  /// No description provided for @relojPausar.
+  ///
+  /// In es, this message translates to:
+  /// **'Pausar'**
+  String get relojPausar;
+
+  /// No description provided for @relojFinalizar.
+  ///
+  /// In es, this message translates to:
+  /// **'Finalizar'**
+  String get relojFinalizar;
+
+  /// No description provided for @relojReiniciar.
+  ///
+  /// In es, this message translates to:
+  /// **'Reiniciar'**
+  String get relojReiniciar;
+
+  /// No description provided for @relojAhora.
+  ///
+  /// In es, this message translates to:
+  /// **'Ahora: {bloque}'**
+  String relojAhora(String bloque);
+
+  /// No description provided for @relojRestan.
+  ///
+  /// In es, this message translates to:
+  /// **'Restan {tiempo}'**
+  String relojRestan(String tiempo);
+
+  /// No description provided for @relojTermina.
+  ///
+  /// In es, this message translates to:
+  /// **'termina a las {hora}'**
+  String relojTermina(String hora);
+
+  /// No description provided for @relojSigue.
+  ///
+  /// In es, this message translates to:
+  /// **'Sigue: {bloque} · {min} min'**
+  String relojSigue(String bloque, int min);
+
+  /// No description provided for @relojUltimo.
+  ///
+  /// In es, this message translates to:
+  /// **'Es el último bloque.'**
+  String get relojUltimo;
+
+  /// No description provided for @relojExcedido.
+  ///
+  /// In es, this message translates to:
+  /// **'Pasaste el tiempo estimado en {tiempo}'**
+  String relojExcedido(String tiempo);
+
+  /// No description provided for @relojSinPlan.
+  ///
+  /// In es, this message translates to:
+  /// **'No hay bloques cargados: solo se cuenta el tiempo.'**
+  String get relojSinPlan;
+
+  /// No description provided for @relojEstadoDetenido.
+  ///
+  /// In es, this message translates to:
+  /// **'Detenido'**
+  String get relojEstadoDetenido;
+
+  /// No description provided for @relojEstadoPausado.
+  ///
+  /// In es, this message translates to:
+  /// **'En pausa'**
+  String get relojEstadoPausado;
+
+  /// No description provided for @relojEstadoCorriendo.
+  ///
+  /// In es, this message translates to:
+  /// **'En marcha'**
+  String get relojEstadoCorriendo;
+
+  /// No description provided for @relojTerminado.
+  ///
+  /// In es, this message translates to:
+  /// **'Terminó: duró {tiempo}'**
+  String relojTerminado(String tiempo);
+
+  /// No description provided for @relojAvisoCambio.
+  ///
+  /// In es, this message translates to:
+  /// **'Cambio: ahora {bloque}'**
+  String relojAvisoCambio(String bloque);
+
+  /// No description provided for @relojSoloDueno.
+  ///
+  /// In es, this message translates to:
+  /// **'Solo quien es dueño del escenario controla el cronómetro.'**
+  String get relojSoloDueno;
+
+  /// No description provided for @relojAvisoHora.
+  ///
+  /// In es, this message translates to:
+  /// **'Cada dispositivo calcula el tiempo con su propia hora: si la hora está mal puesta, puede haber una pequeña diferencia.'**
+  String get relojAvisoHora;
 
   /// No description provided for @cronoVacioConCuenta.
   ///
@@ -4459,6 +5761,36 @@ abstract class AppLocalizations {
   /// In es, this message translates to:
   /// **'Para entrar a la sala {sala}, iniciá sesión o creá tu cuenta.'**
   String entrarSalaNecesitaCuenta(String sala);
+
+  /// No description provided for @verificarParaEntrar.
+  ///
+  /// In es, this message translates to:
+  /// **'Te enviamos un enlace a {correo}. Tocalo y volvé acá para entrar.'**
+  String verificarParaEntrar(String correo);
+
+  /// No description provided for @siNoLoVesSpam.
+  ///
+  /// In es, this message translates to:
+  /// **'Si no lo ves, revisá el spam.'**
+  String get siNoLoVesSpam;
+
+  /// No description provided for @usarOtroCorreo.
+  ///
+  /// In es, this message translates to:
+  /// **'Usar otro correo'**
+  String get usarOtroCorreo;
+
+  /// No description provided for @avisoEscenario.
+  ///
+  /// In es, this message translates to:
+  /// **'Esta sala tiene un escenario con la ubicación de la banda.'**
+  String get avisoEscenario;
+
+  /// No description provided for @avisoEscenarioVer.
+  ///
+  /// In es, this message translates to:
+  /// **'Verlo'**
+  String get avisoEscenarioVer;
 }
 
 class _AppLocalizationsDelegate

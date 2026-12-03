@@ -31,3 +31,14 @@ CREATE TABLE IF NOT EXISTS desafios (
   rangos TEXT NOT NULL,          -- JSON: [[desde, largo], ...]
   vence  INTEGER NOT NULL
 );
+
+-- Por dónde va cada limpieza programada (ver src/tareas.js). El Worker la crea
+-- sola si no existe.
+CREATE TABLE IF NOT EXISTS tareas (
+  nombre      TEXT PRIMARY KEY,   -- cronogramas | invitados | salas
+  periodo     TEXT NOT NULL,      -- la pasada a la que corresponde el estado
+  terminada   INTEGER NOT NULL,
+  datos       TEXT,               -- JSON: lo que falta recorrer
+  resultado   TEXT,               -- JSON: qué hizo la última tanda
+  actualizado INTEGER NOT NULL
+);

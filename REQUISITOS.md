@@ -71,6 +71,17 @@ Surgen de `AUDITORIA_CALIDAD_ESTANDARES.md`. Las medidas objetivo de la columna 
 | RQ-38 | Informe de fallas | Las caídas y errores no controlados de la app instalada se informan a Crashlytics sin datos del contenido; se declara en la política de privacidad y en Seguridad de los datos de Google Play | Compilación de publicación con el plugin; falla de prueba vista en la consola de Firebase | Implementado (falta verificar el primer informe y declararlo) |
 | RQ-33 | Buscar canciones por título | En Mi repertorio y en el panel "Agregar canción" (mi biblioteca y biblioteca de la sala): coincidencia en cualquier parte del título, sin mayúsculas ni tildes, varias palabras en cualquier orden, también por tonalidad; filtra en vivo sin consultas nuevas, resalta lo coincidente, cuenta resultados y muestra aviso con botón para borrar; el teclado solo se abre al tocar un campo | 11 pruebas unitarias (incluye 5000 canciones) + prueba en celular | Implementado (web sin verificar a mano) |
 
+### Escenario y shows (versión en preparación)
+| ID | Requisito | Criterio de aceptación | Casos | Estado |
+|---|---|---|---|---|
+| RQ-E1 | Plano del escenario | Una cuenta crea el escenario de la sala y es la única que lo edita; el resto lo consulta en vivo; dos dispositivos del dueño no se pisan (aviso de conflicto). | `escenario_*_test.dart`, reglas | Definido |
+| RQ-E2 | Input List | Se genera desde el plano, se edita a mano (≤64 canales) y cualquiera de la sala deja una nota por canal. | `escenario_input_*_test.dart`, reglas | Definido |
+| RQ-E3 | Rider PDF | Refleja plano, integrantes, Input List y observaciones; no incluye el código de la sala ni datos de contacto; se genera en el dispositivo. | `escenario_rider_test.dart` | Definido |
+| RQ-E4 | Monitoreo | Cada sesión guarda solo sus preferencias; se muestran como pedidos, no como control de la consola. | `escenario_monitoreo_test.dart`, reglas | Definido |
+| RQ-E5 | Eventos | Solo el dueño del escenario los escribe; una versión fijada no cambia aunque cambie el escenario. | `escenario_eventos_test.dart`, reglas | Definido |
+| RQ-E6 | Tiempos e historial | Todos ven el mismo cronómetro (salvo diferencia de hora entre dispositivos); solo el dueño lo controla; los realizados quedan en el historial. | `escenario_tiempos_test.dart`, reglas | Definido |
+| RQ-E7 | Contrato app–reglas | Lo que la app guarda lo aceptan las reglas publicadas. | `escenario_contrato_test.dart`, `contrato-app.json` | Definido |
+
 ## 2. Decisiones del negocio
 
 Cada decisión tiene una **propuesta** con su razonamiento. Estado al 24-oct-2026: el dueño del producto pidió corregir todo lo necesario, así que se aplicaron **D-04, D-05, D-06 y D-07 tal como estaban propuestas, y D-08 en parte**. **D-03 no se aplicó** (ver la tabla).

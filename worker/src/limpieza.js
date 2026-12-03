@@ -104,9 +104,13 @@ export async function borrarCuentas(proyecto, token, ids, buscar = fetch) {
   return borradas;
 }
 
+/** Consultas a D1 que puede gastar una tanda en soltar archivos (límite del plan gratis: 50). */
+export const CONSULTAS_D1_INVITADOS = 35;
+
 /**
  * Una pasada completa. Devuelve qué hizo, para el registro del Worker.
- * Sin la cuenta de servicio no hace nada.
+ * Sin la cuenta de servicio no hace nada. Si soltar los archivos no entra en
+ * una ejecución, las cuentas que faltan quedan en [pendientes] y siguen después.
  */
 export async function limpiarInvitados(env, { ahora = Date.now, buscar = fetch } = {}) {
   if (!env.GOOGLE_SERVICE_ACCOUNT) return { omitido: 'sin GOOGLE_SERVICE_ACCOUNT' };
@@ -118,23 +122,48 @@ export async function limpiarInvitados(env, { ahora = Date.now, buscar = fetch }
   const ids = anonimasInactivas(cuentas, ahora(), dias);
   const real = env.BORRAR_ANONIMOS === 'true';
   let borradas = 0;
+  let pendientes = 0;
   if (real && ids.length > 0) {
     // Por si acaso tuvieran archivos: se sueltan sus enlaces (y las copias que
-    // ya nadie usa) antes de borrar la cuenta.
+    // ya nadie usa) antes de borrar la cuenta. Casi nunca los tienen (un
+    // invitado no puede subir), así que se pregunta una sola vez quiénes tienen.
+    const conArchivos = new Set(
+      ((await env.DB.prepare('SELECT DISTINCT uid FROM enlaces').bind().all()).results ?? []).map((f) => f.uid),
+    );
+    let consultas = 1;
+    const listas = [];
     for (const uid of ids) {
+      if (!conArchivos.has(uid)) {
+        listas.push(uid);
+        continue;
+      }
+      if (consultas + 4 > CONSULTAS_D1_INVITADOS) {
+        pendientes++;
+        continue;
+      }
       const filas = await env.DB.prepare('SELECT DISTINCT hash FROM enlaces WHERE uid = ?').bind(uid).all();
-      await env.DB.prepare('DELETE FROM enlaces WHERE uid = ?').bind(uid).run();
+      consultas++;
+      let completa = true;
       for (const { hash } of filas.results ?? []) {
+        if (consultas + 3 > CONSULTAS_D1_INVITADOS) {
+          completa = false;
+          break;
+        }
+        await env.DB.prepare('DELETE FROM enlaces WHERE uid = ? AND hash = ?').bind(uid, hash).run();
         const r = await env.DB.prepare('SELECT COUNT(*) AS n FROM enlaces WHERE hash = ?').bind(hash).first();
+        consultas += 2;
         if ((r?.n ?? 0) === 0) {
           await env.DB.prepare('DELETE FROM blobs WHERE hash = ?').bind(hash).run();
+          consultas++;
           await env.BUCKET.delete(`blob/${hash}`);
         }
       }
+      if (completa) listas.push(uid);
+      else pendientes++;
     }
-    borradas = await borrarCuentas(proyecto, token, ids, buscar);
+    if (listas.length > 0) borradas = await borrarCuentas(proyecto, token, listas, buscar);
   }
-  return { cuentas: cuentas.length, candidatas: ids.length, borradas, modo: real ? 'borrar' : 'solo listar' };
+  return { cuentas: cuentas.length, candidatas: ids.length, borradas, modo: real ? 'borrar' : 'solo listar', ...(pendientes ? { pendientes } : {}) };
 }
 
 /**

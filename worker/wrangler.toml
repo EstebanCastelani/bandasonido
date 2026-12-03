@@ -30,12 +30,19 @@ MESES_VIDA_FECHA = "4"
 BORRAR_FECHAS = "true"
 ORIGENES_PERMITIDOS = "https://estebancastelani.github.io,https://sound-check-pro-web.sound-check-pro-archivos.workers.dev,http://localhost:5000"
 
-# Limpieza (invitados y, el día 1, salas abandonadas): cada 10 días aproximadamente (días 1, 11 y 21 de cada
-# mes, 08:00 UTC) borra las cuentas anónimas sin entrar hace DIAS_INACTIVO_INVITADO
+# Limpiezas por tandas (ver src/tareas.js): el cron corre cada hora y avanza una
+# tarea pendiente sin pasar el límite del plan gratis (50 llamadas externas por
+# ejecución). Los invitados se revisan los días 1, 11 y 21; el Cronograma y las
+# salas, una vez por mes. La limpieza de invitados borra las cuentas anónimas sin entrar hace DIAS_INACTIVO_INVITADO
 # días. Necesita el secreto GOOGLE_SERVICE_ACCOUNT (npx wrangler secret put
 # GOOGLE_SERVICE_ACCOUNT). Con BORRAR_ANONIMOS en "false" solo lista (modo de prueba).
 [triggers]
-crons = ["0 8 1,11,21 * *"]
+crons = ["0 * * * *"]
+
+# Registros del Worker en el panel (sin esto no se ve por qué falló una limpieza).
+# En el plan gratis hay un tope diario de eventos; este Worker está muy por debajo.
+[observability]
+enabled = true
 
 # Bucket de R2 donde viven los archivos (se crea en el panel de Cloudflare).
 [[r2_buckets]]

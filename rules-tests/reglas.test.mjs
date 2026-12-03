@@ -624,6 +624,393 @@ for (const juego of juegos) {
       });
     });
 
+    describe('escenario de la sala', () => {
+      const ruta = (sala = SALA) => `salas/${sala}/escenario/principal`;
+      const el = (n) => ({ id: `e${n}`, tipo: 'voz', x: 500, y: 500, nombre: 'Voz' });
+      const esc = (cambios = {}) => ({
+        nombre: 'Escenario',
+        duenoUid: 'u1',
+        version: 1,
+        elementos: [el(1), el(2)],
+        actualizadoEn: serverTimestamp(),
+        ...cambios,
+      });
+      const sembrarEsc = (datos = {}) =>
+        sembrar(entorno, ruta(), { ...esc(), actualizadoEn: new Date(), ...datos });
+
+      it('una cuenta registrada lo crea y queda como dueña', async () => {
+        await limpiar();
+        await assertSucceeds(setDoc(doc(p.usuario, ruta()), esc()));
+      });
+      it('un invitado anónimo no puede crearlo; sin sesión no lo crea ni lo lee', async () => {
+        await limpiar();
+        await assertFails(setDoc(doc(p.anonimo, ruta()), esc({ duenoUid: 'anon1' })));
+        await assertFails(setDoc(doc(p.sinSesion, ruta()), esc()));
+        await sembrarEsc();
+        await assertFails(getDoc(doc(p.sinSesion, ruta())));
+      });
+      it('no se crea a nombre de otra persona, con otro id ni con versión distinta de 1', async () => {
+        await limpiar();
+        await assertFails(setDoc(doc(p.usuario, ruta()), esc({ duenoUid: 'u2' })));
+        await assertFails(setDoc(doc(p.usuario, `salas/${SALA}/escenario/otro`), esc()));
+        await assertFails(setDoc(doc(p.usuario, ruta()), esc({ version: 5 })));
+      });
+      it('rechaza campos de más, tipos equivocados y más de 40 elementos', async () => {
+        await limpiar();
+        await assertFails(setDoc(doc(p.usuario, ruta()), esc({ basura: 'x' })));
+        await assertFails(setDoc(doc(p.usuario, ruta()), esc({ elementos: 'no es lista' })));
+        await assertFails(setDoc(doc(p.usuario, ruta()), esc({ nombre: 5 })));
+        await assertFails(
+          setDoc(doc(p.usuario, ruta()), esc({ elementos: Array.from({ length: 41 }, (_, i) => el(i)) })),
+        );
+        await assertSucceeds(
+          setDoc(doc(p.usuario, ruta()), esc({ elementos: Array.from({ length: 40 }, (_, i) => el(i)) })),
+        );
+      });
+      it('cualquier sesión de la sala lo lee, también un invitado anónimo', async () => {
+        await limpiar();
+        await sembrarEsc();
+        await assertSucceeds(getDoc(doc(p.anonimo, ruta())));
+        await assertSucceeds(getDoc(doc(p.otro, ruta())));
+      });
+      it('otra persona no puede pisar el escenario existente ni editarlo', async () => {
+        await limpiar();
+        await sembrarEsc({ version: 3 });
+        await assertFails(setDoc(doc(p.otro, ruta()), esc({ duenoUid: 'u2', version: 4 })));
+        await assertFails(updateDoc(doc(p.otro, ruta()), { version: 4, actualizadoEn: serverTimestamp() }));
+      });
+      it('el dueño edita siempre subiendo la versión de a uno; versión vieja o saltada se rechaza', async () => {
+        await limpiar();
+        await sembrarEsc({ version: 3 });
+        await assertFails(setDoc(doc(p.usuario, ruta()), esc({ version: 3 })));
+        await assertFails(setDoc(doc(p.usuario, ruta()), esc({ version: 2 })));
+        await assertFails(setDoc(doc(p.usuario, ruta()), esc({ version: 5 })));
+        await assertSucceeds(setDoc(doc(p.usuario, ruta()), esc({ version: 4, elementos: [el(1)] })));
+      });
+      it('el dueño no puede cambiar de dueño ni fijar la fecha a mano', async () => {
+        await limpiar();
+        await sembrarEsc({ version: 1 });
+        await assertFails(setDoc(doc(p.usuario, ruta()), esc({ version: 2, duenoUid: 'u2' })));
+        await assertFails(setDoc(doc(p.usuario, ruta()), esc({ version: 2, actualizadoEn: new Date(0) })));
+      });
+      it('solo el dueño lo elimina; después otra persona puede crear uno nuevo', async () => {
+        await limpiar();
+        await sembrarEsc();
+        await assertFails(deleteDoc(doc(p.otro, ruta())));
+        await assertSucceeds(deleteDoc(doc(p.usuario, ruta())));
+        await assertSucceeds(setDoc(doc(p.otro, ruta()), esc({ duenoUid: 'u2' })));
+      });
+      it('los escenarios de dos salas son independientes', async () => {
+        await limpiar();
+        await assertSucceeds(setDoc(doc(p.usuario, ruta('ABCD2345')), esc()));
+        await assertSucceeds(setDoc(doc(p.otro, ruta('ZZZZ9999')), esc({ duenoUid: 'u2' })));
+        await assertFails(setDoc(doc(p.otro, ruta('ABCD2345')), esc({ duenoUid: 'u2', version: 2 })));
+      });
+    });
+
+    describe('Input List: entradas y notas del sonido', () => {
+      const ruta = (sala = SALA) => `salas/${sala}/escenario/principal`;
+      const rutaNota = (id = 'canal1', sala = SALA) => `${ruta(sala)}/notas/${id}`;
+      const entrada = (n) => ({ id: `c${n}`, canal: n, fuente: 'Bombo', elementoId: 'e1', di: false });
+      const esc = (cambios = {}) => ({
+        nombre: 'Escenario',
+        duenoUid: 'u1',
+        version: 1,
+        elementos: [{ id: 'e1', tipo: 'bateria', x: 500, y: 500 }],
+        actualizadoEn: serverTimestamp(),
+        ...cambios,
+      });
+      const nota = (cambios = {}) => ({ texto: 'Falta DI, usar línea', actualizadoEn: serverTimestamp(), ...cambios });
+      const sembrarEsc = (datos = {}) =>
+        sembrar(entorno, ruta(), { ...esc(), actualizadoEn: new Date(), ...datos });
+
+      it('el dueño guarda el escenario con entradas, y también sin ellas', async () => {
+        await limpiar();
+        await assertSucceeds(setDoc(doc(p.usuario, ruta()), esc({ entradas: [entrada(1), entrada(2)] })));
+        await assertSucceeds(setDoc(doc(p.usuario, ruta()), esc({ version: 2 })));
+      });
+      it('acepta hasta 64 entradas y rechaza 65 o algo que no es una lista', async () => {
+        await limpiar();
+        await assertSucceeds(
+          setDoc(doc(p.usuario, ruta()), esc({ entradas: Array.from({ length: 64 }, (_, i) => entrada(i)) })),
+        );
+        await limpiar();
+        await assertFails(
+          setDoc(doc(p.usuario, ruta()), esc({ entradas: Array.from({ length: 65 }, (_, i) => entrada(i)) })),
+        );
+        await assertFails(setDoc(doc(p.usuario, ruta()), esc({ entradas: 'no es lista' })));
+      });
+      it('quien no es dueño no puede escribir entradas', async () => {
+        await limpiar();
+        await sembrarEsc();
+        await assertFails(
+          setDoc(doc(p.otro, ruta()), esc({ duenoUid: 'u2', version: 2, entradas: [entrada(1)] })),
+        );
+        await assertFails(updateDoc(doc(p.otro, ruta()), { entradas: [entrada(1)], version: 2, actualizadoEn: serverTimestamp() }));
+      });
+      it('cualquier sesión de la sala deja una nota por canal, también un invitado anónimo', async () => {
+        await limpiar();
+        await sembrarEsc();
+        await assertSucceeds(setDoc(doc(p.anonimo, rutaNota('c1')), nota()));
+        await assertSucceeds(setDoc(doc(p.otro, rutaNota('c2')), nota({ texto: 'Más grave' })));
+        await assertSucceeds(updateDoc(doc(p.anonimo, rutaNota('c1')), { texto: 'Ya está', actualizadoEn: serverTimestamp() }));
+      });
+      it('sin sesión no se lee ni se escribe una nota', async () => {
+        await limpiar();
+        await assertFails(setDoc(doc(p.sinSesion, rutaNota()), nota()));
+        await entorno.withSecurityRulesDisabled(async (c) => {
+          await setDoc(doc(c.firestore(), rutaNota()), { texto: 'x', actualizadoEn: new Date() });
+        });
+        await assertFails(getDoc(doc(p.sinSesion, rutaNota())));
+        await assertSucceeds(getDoc(doc(p.anonimo, rutaNota())));
+      });
+      it('la nota es corta, de solo texto, sin campos de más y con la fecha del servidor', async () => {
+        await limpiar();
+        await assertFails(setDoc(doc(p.otro, rutaNota()), nota({ texto: '' })));
+        await assertFails(setDoc(doc(p.otro, rutaNota()), nota({ texto: 'a'.repeat(201) })));
+        await assertFails(setDoc(doc(p.otro, rutaNota()), nota({ texto: 123 })));
+        await assertFails(setDoc(doc(p.otro, rutaNota()), nota({ basura: 'x' })));
+        await assertFails(setDoc(doc(p.otro, rutaNota()), nota({ actualizadoEn: new Date(0) })));
+        await assertSucceeds(setDoc(doc(p.otro, rutaNota()), nota({ texto: 'a'.repeat(200) })));
+      });
+      it('el id del canal no puede ser vacío ni de más de 20 caracteres', async () => {
+        await limpiar();
+        await assertFails(setDoc(doc(p.otro, rutaNota('x'.repeat(21))), nota()));
+        await assertSucceeds(setDoc(doc(p.otro, rutaNota('x'.repeat(20))), nota()));
+      });
+      it('las observaciones del Rider son opcionales, de texto y de hasta 500 caracteres', async () => {
+        await limpiar();
+        await assertSucceeds(setDoc(doc(p.usuario, ruta()), esc({ observaciones: 'Necesitamos 2 monitores' })));
+        await limpiar();
+        await assertSucceeds(setDoc(doc(p.usuario, ruta()), esc({ observaciones: 'a'.repeat(500) })));
+        await limpiar();
+        await assertFails(setDoc(doc(p.usuario, ruta()), esc({ observaciones: 'a'.repeat(501) })));
+        await assertFails(setDoc(doc(p.usuario, ruta()), esc({ observaciones: 123 })));
+      });
+      it('quien no es dueño no puede escribir observaciones', async () => {
+        await limpiar();
+        await sembrarEsc();
+        await assertFails(updateDoc(doc(p.otro, ruta()), { observaciones: 'x', version: 2, actualizadoEn: serverTimestamp() }));
+      });
+      it('una nota se puede borrar y las notas de otra sala son aparte', async () => {
+        await limpiar();
+        await assertSucceeds(setDoc(doc(p.otro, rutaNota('c1', SALA)), nota()));
+        await assertSucceeds(setDoc(doc(p.otro, rutaNota('c1', 'ZZZZ9999')), nota({ texto: 'Otra sala' })));
+        await assertSucceeds(deleteDoc(doc(p.anonimo, rutaNota('c1', SALA))));
+        const otra = await assertSucceeds(getDoc(doc(p.otro, rutaNota('c1', 'ZZZZ9999'))));
+        assert.equal(otra.data().texto, 'Otra sala');
+      });
+      it('una nota no cambia el escenario ni lo deja pisar', async () => {
+        await limpiar();
+        await sembrarEsc({ version: 3 });
+        await assertSucceeds(setDoc(doc(p.otro, rutaNota()), nota()));
+        const e = await assertSucceeds(getDoc(doc(p.otro, ruta())));
+        assert.equal(e.data().version, 3);
+        await assertFails(updateDoc(doc(p.otro, ruta()), { version: 4, actualizadoEn: serverTimestamp() }));
+      });
+    });
+
+    describe('preferencias de monitoreo', () => {
+      const rutaM = (uid, sala = SALA) => `salas/${sala}/monitoreo/${uid}`;
+      const pref = (cambios = {}) => ({
+        nombre: 'Ana',
+        monitorId: 'm1',
+        niveles: { voz1: 3, click: 2 },
+        nota: 'Más grave',
+        actualizadoEn: serverTimestamp(),
+        ...cambios,
+      });
+
+      it('cada sesión guarda solo su documento, también un invitado anónimo', async () => {
+        await limpiar();
+        await assertSucceeds(setDoc(doc(p.usuario, rutaM('u1')), pref()));
+        await assertSucceeds(setDoc(doc(p.otro, rutaM('u2')), pref({ nombre: 'Beto' })));
+        await assertSucceeds(updateDoc(doc(p.usuario, rutaM('u1')), { niveles: { click: 1 }, actualizadoEn: serverTimestamp() }));
+        await assertFails(setDoc(doc(p.otro, rutaM('u1')), pref()));
+        await assertFails(setDoc(doc(p.usuario, rutaM('u2')), pref()));
+      });
+      it('sin sesión no se lee ni se escribe; con sesión se leen las de todos', async () => {
+        await limpiar();
+        await assertFails(setDoc(doc(p.sinSesion, rutaM('u1')), pref()));
+        await assertSucceeds(setDoc(doc(p.usuario, rutaM('u1')), pref()));
+        await assertFails(getDoc(doc(p.sinSesion, rutaM('u1'))));
+        await assertSucceeds(getDoc(doc(p.otro, rutaM('u1'))));
+      });
+      it('valida tipos, largos, campos de más y la fecha del servidor', async () => {
+        await limpiar();
+        await assertFails(setDoc(doc(p.usuario, rutaM('u1')), pref({ niveles: 'no es mapa' })));
+        await assertFails(setDoc(doc(p.usuario, rutaM('u1')), pref({ nombre: 'a'.repeat(41) })));
+        await assertFails(setDoc(doc(p.usuario, rutaM('u1')), pref({ monitorId: 'a'.repeat(21) })));
+        await assertFails(setDoc(doc(p.usuario, rutaM('u1')), pref({ nota: 'a'.repeat(201) })));
+        await assertFails(setDoc(doc(p.usuario, rutaM('u1')), pref({ basura: 'x' })));
+        await assertFails(setDoc(doc(p.usuario, rutaM('u1')), pref({ actualizadoEn: new Date(0) })));
+        await assertFails(
+          setDoc(doc(p.usuario, rutaM('u1')), pref({ niveles: Object.fromEntries(Array.from({ length: 49 }, (_, i) => [`f${i}`, 1])) })),
+        );
+        await assertSucceeds(
+          setDoc(doc(p.usuario, rutaM('u1')), pref({ niveles: Object.fromEntries(Array.from({ length: 48 }, (_, i) => [`f${i}`, 1])) })),
+        );
+      });
+      it('solo hace falta indicar los niveles (el resto es opcional)', async () => {
+        await limpiar();
+        await assertSucceeds(setDoc(doc(p.usuario, rutaM('u1')), { niveles: {}, actualizadoEn: serverTimestamp() }));
+      });
+      it('cada quien borra la suya y las de otra sala son aparte', async () => {
+        await limpiar();
+        await assertSucceeds(setDoc(doc(p.usuario, rutaM('u1')), pref()));
+        await assertSucceeds(setDoc(doc(p.usuario, rutaM('u1', 'ZZZZ9999')), pref({ nombre: 'Otra' })));
+        await assertFails(deleteDoc(doc(p.otro, rutaM('u1'))));
+        await assertSucceeds(deleteDoc(doc(p.usuario, rutaM('u1'))));
+        const otra = await assertSucceeds(getDoc(doc(p.otro, rutaM('u1', 'ZZZZ9999'))));
+        assert.equal(otra.data().nombre, 'Otra');
+      });
+    });
+
+    describe('eventos de la sala', () => {
+      const rutaE = (id = 'ev1', sala = SALA) => `salas/${sala}/eventos/${id}`;
+      const rutaEsc = (sala = SALA) => `salas/${sala}/escenario/principal`;
+      const ev = (cambios = {}) => ({
+        nombre: 'Fiesta',
+        fecha: '2026-12-12',
+        hora: '21:00',
+        lugar: 'Club Sur',
+        notas: 'Llegar 17 h',
+        estado: 'confirmado',
+        grupoId: 'g1',
+        grupoNombre: 'Alabanza',
+        duenoUid: 'u1',
+        actualizadoEn: serverTimestamp(),
+        ...cambios,
+      });
+      const fijado = (c = {}) => ({ nombre: 'E', elementos: [], entradas: [], observaciones: '', versionOrigen: 3, fijadoEn: serverTimestamp(), ...c });
+      const conEscenario = async (sala = SALA) => {
+        await limpiar();
+        await sembrar(entorno, rutaEsc(sala), { nombre: 'E', duenoUid: 'u1', version: 1, elementos: [], actualizadoEn: new Date() });
+      };
+
+      it('el dueño del escenario crea, cambia y borra eventos', async () => {
+        await conEscenario();
+        await assertSucceeds(setDoc(doc(p.usuario, rutaE()), ev()));
+        await assertSucceeds(setDoc(doc(p.usuario, rutaE()), ev({ estado: 'realizado', fijado: fijado() })));
+        await assertSucceeds(deleteDoc(doc(p.usuario, rutaE())));
+      });
+      it('quien no es dueño del escenario no escribe pero sí lee', async () => {
+        await conEscenario();
+        await assertFails(setDoc(doc(p.otro, rutaE()), ev({ duenoUid: 'u2' })));
+        await assertSucceeds(setDoc(doc(p.usuario, rutaE()), ev()));
+        await assertSucceeds(getDoc(doc(p.otro, rutaE())));
+        await assertSucceeds(getDoc(doc(p.anonimo, rutaE())));
+        await assertFails(updateDoc(doc(p.otro, rutaE()), { nombre: 'x', actualizadoEn: serverTimestamp() }));
+        await assertFails(deleteDoc(doc(p.otro, rutaE())));
+        await assertFails(getDoc(doc(p.sinSesion, rutaE())));
+      });
+      it('sin escenario en la sala nadie crea eventos', async () => {
+        await limpiar();
+        await assertFails(setDoc(doc(p.usuario, rutaE()), ev()));
+      });
+      it('el escenario de otra sala no da permiso', async () => {
+        await conEscenario('ZZZZ9999');
+        await assertFails(setDoc(doc(p.usuario, rutaE()), ev()));
+      });
+      it('valida nombre, fecha, hora, estado y largos', async () => {
+        await conEscenario();
+        await assertFails(setDoc(doc(p.usuario, rutaE()), ev({ nombre: '' })));
+        await assertFails(setDoc(doc(p.usuario, rutaE()), ev({ nombre: 'a'.repeat(81) })));
+        await assertFails(setDoc(doc(p.usuario, rutaE()), ev({ fecha: '12/12/2026' })));
+        await assertFails(setDoc(doc(p.usuario, rutaE()), ev({ hora: '9pm' })));
+        await assertFails(setDoc(doc(p.usuario, rutaE()), ev({ estado: 'otro' })));
+        await assertFails(setDoc(doc(p.usuario, rutaE()), ev({ lugar: 'a'.repeat(81) })));
+        await assertFails(setDoc(doc(p.usuario, rutaE()), ev({ notas: 'a'.repeat(301) })));
+        await assertFails(setDoc(doc(p.usuario, rutaE()), ev({ basura: 'x' })));
+        await assertFails(setDoc(doc(p.usuario, rutaE()), ev({ duenoUid: 'u2' })));
+        await assertFails(setDoc(doc(p.usuario, rutaE()), ev({ actualizadoEn: new Date(0) })));
+        await assertSucceeds(setDoc(doc(p.usuario, rutaE()), ev({ fecha: '', hora: '' })));
+      });
+      it('la copia fijada acota elementos y entradas', async () => {
+        await conEscenario();
+        const els = Array.from({ length: 41 }, (_, i) => ({ id: `e${i}`, tipo: 'voz', x: 1, y: 1 }));
+        await assertFails(setDoc(doc(p.usuario, rutaE()), ev({ fijado: fijado({ elementos: els }) })));
+        await assertFails(setDoc(doc(p.usuario, rutaE()), ev({ fijado: fijado({ entradas: Array.from({ length: 65 }, (_, i) => ({ id: `c${i}` })) }) })));
+        await assertFails(setDoc(doc(p.usuario, rutaE()), ev({ fijado: fijado({ basura: 1 }) })));
+        await assertFails(setDoc(doc(p.usuario, rutaE()), ev({ fijado: 'no es mapa' })));
+        await assertSucceeds(setDoc(doc(p.usuario, rutaE()), ev({ fijado: fijado({ elementos: els.slice(0, 40) }) })));
+      });
+      it('los bloques de tiempo, las observaciones posteriores y el reloj se validan', async () => {
+        await conEscenario();
+        const bloques = (n) => Array.from({ length: n }, (_, i) => ({ id: `b${i}`, tipo: 'set', nombre: 'Set', minutos: 30 }));
+        await assertSucceeds(setDoc(doc(p.usuario, rutaE()), ev({ bloques: bloques(20) })));
+        await assertFails(setDoc(doc(p.usuario, rutaE()), ev({ bloques: bloques(21) })));
+        await assertFails(setDoc(doc(p.usuario, rutaE()), ev({ bloques: 'no es lista' })));
+        await assertSucceeds(setDoc(doc(p.usuario, rutaE()), ev({ observacionesPost: 'a'.repeat(500) })));
+        await assertFails(setDoc(doc(p.usuario, rutaE()), ev({ observacionesPost: 'a'.repeat(501) })));
+        await assertFails(setDoc(doc(p.usuario, rutaE()), ev({ observacionesPost: 5 })));
+        const ahora = new Date();
+        await assertSucceeds(setDoc(doc(p.usuario, rutaE()), ev({ reloj: { estado: 'corriendo', acumuladoMs: 1000, base: ahora } })));
+        await assertSucceeds(setDoc(doc(p.usuario, rutaE()), ev({ reloj: { estado: 'pausado', acumuladoMs: 0 } })));
+        await assertFails(setDoc(doc(p.usuario, rutaE()), ev({ reloj: { estado: 'volando', acumuladoMs: 0 } })));
+        await assertFails(setDoc(doc(p.usuario, rutaE()), ev({ reloj: { estado: 'pausado', acumuladoMs: -1 } })));
+        await assertFails(setDoc(doc(p.usuario, rutaE()), ev({ reloj: { estado: 'pausado', acumuladoMs: 86400001 } })));
+        await assertFails(setDoc(doc(p.usuario, rutaE()), ev({ reloj: { estado: 'pausado', acumuladoMs: 1.5 } })));
+        await assertFails(setDoc(doc(p.usuario, rutaE()), ev({ reloj: { estado: 'corriendo', acumuladoMs: 0, base: 'ayer' } })));
+        await assertFails(setDoc(doc(p.usuario, rutaE()), ev({ reloj: { estado: 'pausado' } })));
+        await assertFails(setDoc(doc(p.usuario, rutaE()), ev({ reloj: { estado: 'pausado', acumuladoMs: 0, basura: 1 } })));
+        await assertFails(setDoc(doc(p.usuario, rutaE()), ev({ reloj: 'no es mapa' })));
+      });
+      it('quien no es dueño no puede manejar el reloj', async () => {
+        await conEscenario();
+        await assertSucceeds(setDoc(doc(p.usuario, rutaE()), ev()));
+        await assertFails(updateDoc(doc(p.otro, rutaE()), { reloj: { estado: 'corriendo', acumuladoMs: 0, base: new Date() }, actualizadoEn: serverTimestamp() }));
+      });
+      it('el id del evento es corto y los eventos de otra sala son aparte', async () => {
+        await conEscenario();
+        await assertFails(setDoc(doc(p.usuario, rutaE('x'.repeat(21))), ev()));
+        await assertSucceeds(setDoc(doc(p.usuario, rutaE('x'.repeat(20))), ev()));
+        await entorno.withSecurityRulesDisabled(async (c) => {
+          await setDoc(doc(c.firestore(), rutaE('ev1', 'ZZZZ9999')), { nombre: 'Otra sala' });
+        });
+        const otra = await assertSucceeds(getDoc(doc(p.otro, rutaE('ev1', 'ZZZZ9999'))));
+        assert.equal(otra.data().nombre, 'Otra sala');
+      });
+    });
+
+    describe('contrato con la app: lo que escribe la app lo aceptan las reglas', () => {
+      // contrato-app.json lo genera frontend/test/escenario_contrato_test.dart a
+      // partir de las mismas funciones que usa la app para guardar.
+      const contrato = JSON.parse(readFileSync(new URL('./contrato-app.json', import.meta.url), 'utf8'));
+      const revivir = (v) => {
+        if (v === '__ahora__') return serverTimestamp();
+        if (v === '__fecha__') return new Date('2026-12-02T20:00:00Z');
+        if (Array.isArray(v)) return v.map(revivir);
+        if (v && typeof v === 'object') return Object.fromEntries(Object.entries(v).map(([k, x]) => [k, revivir(x)]));
+        return v;
+      };
+      const conEscenario = async () => {
+        await limpiar();
+        await sembrar(entorno, `salas/${SALA}/escenario/principal`, { nombre: 'E', duenoUid: 'u1', version: 1, elementos: [], actualizadoEn: new Date() });
+      };
+
+      it('crear y guardar el escenario', async () => {
+        await limpiar();
+        await assertSucceeds(setDoc(doc(p.usuario, `salas/${SALA}/escenario/principal`), revivir(contrato.escenarioNuevo)));
+        await assertSucceeds(setDoc(doc(p.usuario, `salas/${SALA}/escenario/principal`), revivir(contrato.escenarioCompleto)));
+      });
+      it('una nota de canal', async () => {
+        await conEscenario();
+        await assertSucceeds(setDoc(doc(p.anonimo, `salas/${SALA}/escenario/principal/notas/c1`), revivir(contrato.nota)));
+      });
+      it('preferencias de monitoreo, completas y vacías', async () => {
+        await conEscenario();
+        await assertSucceeds(setDoc(doc(p.usuario, `salas/${SALA}/monitoreo/u1`), revivir(contrato.monitoreoCompleto)));
+        await assertSucceeds(setDoc(doc(p.usuario, `salas/${SALA}/monitoreo/u1`), revivir(contrato.monitoreoVacio)));
+      });
+      for (const nombre of ['eventoNuevo', 'eventoCompleto', 'eventoReguardado', 'eventoDuplicado']) {
+        it(`evento: ${nombre}`, async () => {
+          await conEscenario();
+          await assertSucceeds(setDoc(doc(p.usuario, `salas/${SALA}/eventos/ev1`), revivir(contrato[nombre])));
+        });
+      }
+    });
+
     describe('lo que no está listado', () => {
       it('cualquier otra colección está cerrada', async () => {
         await limpiar();

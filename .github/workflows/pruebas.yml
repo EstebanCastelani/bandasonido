@@ -35,7 +35,7 @@ jobs:
 
       - name: Check formatting
         working-directory: frontend
-        run: dart format --output=none --set-exit-if-changed lib/main.dart lib/puente_web.dart test
+        run: dart format --output=none --set-exit-if-changed lib/main.dart lib/puente_web.dart lib/escenario.dart test
 
       - name: Analyze
         working-directory: frontend

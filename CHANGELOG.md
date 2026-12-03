@@ -2,6 +2,116 @@
 
 Formato: [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). La versión se escribe en `frontend/pubspec.yaml` (`version: X.Y.Z+N`) y en `kVersionApp` de `frontend/lib/main.dart` (una prueba verifica que coincidan); cada versión publicada lleva un tag `vX.Y.Z` en Git. Para volver a una versión anterior ver `OPERACION.md`.
 
+## [1.3.4] — armada, sin publicar (3-dic-2026, código 9)
+
+_Módulo Escenario completo, verificación obligatoria de correo y actualización desde Google Play. 954 pruebas de la app, 92 del Worker y 114 de reglas. Probado en un Redmi y la web contra emuladores; **sin publicar** y sin probar contra Firebase real. Hay que publicar las reglas de Firestore antes de que alguien use el escenario. Orden de publicación y notas en `docs/lanzamiento-1.3.4.md`._
+
+### Verificación de correo obligatoria
+- **Quien se registró con correo y contraseña no entra a la app hasta verificar el correo** (también las cuentas ya creadas; con Google no cambia). Pantalla "Verificá tu correo" con Ya lo verifiqué, Reenviar correo, Continuar con Google (solo Gmail) y Usar otro correo; al volver desde el mail se comprueba sola. El correo se manda como mucho una vez por hora al abrir la app. No se retoma una sala guardada ni se atienden archivos compartidos sin verificar.
+- Es un control de la app: las reglas del servidor siguen exigiendo el correo verificado solo donde ya lo hacían (cronograma y Pro de regalo), así que las versiones anteriores no cambian.
+- **Correos de la cuenta:** la app los pide en el idioma en uso. En Firebase (ya activo): plantilla en español, remitente "Sound Check Pro" y nombre público del proyecto "Sound Check Pro".
+- Probado con 907 pruebas de la app y en la web contra los emuladores (registro, ingreso sin verificar, verificar y entrar). **Sin probar en celular**, ni el botón de Google ni la reapertura con una sesión sin verificar.
+
+### Arreglos del Escenario tras las pruebas en celular (3-dic-2026)
+- El final de la pestaña ya no queda detrás de la barra de navegación de Android.
+- Los elementos nuevos buscan un lugar libre del plano (los monitores, adelante); recién con el plano lleno se encima alguno.
+- El Rider PDF se comparte con su nombre (`rider-….pdf`) y no con uno al azar; lo mismo la exportación del repertorio.
+- Los botones de minutos del cronómetro dicen "5 minutos menos" y "5 minutos más".
+- "La web no recibe eventos ni monitoreo": **no es un error de la versión publicada.** Solo pasa en compilaciones web `--profile` (`cloud_firestore_web` 5.7.3 junto con `firebase_core_web` 3.12.0 hace que cada lista nueva cancele la anterior). En `--release` se comprobó contra los emuladores que llegan. Para probar la web no usar `--profile`.
+- 908 pruebas de la app. **Falta confirmar en el celular** el margen inferior y el nombre del PDF.
+
+### Actualización desde Google Play (3-dic-2026)
+- Al abrir la app en Android, si Play tiene una versión nueva aparece **su pantalla de actualización a pantalla completa** (paquete `in_app_update`). Si se cierra, la app sigue funcionando y se vuelve a ofrecer en la próxima apertura: no bloquea a nadie. Sin red, en la web o en un APK que no viene de Play no hace nada.
+- Funciona **desde la versión que la incluye**: las anteriores no se ven afectadas.
+- 5 pruebas de la lógica; el APK de release compila. **No se pudo probar contra Play**: hace falta instalar esta versión desde la prueba cerrada y publicar después una con código mayor.
+- Retoque: la fila del fondo del plano ya no tapa el rótulo "FONDO DEL ESCENARIO".
+
+### Arrastrar elementos en el celular (3-dic-2026)
+- **No se podían arrastrar los elementos del plano en pantalla táctil:** las pestañas de la sala y la lista reclamaban el dedo antes. Ahora cada elemento tiene su propio reconocedor de arrastre; quien solo consulta sigue deslizando como siempre.
+- 11 pruebas que imitan el umbral táctil de distintos equipos (924 en total) y comprobado en un Redmi. Resultados de la tanda manual en `docs/etapa-11-estabilizacion.md`.
+
+### Escenario editado desde otro dispositivo (3-dic-2026)
+- Al recargar, o cuando llega un cambio de otro dispositivo, el nombre y las fichas muestran lo nuevo (antes conservaban el texto anterior y se podía volver a escribir encima).
+- Ante un conflicto ya no aparece además "No se pudo guardar / Reintentar": solo "Recargar".
+- 926 pruebas de la app; el cambio remoto se comprobó en un Redmi.
+
+### Escenario desactivado por defecto (3-dic-2026)
+- La pestaña **Escenario no se muestra hasta que cada persona la activa** en "Elegir qué ver en la sala", tanto en la consola del sonidista como en la pantalla de músico. La elección se guarda en el dispositivo, por separado para cada pantalla. Quien ya había elegido sus pestañas la conserva como estaba.
+- 4 pruebas nuevas (930 en total) y comprobado en un Redmi, también con la letra grande.
+
+### Aviso de sala con escenario (3-dic-2026)
+- Quien entra a una sala que ya tiene escenario y no activó la pestaña ve **"Esta sala tiene un escenario con la ubicación de la banda"**, con **Verlo** (activa la pestaña y va a ella) y **Ahora no**. Sale una vez por sala en cada dispositivo y no se le muestra a quien lo creó. Suma una lectura de Firestore al entrar, solo con la pestaña desactivada.
+- Con letra grande ya no se recorta el texto del selector "Monitor".
+- 24 pruebas del aviso (954 en total). Comprobado en un Redmi contra emuladores, como sonidista y como músico: aparece, "Verlo" activa la pestaña y la conserva al reabrir, y "Ahora no" no vuelve a salir. **Sin probar en la web** ni en pantallas anchas.
+
+### Escenario (nuevo)
+- **Pestaña "Escenario" en la sala**: plano 2D donde la banda ubica a cada integrante e instrumento (voz, corista, guitarra, bajo, teclado, batería, percusión, monitor de piso y "otro"), con nombre, integrante, canal, micrófono o conexión y notas. Hasta 40 elementos; las posiciones se guardan como proporción del escenario, así se ven igual en cualquier pantalla.
+- **Dueño del escenario:** quien lo crea (con cuenta registrada) es el único que lo edita; el resto de la sala lo consulta. Se hace cumplir en `firestore.rules` (versión que sube de a uno: un guardado desde un dispositivo desactualizado se rechaza y la app avisa "El escenario cambió en otro dispositivo").
+- **Autoguardado** a los 1,5 s, con indicador (guardando, guardado, sin conexión: se guarda al volver) y guardado al salir de la pantalla.
+- El código vive en un archivo nuevo, `frontend/lib/escenario.dart` (excepción aprobada a la regla de `main.dart`); la CI y `PROCESO.md` ya lo incluyen en el chequeo de formato.
+- **Worker:** la limpieza de salas cuenta el escenario como actividad y lo borra con la sala.
+- **Reglas:** `salas/{codigo}/escenario/principal` con 10 pruebas nuevas (82 en total). Worker: 72 pruebas.
+- **Vista de consulta (Etapa 4):** quien no es dueño ve cuántos elementos hay y cuántos no tienen canal (los monitores no cuentan), con una marca de aviso sobre cada elemento incompleto, cuándo se actualizó el escenario y el botón **Ver como lista** (ordenada por canal; pensada también para lectores de pantalla y pantallas chicas). Si el escenario está vacío lo explica.
+- **Varias personas:** las pruebas simulan un almacén que imita las reglas (versión de a uno): quien consulta ve en vivo lo que guarda el dueño, quien consulta nunca escribe, y si dos dispositivos del dueño editan a la vez el segundo recibe el aviso de conflicto y recarga.
+- **Eliminar la cuenta borra los escenarios que creó** (D-T2): al crear el escenario se anota `escenarioDueno` en `usuarios/{uid}/mis_salas/{codigo}` y la eliminación de la cuenta existente los borra (solo si el `duenoUid` es el suyo).
+- **Prueba de desborde:** la lista y la ficha entran en 320 px con la letra al doble en los 5 idiomas (el indicador de canal se pasó debajo del nombre porque a la derecha ocupaba toda la fila).
+
+### Input List (Etapa 5)
+- **Input List automática:** el dueño toca **Generar desde el escenario** y la app sugiere los canales según una banda estándar (bombo, caja, toms, overheads, bajo, guitarras, teclados, percusión, voces, coros), numerados por grupos de consola. Se puede agregar, editar, reordenar y eliminar canales a mano (máx. 64). Se guarda dentro del documento del escenario (`entradas`).
+- **Vista Plano / Input List** con aviso de canales repetidos, incompletos y sin elemento. Quien no es dueño la consulta sin editar.
+- **Nota del sonidista por canal:** cualquier sesión de la sala deja una nota corta (máx. 200) por canal para el dueño (`escenario/principal/notas/{canal}`).
+- **Reglas y Worker:** `entradas` opcional (lista ≤ 64) y reglas de las notas con 19 pruebas nuevas; el Worker borra también las notas al limpiar una sala inactiva.
+- Pruebas de desborde (320 px, letra al doble, 5 idiomas) y de accesibilidad (etiquetas, 48 px, contraste en las 7 paletas) de la Input List. Los botones de acción usan el estilo con borde porque el relleno celeste con texto blanco no alcanza el contraste en la paleta "escenario".
+
+Los 5 idiomas incluyen los textos nuevos (46 claves de Escenario + las de Input List).
+
+### Rider técnico en PDF (Etapa 6)
+- **Botón Rider PDF** en la pestaña Escenario (lo ve cualquiera de la sala): abre una vista previa del PDF y permite compartirlo. Se genera en el dispositivo (A4); no se sube a ningún servidor ni se guarda.
+- **Contenido:** nombre del escenario, plano dibujado con sus elementos, integrantes e instrumentos, Input List ordenada por canal y observaciones. Aguanta escenarios grandes (varias páginas con encabezado repetido y "Página n de N"). No incluye el código de la sala ni datos de contacto; las observaciones son un campo libre de hasta 500 caracteres que edita el dueño (se guardan en el escenario, reglas actualizadas).
+- Los caracteres que la fuente del PDF no dibuja (emojis, ♯, otros alfabetos) se reemplazan por algo parecido o "?".
+- **Arreglo importante:** al guardar, el escenario no escribía las `entradas` (la Input List) en Firestore; las pruebas con almacén simulado no lo detectaban. Ahora se guardan y hay una prueba que lo cubre.
+- Pruebas: contenido del PDF en 5 idiomas, escenario vacío, escenario grande, caracteres raros, pantalla del dueño/consulta, compartir (con y sin error) y desborde en 320 px con letra al doble; 2 pruebas de reglas nuevas. 23 textos nuevos por idioma.
+- Pendiente: sección de monitoreo dentro del Rider (ahora que existen las preferencias, ver Etapa 7).
+
+### Preferencias de monitoreo (Etapa 7)
+- **Botón Monitoreo** junto a Rider PDF: cada músico (también un invitado) indica, por fuente (las del escenario, menos los monitores, más click y pistas), un nivel orientativo — Sin indicar / Nada / Poco / Normal / Más —, elige su monitor del plano, deja su nombre y una nota corta (≤200) y guarda. Sin escenario con fuentes se ofrece una lista fija por tipo.
+- **Resumen para el sonidista** (lo ve toda la sala): agrupado por monitor en el orden del plano; los que no eligieron monitor, o eligieron uno borrado, quedan en "Sin monitor asignado". Ignora fuentes que ya no existen.
+- Aviso claro de que son **preferencias y pedidos**: la app no controla el volumen real de ninguna consola. Para pedir algo en el momento se usa Pedidos (decisión: no se convierten automáticamente en pedidos; los pedidos históricos no se tocan).
+- **Datos:** `salas/{codigo}/monitoreo/{uid}` (un documento por sesión; solo uno escribe el suyo). Reglas con 5 pruebas nuevas; el Worker lo limpia con la sala inactiva (prueba nueva).
+- Es por sala: la versión "por evento sin alterar la plantilla" queda para la gestión de eventos (Etapa 8).
+- Los botones Guardar y Compartir pasaron a estilo con borde por el contraste en la paleta "escenario". 24 textos nuevos por idioma. Pruebas de lógica, pantalla, desborde (320 px, letra al doble, 5 idiomas) y contraste/áreas táctiles en las 7 paletas.
+
+### Eventos / shows (Etapa 8)
+- **Botón Eventos** junto a Rider PDF y Monitoreo: lista de eventos de la sala (hasta 20; los próximos primero, con el más cercano arriba, y después los realizados o cancelados) y ficha con nombre, fecha, hora, lugar, estado (En preparación / Confirmado / Realizado / Cancelado) y notas. Los crea, edita, duplica y borra quien es dueño del escenario; el resto consulta.
+- **Resumen del show** (lo ven todos): escenario con cantidad de elementos y canales, integrantes (salen del plano y de la Input List, sin repetir), setlist de la sala en vivo, cuántos músicos indicaron preferencias de monitoreo y el Rider PDF del evento. No se duplica nada: el evento solo guarda sus propios datos.
+- **Versión fijada:** el evento sigue al escenario vivo hasta que se toca **Fijar versión**; ahí guarda una copia congelada (plano, Input List y observaciones) y el Rider y el resumen usan esa copia, así los cambios posteriores no alteran un show armado ni uno pasado. **Volver al vivo** quita la copia.
+- **Duplicar** crea un evento nuevo en preparación, sin fecha, con el lugar, la hora, el vínculo y la versión fijada del original (configuración habitual); el original no cambia.
+- **Cronograma de grupos:** vínculo opcional a un grupo (solo se guardan su id y su nombre; no se copian datos). Si hay fecha, el resumen dice si ese grupo tiene una reunión ese día, o que no se puede saber (sin acceso).
+- **Datos:** `salas/{codigo}/eventos/{id}`; reglas con 7 pruebas nuevas (solo el dueño del escenario de esa sala escribe, fecha/hora/estado/largos validados, copia fijada acotada a 40 elementos y 64 canales); el Worker lo limpia con la sala inactiva (prueba nueva). 42 textos nuevos por idioma.
+- Pruebas: lógica pura, ida y vuelta de datos, orden, versión fijada, duplicar, pantallas (crear, validar, fecha/hora, consulta, fijar, duplicar, máximo, eliminar, error, Cronograma, Rider), desborde en 320 px y contraste en las 7 paletas.
+
+### Tiempos, cronómetro e historial (Etapa 9)
+- **Tiempos del show:** cada evento puede tener hasta 20 bloques (Set, Descanso, Cambio de escenario) con nombre y minutos estimados (de 5 en 5), que se pueden subir, bajar y quitar. El resumen muestra la duración total estimada y, si el evento tiene hora, a qué hora empieza cada bloque.
+- **Cronómetro compartido:** botón Cronómetro en el resumen del evento. Todos ven el mismo tiempo, el bloque en curso ("Ahora"), lo que resta, a qué hora termina y cuál sigue; si se pasa del total estimado dice cuánto. Solo quien es dueño del escenario lo controla (Iniciar, Pausar, Reanudar, Finalizar, Reiniciar). No se escribe cada segundo: se guarda la hora de inicio y lo acumulado, y cada pantalla calcula con su propia hora (se avisa que una hora mal puesta puede dar una pequeña diferencia). Al cambiar de bloque con la pantalla abierta aparece un aviso y vibra.
+- **Historial:** la lista de eventos tiene las pestañas Próximos e Historial (realizados y cancelados, con la duración real y las observaciones posteriores). Cada evento tiene el campo Observaciones posteriores (≤500). Reutilizar una configuración anterior sigue siendo Duplicar (copia también el plan de tiempos, no el reloj ni lo anotado después).
+- **Datos y reglas:** `bloques` (≤20), `observacionesPost` (≤500) y `reloj` (estado, acumulado ≤24 h, hora de inicio) dentro del evento; 2 pruebas de reglas nuevas con muchos casos (107 en total). 38 textos nuevos por idioma.
+- **Notificaciones push:** solo se evaluó (`docs/notificaciones-push-evaluacion.md`): costos, permisos, privacidad y recomendación; no se implementó nada ni se pide ningún permiso nuevo.
+- Pruebas: formato de tiempos, bloques, cronómetro (estados, reanudar, límites), posición en el plan, pantallas (plan, historial, control, consulta, error, aviso de cambio), desborde en 320 px y contraste en las 7 paletas.
+
+### Limpiezas del servidor por tandas (sin publicar)
+- **Problema comprobado en el panel de Cloudflare:** la corrida del 1-dic-2026 hizo exactamente 50 llamadas externas, el máximo del plan gratis, y aun así figuraba "Success" (el error se atrapaba) con los registros desactivados.
+- El cron pasa a correr cada hora y avanza una sola tarea sin pasar de 45 llamadas; lo pendiente se guarda en D1 (tabla `tareas`, la crea el Worker). La frecuencia de cada pasada no cambia.
+- Una sala en uso se descarta con una sola consulta; las notas se borran primero para no quedar huérfanas; los invitados sin archivos cuestan una sola consulta a D1.
+- Los errores se ven (ejecución fallida) y se activan los registros. 17 pruebas nuevas (92 en el Worker).
+- **Al publicar:** en las primeras horas se hacen las pasadas del período en curso, con `BORRAR_ANONIMOS` y `BORRAR_FECHAS` en "true" (borrados que no se pueden deshacer). `BORRAR_SALAS` sigue en "false".
+
+### Estabilización antes de publicar (Etapa 11, preparación)
+- **Eliminar la cuenta** ahora borra, además del escenario propio, sus eventos y las notas del sonido (antes los eventos quedaban sin que nadie pudiera borrarlos), y las preferencias de monitoreo en las salas del historial.
+- El historial de salas ya no descarta como "caducada" una sala que tiene escenario.
+- **Contrato app–reglas:** `escenario_contrato_test.dart` genera con las funciones de guardado de la app el archivo `rules-tests/contrato-app.json`, y 7 pruebas de reglas comprueban que se aceptan.
+- Política de privacidad (en el repositorio, sin publicar): escenario, monitoreo y eventos.
+- Compilan Web (release) y Android (debug). Plan de pruebas manuales, orden de publicación y vuelta atrás en `docs/etapa-11-estabilizacion.md`.
+
 ## [1.3.3] — 2-dic-2026 (código 8) — armada, sin publicar
 
 _Probada con pruebas automáticas (590 de la app, 70 del Worker, 72 de reglas); **sin probar todavía en celular**: estadísticas opcionales, sala de ejemplo, Acerca de, mensajes como tarjeta, aviso de sin conexión del sonidista y ortografía de acordes. **Para publicarla, en este orden:** (1) publicar las reglas de Firestore (`firebase deploy --only firestore:rules`), (2) desplegar la web en Cloudflare junto con la política de privacidad nueva, (3) subir el .aab a Play (prueba cerrada) y (4) actualizar "Seguridad de los datos" en Play Console (Actividad en la aplicación, opcional, apagada por defecto)._

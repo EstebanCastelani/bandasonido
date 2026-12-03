@@ -1921,7 +1921,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get acercaNovedadesTexto =>
-      '• Boutons de l’accueil et du menu ☰ à votre façon : faites-les glisser où vous voulez.\n• Planning : le responsable peut réserver un mois ou une date aux seuls participants.\n• Éditeur d’accords : corrigez les accords et enregistrez-les pour vous ou pour tous.\n• Changement de tonalité plus sûr avec tous types de grilles.\n• Le message de l’ingénieur du son s’affiche en carte en haut, sans cacher les accords.';
+      '• Scène de la salle : plan, liste des canaux, Rider PDF, retours et évènements avec chronomètre. À activer dans « Choisir ce qu’on voit dans la salle ».\n• Si vous vous êtes inscrit avec e-mail et mot de passe, il faut vérifier l’e-mail pour entrer.\n• Quand une nouvelle version sort, Google Play la propose à l’ouverture.\n• Les PDF sont partagés avec leur nom, et plusieurs corrections.';
 
   @override
   String get ejemploTitulo => 'Salle d’exemple';
@@ -1990,6 +1990,786 @@ class AppLocalizationsFr extends AppLocalizations {
   @override
   String get sinConexionAvisoConsola =>
       'Pas de connexion : les demandes peuvent ne pas vous parvenir. Vérifiez votre internet.';
+
+  @override
+  String get escenarioPestana => 'Scène';
+
+  @override
+  String get escenarioNombreDefecto => 'Scène de la salle';
+
+  @override
+  String get escenarioNombre => 'Nom de la scène';
+
+  @override
+  String get escenarioVacio =>
+      'Il n’y a pas encore de plan de scène dans cette salle. Créez-le pour que l’ingénieur du son voie comment le groupe est installé.';
+
+  @override
+  String get escenarioNecesitaCuenta =>
+      'Il n’y a pas encore de plan de scène dans cette salle. Il faut un compte enregistré pour le créer.';
+
+  @override
+  String get escenarioCrear => 'Créer la scène';
+
+  @override
+  String get escenarioErrorCarga => 'Impossible de charger la scène.';
+
+  @override
+  String get escenarioGuardado => 'Enregistré';
+
+  @override
+  String get escenarioPendiente => 'Modifications non enregistrées';
+
+  @override
+  String get escenarioGuardando => 'Enregistrement…';
+
+  @override
+  String get escenarioSinConexion =>
+      'Hors ligne : enregistrement au retour de la connexion';
+
+  @override
+  String get escenarioErrorGuardar => 'Impossible d’enregistrer.';
+
+  @override
+  String get escenarioConflicto => 'La scène a changé sur un autre appareil.';
+
+  @override
+  String get escenarioRecargar => 'Recharger';
+
+  @override
+  String get escenarioSoloDueno =>
+      'Seule la personne qui a créé la scène peut la modifier.';
+
+  @override
+  String get escenarioPlanoVacio =>
+      'Touchez un élément ci-dessous pour l’ajouter.';
+
+  @override
+  String get escenarioTocaUnElemento =>
+      'Touchez un élément du plan pour voir ses détails.';
+
+  @override
+  String get escenarioFondo => 'FOND DE SCÈNE';
+
+  @override
+  String escenarioMaximo(int n) {
+    return 'Vous avez atteint le maximum de $n éléments.';
+  }
+
+  @override
+  String escenarioCanalN(int n) {
+    return 'Canal $n';
+  }
+
+  @override
+  String escenarioCanalCorto(int n) {
+    return 'Ca $n';
+  }
+
+  @override
+  String get escenarioEliminar => 'Supprimer la scène';
+
+  @override
+  String get escenarioEliminarConfirma =>
+      'Supprimer la scène de cette salle ? Action irréversible.';
+
+  @override
+  String get escenarioElementoNombre => 'Nom';
+
+  @override
+  String get escenarioElementoIntegrante => 'Musicien';
+
+  @override
+  String get escenarioElementoCanal => 'Canal';
+
+  @override
+  String get escenarioElementoConexion => 'Micro ou connexion';
+
+  @override
+  String get escenarioElementoNotas => 'Notes';
+
+  @override
+  String get escenarioElementoEliminar => 'Supprimer l’élément';
+
+  @override
+  String get escenarioTipoVoz => 'Chant';
+
+  @override
+  String get escenarioTipoCoro => 'Choriste';
+
+  @override
+  String get escenarioTipoGuitarra => 'Guitare';
+
+  @override
+  String get escenarioTipoBajo => 'Basse';
+
+  @override
+  String get escenarioTipoTeclado => 'Clavier';
+
+  @override
+  String get escenarioTipoBateria => 'Batterie';
+
+  @override
+  String get escenarioTipoPercusion => 'Percussions';
+
+  @override
+  String get escenarioTipoMonitor => 'Retour de scène';
+
+  @override
+  String get escenarioTipoOtro => 'Autre';
+
+  @override
+  String escenarioNElementos(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$n éléments',
+      one: '1 élément',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String escenarioNSinCanal(int n) {
+    return '$n sans canal';
+  }
+
+  @override
+  String get escenarioSinCanal => 'Sans canal';
+
+  @override
+  String get escenarioTodosConCanal => 'Tous ont un canal';
+
+  @override
+  String get escenarioVerLista => 'Voir en liste';
+
+  @override
+  String get escenarioVerPlano => 'Voir le plan';
+
+  @override
+  String escenarioActualizado(String fecha) {
+    return 'Mis à jour : $fecha';
+  }
+
+  @override
+  String get escenarioSinElementos => 'La scène n’a pas encore d’éléments.';
+
+  @override
+  String get escenarioVistaPlano => 'Plan';
+
+  @override
+  String get escenarioVistaEntradas => 'Input List';
+
+  @override
+  String get inputVacia =>
+      'Il n’y a pas encore de canaux. Générez la liste à partir de la scène ou ajoutez des canaux à la main.';
+
+  @override
+  String get inputVaciaConsulta =>
+      'La personne qui a créé la scène n’a pas encore préparé la Input List.';
+
+  @override
+  String get inputGenerar => 'Générer depuis la scène';
+
+  @override
+  String get inputAgregar => 'Ajouter un canal';
+
+  @override
+  String inputGeneradas(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$n canaux ajoutés.',
+      one: '1 canal ajouté.',
+      zero: 'Aucun nouvel élément à ajouter.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String inputNCanales(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$n canaux',
+      one: '1 canal',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String inputNRepetidos(int n) {
+    return '$n avec numéro en double';
+  }
+
+  @override
+  String inputNIncompletos(int n) {
+    return '$n incomplets';
+  }
+
+  @override
+  String inputNSinElemento(int n) {
+    return '$n sans élément sur le plan';
+  }
+
+  @override
+  String get inputTodoBien => 'Tout est complet';
+
+  @override
+  String get inputCampoFuente => 'Source';
+
+  @override
+  String get inputCampoMicrofono => 'Micro';
+
+  @override
+  String get inputCampoDI => 'Boîtier de direct (DI)';
+
+  @override
+  String get inputCampoSoporte => 'Pied';
+
+  @override
+  String get inputNotaSonido => 'Note du son';
+
+  @override
+  String get inputNotaSonidoAyuda =>
+      'Toute personne de la salle peut laisser une note au propriétaire de la scène.';
+
+  @override
+  String get inputSoporteNinguno => 'Aucun';
+
+  @override
+  String get inputSoportePieAlto => 'Grand pied';
+
+  @override
+  String get inputSoportePieBajo => 'Petit pied';
+
+  @override
+  String get inputSoporteBoom => 'Perche (boom)';
+
+  @override
+  String get inputSoporteClip => 'Pince (clip)';
+
+  @override
+  String get inputSubir => 'Monter';
+
+  @override
+  String get inputBajar => 'Descendre';
+
+  @override
+  String get inputEliminar => 'Supprimer le canal';
+
+  @override
+  String inputMaximo(int n) {
+    return 'Vous avez atteint le maximum de $n canaux.';
+  }
+
+  @override
+  String get inputRepetido => 'Numéro en double';
+
+  @override
+  String get inputIncompleto => 'Micro ou DI manquant';
+
+  @override
+  String get inputSinElemento => 'Sans élément sur le plan';
+
+  @override
+  String get inputNuevoCanal => 'Nouveau canal';
+
+  @override
+  String get inputFuenteBombo => 'Grosse caisse';
+
+  @override
+  String get inputFuenteCaja => 'Caisse claire';
+
+  @override
+  String inputFuenteTom(int n) {
+    return 'Tom $n';
+  }
+
+  @override
+  String get inputFuenteOverheadL => 'Overhead L';
+
+  @override
+  String get inputFuenteOverheadR => 'Overhead R';
+
+  @override
+  String inputFuenteIzq(String nombre) {
+    return '$nombre L';
+  }
+
+  @override
+  String inputFuenteDer(String nombre) {
+    return '$nombre R';
+  }
+
+  @override
+  String get inputTocaUnCanal => 'Touchez un canal pour voir ses détails.';
+
+  @override
+  String get riderBoton => 'Rider PDF';
+
+  @override
+  String get riderTitulo => 'Rider technique';
+
+  @override
+  String get riderPlano => 'Plan de scène';
+
+  @override
+  String get riderIntegrantes => 'Membres et instruments';
+
+  @override
+  String get riderObservaciones => 'Remarques';
+
+  @override
+  String get riderPublico => 'Public';
+
+  @override
+  String get riderSinDatos => 'Pas encore de données.';
+
+  @override
+  String get riderColElemento => 'Élément';
+
+  @override
+  String get riderColIntegrante => 'Membre';
+
+  @override
+  String get riderColConexion => 'Connexion';
+
+  @override
+  String get riderColNotas => 'Notes';
+
+  @override
+  String get riderColCanal => 'Canal';
+
+  @override
+  String get riderColFuente => 'Source';
+
+  @override
+  String get riderColMicrofono => 'Micro';
+
+  @override
+  String get riderColSoporte => 'Pied';
+
+  @override
+  String riderGeneradoCon(String fecha) {
+    return 'Créé avec Sound Check Pro · $fecha';
+  }
+
+  @override
+  String riderPagina(int n, int total) {
+    return 'Page $n sur $total';
+  }
+
+  @override
+  String get riderCompartir => 'Partager';
+
+  @override
+  String get riderGenerando => 'Création du PDF…';
+
+  @override
+  String get riderError => 'Impossible de créer le PDF. Réessayez.';
+
+  @override
+  String get riderErrorCompartir => 'Impossible de partager le PDF.';
+
+  @override
+  String get riderObsCampo => 'Remarques du rider';
+
+  @override
+  String get riderObsAyuda =>
+      'Elles figurent dans le PDF. N\'ajoutez ni téléphone ni e-mail.';
+
+  @override
+  String get monitoreoBoton => 'Retours';
+
+  @override
+  String get monitoreoAviso =>
+      'Ce sont des préférences et des demandes pour l\'ingénieur du son : l\'appli ne contrôle pas le volume réel d\'une console.';
+
+  @override
+  String get monitoreoMio => 'Mon retour';
+
+  @override
+  String get monitoreoNombre => 'Mon nom';
+
+  @override
+  String get monitoreoCual => 'Retour';
+
+  @override
+  String get monitoreoSinAsignar => 'Non attribué';
+
+  @override
+  String monitoreoMonitorN(int n) {
+    return 'Retour $n';
+  }
+
+  @override
+  String get monitoreoQueQuiero => 'Ce que je veux entendre';
+
+  @override
+  String get monitoreoNivelSin => 'Non indiqué';
+
+  @override
+  String get monitoreoNivelNada => 'Rien';
+
+  @override
+  String get monitoreoNivelPoco => 'Peu';
+
+  @override
+  String get monitoreoNivelNormal => 'Normal';
+
+  @override
+  String get monitoreoNivelMas => 'Plus';
+
+  @override
+  String get monitoreoClick => 'Click';
+
+  @override
+  String get monitoreoPistas => 'Pistes';
+
+  @override
+  String get monitoreoNota => 'Note pour l\'ingénieur du son';
+
+  @override
+  String get monitoreoGuardar => 'Enregistrer';
+
+  @override
+  String get monitoreoGuardado => 'Préférences enregistrées';
+
+  @override
+  String get monitoreoErrorGuardar =>
+      'Impossible d\'enregistrer les préférences.';
+
+  @override
+  String get monitoreoResumen => 'Résumé pour l\'ingénieur du son';
+
+  @override
+  String get monitoreoResumenVacio =>
+      'Personne n\'a encore indiqué de préférences.';
+
+  @override
+  String get monitoreoSinMonitor => 'Aucun retour attribué';
+
+  @override
+  String get monitoreoSinNombre => 'Sans nom';
+
+  @override
+  String get monitoreoTiempoReal =>
+      'Pour demander quelque chose tout de suite, utilisez Demandes.';
+
+  @override
+  String get eventoBoton => 'Événements';
+
+  @override
+  String get eventoVacio =>
+      'Aucun événement pour l\'instant. Créez le premier pour réunir la scène, le setlist et les retours d\'un show.';
+
+  @override
+  String get eventoVacioConsulta => 'Aucun événement n\'a encore été ajouté.';
+
+  @override
+  String get eventoNuevo => 'Nouvel événement';
+
+  @override
+  String get eventoNombre => 'Nom';
+
+  @override
+  String get eventoFecha => 'Date';
+
+  @override
+  String get eventoHora => 'Heure';
+
+  @override
+  String get eventoLugar => 'Lieu';
+
+  @override
+  String get eventoNotas => 'Notes';
+
+  @override
+  String get eventoEstado => 'Statut';
+
+  @override
+  String get eventoEstadoPreparacion => 'En préparation';
+
+  @override
+  String get eventoEstadoConfirmado => 'Confirmé';
+
+  @override
+  String get eventoEstadoRealizado => 'Réalisé';
+
+  @override
+  String get eventoEstadoCancelado => 'Annulé';
+
+  @override
+  String get eventoCronograma => 'Calendrier';
+
+  @override
+  String get eventoSinVincular => 'Non lié';
+
+  @override
+  String get eventoGuardar => 'Enregistrer';
+
+  @override
+  String get eventoGuardado => 'Événement enregistré';
+
+  @override
+  String get eventoErrorGuardar => 'Impossible d\'enregistrer l\'événement.';
+
+  @override
+  String get eventoNombreVacio => 'Saisissez un nom pour l\'événement.';
+
+  @override
+  String get eventoDuplicar => 'Dupliquer';
+
+  @override
+  String get eventoDuplicado => 'Événement dupliqué';
+
+  @override
+  String eventoCopia(String nombre) {
+    return '$nombre (copie)';
+  }
+
+  @override
+  String get eventoEliminar => 'Supprimer l\'événement';
+
+  @override
+  String get eventoEliminarConfirma =>
+      'Supprimer cet événement ? Action irréversible.';
+
+  @override
+  String eventoMaximo(int n) {
+    return 'Vous avez atteint le maximum de $n événements par salle.';
+  }
+
+  @override
+  String get eventoSinFecha => 'Sans date';
+
+  @override
+  String get eventoResumen => 'Résumé du show';
+
+  @override
+  String get eventoEscenarioTitulo => 'Scène';
+
+  @override
+  String get eventoVersionVivo =>
+      'En direct : suit les changements de la scène.';
+
+  @override
+  String eventoVersionFijada(String fecha) {
+    return 'Version figée ($fecha)';
+  }
+
+  @override
+  String get eventoFijarAviso =>
+      'Les nouveaux changements de la scène n\'affectent pas cet événement.';
+
+  @override
+  String eventoElementosCanales(int e, int c) {
+    return '$e éléments · $c canaux';
+  }
+
+  @override
+  String get eventoFijar => 'Figer la version';
+
+  @override
+  String get eventoFijarDeNuevo => 'Figer à nouveau';
+
+  @override
+  String get eventoVolverVivo => 'Revenir au direct';
+
+  @override
+  String get eventoIntegrantes => 'Membres';
+
+  @override
+  String get eventoSinIntegrantes => 'Aucun membre indiqué sur la scène.';
+
+  @override
+  String get eventoSetlist => 'Setlist (en direct)';
+
+  @override
+  String eventoSetlistN(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$n morceaux',
+      one: '1 morceau',
+      zero: 'Aucun morceau pour l\'instant',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String eventoMonitoreoN(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$n musiciens ont indiqué leurs préférences',
+      one: '1 musicien a indiqué ses préférences',
+      zero: 'Personne n\'a indiqué de préférences',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String eventoHayReunion(String grupo) {
+    return '$grupo : il y a une réunion ce jour-là';
+  }
+
+  @override
+  String eventoNoHayReunion(String grupo) {
+    return '$grupo : aucune réunion ajoutée ce jour-là';
+  }
+
+  @override
+  String eventoCronogramaSinDato(String grupo) {
+    return '$grupo : sans date ou sans accès au calendrier';
+  }
+
+  @override
+  String get bloqueSet => 'Set';
+
+  @override
+  String get bloqueDescanso => 'Pause';
+
+  @override
+  String get bloqueCambio => 'Changement de scène';
+
+  @override
+  String get tiemposTitulo => 'Durées du show';
+
+  @override
+  String get bloqueAgregarSet => 'Ajouter un set';
+
+  @override
+  String get bloqueAgregarDescanso => 'Ajouter une pause';
+
+  @override
+  String get bloqueAgregarCambio => 'Ajouter un changement de scène';
+
+  @override
+  String get bloqueNombre => 'Nom';
+
+  @override
+  String get bloqueMenosMinutos => '5 minutes de moins';
+
+  @override
+  String get bloqueMasMinutos => '5 minutes de plus';
+
+  @override
+  String get bloqueSubir => 'Monter le bloc';
+
+  @override
+  String get bloqueBajar => 'Descendre le bloc';
+
+  @override
+  String get bloqueEliminar => 'Supprimer le bloc';
+
+  @override
+  String bloqueMaximo(int n) {
+    return 'Vous avez atteint le maximum de $n blocs par événement.';
+  }
+
+  @override
+  String tiemposTotal(String duracion) {
+    return 'Durée estimée : $duracion';
+  }
+
+  @override
+  String get tiemposSinPlan => 'Aucun bloc pour l\'instant.';
+
+  @override
+  String get eventoObsPost => 'Remarques après le show';
+
+  @override
+  String get eventoTabProximos => 'À venir';
+
+  @override
+  String get eventoTabHistorial => 'Historique';
+
+  @override
+  String get eventoHistorialVacio =>
+      'Aucun show terminé ou annulé pour l\'instant.';
+
+  @override
+  String eventoDuro(String tiempo) {
+    return 'A duré $tiempo';
+  }
+
+  @override
+  String get relojBoton => 'Chronomètre';
+
+  @override
+  String get relojIniciar => 'Démarrer';
+
+  @override
+  String get relojReanudar => 'Reprendre';
+
+  @override
+  String get relojPausar => 'Pause';
+
+  @override
+  String get relojFinalizar => 'Terminer';
+
+  @override
+  String get relojReiniciar => 'Réinitialiser';
+
+  @override
+  String relojAhora(String bloque) {
+    return 'Maintenant : $bloque';
+  }
+
+  @override
+  String relojRestan(String tiempo) {
+    return 'Reste $tiempo';
+  }
+
+  @override
+  String relojTermina(String hora) {
+    return 'se termine à $hora';
+  }
+
+  @override
+  String relojSigue(String bloque, int min) {
+    return 'Ensuite : $bloque · $min min';
+  }
+
+  @override
+  String get relojUltimo => 'C\'est le dernier bloc.';
+
+  @override
+  String relojExcedido(String tiempo) {
+    return 'Vous avez dépassé l\'estimation de $tiempo';
+  }
+
+  @override
+  String get relojSinPlan => 'Aucun bloc : seul le temps est compté.';
+
+  @override
+  String get relojEstadoDetenido => 'Arrêté';
+
+  @override
+  String get relojEstadoPausado => 'En pause';
+
+  @override
+  String get relojEstadoCorriendo => 'En cours';
+
+  @override
+  String relojTerminado(String tiempo) {
+    return 'Terminé : a duré $tiempo';
+  }
+
+  @override
+  String relojAvisoCambio(String bloque) {
+    return 'Changement : maintenant $bloque';
+  }
+
+  @override
+  String get relojSoloDueno =>
+      'Seul le propriétaire de la scène contrôle le chronomètre.';
+
+  @override
+  String get relojAvisoHora =>
+      'Chaque appareil calcule le temps avec sa propre horloge : si elle est mal réglée, un petit écart est possible.';
 
   @override
   String cronoVacioConCuenta(String correo) {
@@ -2579,4 +3359,22 @@ class AppLocalizationsFr extends AppLocalizations {
   String entrarSalaNecesitaCuenta(String sala) {
     return 'Pour rejoindre la salle $sala, connectez-vous ou créez votre compte.';
   }
+
+  @override
+  String verificarParaEntrar(String correo) {
+    return 'Nous avons envoyé un lien à $correo. Touchez-le puis revenez ici pour entrer.';
+  }
+
+  @override
+  String get siNoLoVesSpam => 'Si vous ne le voyez pas, vérifiez les spams.';
+
+  @override
+  String get usarOtroCorreo => 'Utiliser un autre e-mail';
+
+  @override
+  String get avisoEscenario =>
+      'Cette salle a un plan de scène avec la place de chacun.';
+
+  @override
+  String get avisoEscenarioVer => 'Voir';
 }
