@@ -1911,7 +1911,7 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get acercaNovedadesTexto =>
-      '• Palco da sala: plano, lista de canais, Rider PDF, monitoramento e eventos com cronômetro. Ative em “Escolher o que ver na sala”.\n• Se você se cadastrou com e-mail e senha, é preciso verificar o e-mail para entrar.\n• Quando houver uma versão nova, o Google Play a oferece ao abrir o app.\n• Os PDF são compartilhados com o nome, e várias correções.';
+      '• Cronograma: convide integrantes com um link ou QR e aprove, sem digitar e-mails.\n• Salas automáticas para cada data: ative nos ajustes do cronograma.\n• “Minhas próximas datas” em Minhas salas.\n• Melhorias de segurança.';
 
   @override
   String get ejemploTitulo => 'Sala de exemplo';
@@ -2875,7 +2875,7 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get cronoIntegrantesAyuda =>
-      'Quem tiver o e-mail aqui vê o cronograma ao entrar no app com esse e-mail do Google.';
+      'Quem tiver o e-mail aqui vê o cronograma ao entrar no app com esse e-mail. Com o convite não é preciso digitá-lo.';
 
   @override
   String get cronoSinCorreo => 'Sem e-mail';
@@ -3350,4 +3350,121 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get avisoEscenarioVer => 'Ver';
+
+  @override
+  String get cronoSalasAutomaticas => 'Criar salas automaticamente';
+
+  @override
+  String get cronoSalasAutomaticasAyuda =>
+      'Cada data tem a sua sala para quem está nela e para quem edita.';
+
+  @override
+  String get cronoEntrarSala => 'Entrar na sala';
+
+  @override
+  String get misProximasFechas => 'Minhas próximas datas';
+
+  @override
+  String get salasRecientes => 'Salas recentes';
+
+  @override
+  String get cronoAnotados => 'Escalados para esta data';
+
+  @override
+  String get fechaHoy => 'Hoje';
+
+  @override
+  String get fechaManana => 'Amanhã';
+
+  @override
+  String fechaEnDias(int n) {
+    return 'Em $n dias';
+  }
+
+  @override
+  String get invInvitar => 'Convidar integrantes';
+
+  @override
+  String get invAyuda =>
+      'Quem tiver o link pode pedir para entrar; só entra se você aprovar.';
+
+  @override
+  String get invCrear => 'Criar convite';
+
+  @override
+  String get invCompartir => 'Compartilhar link';
+
+  @override
+  String get invNueva => 'Gerar um link novo';
+
+  @override
+  String get invNuevaAviso => 'O link anterior vai parar de funcionar.';
+
+  @override
+  String get invDesactivar => 'Desativar o convite';
+
+  @override
+  String invMensaje(String grupo, String enlace) {
+    return 'Entre na escala «$grupo» no Sound Check Pro: $enlace';
+  }
+
+  @override
+  String get invTitulo => 'Convite';
+
+  @override
+  String invTeInvitaron(String grupo) {
+    return 'Você foi convidado para a escala «$grupo».';
+  }
+
+  @override
+  String get invTuCorreo => 'Seu e-mail (o da sua conta)';
+
+  @override
+  String get invPedir => 'Pedir para entrar';
+
+  @override
+  String get invEnviada =>
+      'Pedido enviado. Você verá a escala quando for aprovado.';
+
+  @override
+  String get invInactiva =>
+      'Este convite não está mais ativo. Peça um link novo.';
+
+  @override
+  String get invYaSosParte => 'Você já faz parte desta escala.';
+
+  @override
+  String get invAbrirCronograma => 'Abrir escala';
+
+  @override
+  String get invNecesitaCuenta => 'Para entrar, faça login ou crie sua conta.';
+
+  @override
+  String get invIniciarSesion => 'Entrar ou criar conta';
+
+  @override
+  String get invVerificaCorreo => 'Verifique seu e-mail para poder entrar.';
+
+  @override
+  String get invAhoraNo => 'Agora não';
+
+  @override
+  String get invAbrirEnApp => 'Abrir no app';
+
+  @override
+  String invSolicitudes(int n) {
+    return 'Pedidos para entrar ($n)';
+  }
+
+  @override
+  String get invEnTuLista => 'Na sua lista é';
+
+  @override
+  String get invNuevoIntegrante => 'Novo integrante';
+
+  @override
+  String get invAprobar => 'Aprovar';
+
+  @override
+  String get invRechazar => 'Recusar';
 }

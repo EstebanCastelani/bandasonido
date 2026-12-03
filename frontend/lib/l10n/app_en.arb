@@ -712,7 +712,7 @@
   "acercaReporteAsunto": "Problem in Sound Check Pro",
   "acercaReporteIntro": "Tell us what happened:",
   "acercaReporteTecnico": "Technical details (don’t delete):",
-  "acercaNovedadesTexto": "• Room stage: stage plot, input list, rider PDF, monitoring and events with a stopwatch. Turn it on in “Choose what to see in the room”.\n• If you signed up with email and password, verify your email to get in.\n• When a new version is out, Google Play offers it as you open the app.\n• PDFs are shared with their name, plus several fixes.",
+  "acercaNovedadesTexto": "• Schedule: invite members with a link or QR code and approve them, no typing of emails.\n• Automatic rooms for each date: turn them on in the schedule settings.\n• “My upcoming dates” in My rooms.\n• Security improvements.",
   "ejemploTitulo": "Example room",
   "ejemploTarjetaSub": "Practice without a room: nothing is sent",
   "ejemploAviso": "This is practice: nothing is sent to anyone. Tap the buttons like a musician would.",
@@ -1008,7 +1008,7 @@
       }
     }
   },
-  "cronoIntegrantesAyuda": "Anyone whose email is here sees the schedule when they sign in to the app with that Google email.",
+  "cronoIntegrantesAyuda": "Anyone whose email is here sees the schedule when they sign in to the app with that email. With the invitation you don’t need to type it.",
   "cronoSinCorreo": "No email",
   "cronoColumnas": "Columns",
   "cronoTiposReunion": "Meeting types",
@@ -1196,5 +1196,50 @@
   "siNoLoVesSpam": "If you don’t see it, check your spam folder.",
   "usarOtroCorreo": "Use another email",
   "avisoEscenario": "This room has a stage plot showing where the band stands.",
-  "avisoEscenarioVer": "View it"
+  "avisoEscenarioVer": "View it",
+  "cronoSalasAutomaticas": "Create rooms automatically",
+  "cronoSalasAutomaticasAyuda": "Each date gets its own room for the people listed on it and the editors.",
+  "cronoEntrarSala": "Enter the room",
+  "misProximasFechas": "My upcoming dates",
+  "salasRecientes": "Recent rooms",
+  "cronoAnotados": "Listed for this date",
+  "fechaHoy": "Today",
+  "fechaManana": "Tomorrow",
+  "fechaEnDias": "In {n} days",
+  "@fechaEnDias": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "invInvitar": "Invite members",
+  "invAyuda": "Anyone with the link can ask to join; they only get in if you approve.",
+  "invCrear": "Create invitation",
+  "invCompartir": "Share link",
+  "invNueva": "Create a new link",
+  "invNuevaAviso": "The previous link will stop working.",
+  "invDesactivar": "Turn off the invitation",
+  "invMensaje": "Join the schedule “{grupo}” on Sound Check Pro: {enlace}",
+  "@invMensaje": {"placeholders":{"grupo":{"type":"String"},"enlace":{"type":"String"}}},
+  "invTitulo": "Invitation",
+  "invTeInvitaron": "You were invited to the schedule “{grupo}”.",
+  "@invTeInvitaron": {"placeholders":{"grupo":{"type":"String"}}},
+  "invTuCorreo": "Your email (the one on your account)",
+  "invPedir": "Ask to join",
+  "invEnviada": "Request sent. You will see the schedule once you are approved.",
+  "invInactiva": "This invitation is no longer active. Ask for a new link.",
+  "invYaSosParte": "You are already part of this schedule.",
+  "invAbrirCronograma": "Open schedule",
+  "invNecesitaCuenta": "To join, sign in or create your account.",
+  "invIniciarSesion": "Sign in or create account",
+  "invVerificaCorreo": "Verify your email to be able to join.",
+  "invAhoraNo": "Not now",
+  "invAbrirEnApp": "Open in the app",
+  "invSolicitudes": "Requests to join ({n})",
+  "@invSolicitudes": {"placeholders":{"n":{"type":"int"}}},
+  "invEnTuLista": "In your list this is",
+  "invNuevoIntegrante": "New member",
+  "invAprobar": "Approve",
+  "invRechazar": "Reject"
 }

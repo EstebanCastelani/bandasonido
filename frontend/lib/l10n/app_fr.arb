@@ -712,7 +712,7 @@
   "acercaReporteAsunto": "Problème dans Sound Check Pro",
   "acercaReporteIntro": "Dites-nous ce qui s’est passé :",
   "acercaReporteTecnico": "Détails techniques (ne pas supprimer) :",
-  "acercaNovedadesTexto": "• Scène de la salle : plan, liste des canaux, Rider PDF, retours et évènements avec chronomètre. À activer dans « Choisir ce qu’on voit dans la salle ».\n• Si vous vous êtes inscrit avec e-mail et mot de passe, il faut vérifier l’e-mail pour entrer.\n• Quand une nouvelle version sort, Google Play la propose à l’ouverture.\n• Les PDF sont partagés avec leur nom, et plusieurs corrections.",
+  "acercaNovedadesTexto": "• Planning : invitez des membres avec un lien ou un QR et approuvez-les, sans saisir d’e-mails.\n• Salles automatiques pour chaque date : à activer dans les réglages du planning.\n• « Mes prochaines dates » dans Mes salles.\n• Améliorations de sécurité.",
   "ejemploTitulo": "Salle d’exemple",
   "ejemploTarjetaSub": "Entraînez-vous sans salle : rien n’est envoyé",
   "ejemploAviso": "C’est un entraînement : rien n’est envoyé à personne. Touchez les boutons comme le ferait un musicien.",
@@ -1008,7 +1008,7 @@
       }
     }
   },
-  "cronoIntegrantesAyuda": "Toute personne dont l’e-mail figure ici voit le planning en se connectant à l’appli avec cet e-mail Google.",
+  "cronoIntegrantesAyuda": "Toute personne dont l’e-mail figure ici voit le planning en se connectant à l’appli avec cet e-mail. Avec l’invitation, inutile de le saisir.",
   "cronoSinCorreo": "Sans e-mail",
   "cronoColumnas": "Colonnes",
   "cronoTiposReunion": "Types de réunion",
@@ -1196,5 +1196,50 @@
   "siNoLoVesSpam": "Si vous ne le voyez pas, vérifiez les spams.",
   "usarOtroCorreo": "Utiliser un autre e-mail",
   "avisoEscenario": "Cette salle a un plan de scène avec la place de chacun.",
-  "avisoEscenarioVer": "Voir"
+  "avisoEscenarioVer": "Voir",
+  "cronoSalasAutomaticas": "Créer les salles automatiquement",
+  "cronoSalasAutomaticasAyuda": "Chaque date a sa salle pour les personnes qui y figurent et pour les éditeurs.",
+  "cronoEntrarSala": "Entrer dans la salle",
+  "misProximasFechas": "Mes prochaines dates",
+  "salasRecientes": "Salles récentes",
+  "cronoAnotados": "Prévus à cette date",
+  "fechaHoy": "Aujourd'hui",
+  "fechaManana": "Demain",
+  "fechaEnDias": "Dans {n} jours",
+  "@fechaEnDias": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "invInvitar": "Inviter des membres",
+  "invAyuda": "Toute personne ayant le lien peut demander à rejoindre ; elle n'entre que si vous l'approuvez.",
+  "invCrear": "Créer une invitation",
+  "invCompartir": "Partager le lien",
+  "invNueva": "Générer un nouveau lien",
+  "invNuevaAviso": "L'ancien lien ne fonctionnera plus.",
+  "invDesactivar": "Désactiver l'invitation",
+  "invMensaje": "Rejoignez le planning « {grupo} » sur Sound Check Pro : {enlace}",
+  "@invMensaje": {"placeholders":{"grupo":{"type":"String"},"enlace":{"type":"String"}}},
+  "invTitulo": "Invitation",
+  "invTeInvitaron": "Vous avez été invité au planning « {grupo} ».",
+  "@invTeInvitaron": {"placeholders":{"grupo":{"type":"String"}}},
+  "invTuCorreo": "Votre e-mail (celui de votre compte)",
+  "invPedir": "Demander à rejoindre",
+  "invEnviada": "Demande envoyée. Vous verrez le planning une fois approuvé.",
+  "invInactiva": "Cette invitation n'est plus active. Demandez un nouveau lien.",
+  "invYaSosParte": "Vous faites déjà partie de ce planning.",
+  "invAbrirCronograma": "Ouvrir le planning",
+  "invNecesitaCuenta": "Pour rejoindre, connectez-vous ou créez votre compte.",
+  "invIniciarSesion": "Se connecter ou créer un compte",
+  "invVerificaCorreo": "Vérifiez votre e-mail pour pouvoir rejoindre.",
+  "invAhoraNo": "Pas maintenant",
+  "invAbrirEnApp": "Ouvrir dans l'application",
+  "invSolicitudes": "Demandes pour rejoindre ({n})",
+  "@invSolicitudes": {"placeholders":{"n":{"type":"int"}}},
+  "invEnTuLista": "Dans votre liste, il s’agit de",
+  "invNuevoIntegrante": "Nouveau membre",
+  "invAprobar": "Approuver",
+  "invRechazar": "Refuser"
 }

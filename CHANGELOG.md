@@ -2,6 +2,39 @@
 
 Formato: [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). La versión se escribe en `frontend/pubspec.yaml` (`version: X.Y.Z+N`) y en `kVersionApp` de `frontend/lib/main.dart` (una prueba verifica que coincidan); cada versión publicada lleva un tag `vX.Y.Z` en Git. Para volver a una versión anterior ver `OPERACION.md`.
 
+## [1.4.0] — web publicada; Android en revisión de Google Play (3-dic-2026, código 10)
+
+_Salas e invitación en el Cronograma, endurecimiento de seguridad y salida de GitHub Pages. Reemplaza al borrador 1.3.4 de Play. Guía en `docs/lanzamiento-1.4.0.md`._
+
+### invitación por enlace al cronograma (3-dic-2026; reglas y web publicadas, Android sin publicar)
+
+- En Integrantes: "Invitar integrantes" (enlace y QR; generar uno nuevo o desactivarlo).
+- Quien abre el enlace pide unirse con el correo verificado de su cuenta (no se escribe); dueño y editores aprueban eligiendo a quién de la lista corresponde (se sugiere por correo o nombre) o como integrante nuevo.
+- Android abre `/unirse` en la app (enlace verificado: `frontend/web/.well-known/assetlinks.json` con la firma de Google Play); si no, la web, que en Android ofrece "Abrir en la app".
+- Colecciones nuevas `invitaciones`, `solicitudes` y `grupos/{id}/invitacion`. **Publicado el 3-dic:** reglas (comprobadas en la consola) y web de Cloudflare, versión `09356ae8-9190-4a3f-b3b0-958b89fe3ceb` (incluye también las salas del cronograma; vuelta atrás: `npx wrangler rollback 7709682c-7464-47ec-ae8c-59ce962ba8b6` en `web-hosting/`). Google ya responde el archivo de verificación. Falta publicar la versión de Android.
+
+### salas de las fechas del cronograma (3-dic-2026; reglas y web publicadas, Android sin publicar)
+
+- Interruptor "Crear salas automáticamente" en Ajustes del cronograma, por grupo, apagado de entrada y solo para quien lo creó.
+- Con el interruptor encendido, quien figura en una fecha (y quien edita) ve "Entrar a la sala"; "Mis salas" suma "Mis próximas fechas". El ingreso trae nombre y rol de la fecha.
+- El código de cada sala se calcula a partir del grupo y la fecha: no se guarda ni requiere servidor, y las fechas ya cargadas también tienen sala. Estas salas no ocupan lugar en el historial.
+- Quién ve el botón se decide en la app; el código sigue siendo la única llave de la sala.
+- Reglas con el campo nuevo `salasAutomaticas` **publicadas el 3-dic** (comprobadas en la consola). Vuelta atrás: reglas del commit `781b5d7`.
+
+### se deja GitHub Pages (3-dic-2026)
+
+- Se quitó `deploy.yml`: unir a `main` ya no publica la web. La web vigente es la de Cloudflare y se publica a mano (`OPERACION.md` §1). Paso previo para pasar el repositorio a privado.
+- El trabajo opcional de Android pasó a `pruebas.yml`.
+
+### endurecimiento de seguridad (3-dic-2026; reglas y Worker publicados, Android pendiente)
+
+- **Publicado el 3-dic:** reglas de Firestore (comprobadas en la consola: idénticas a `firestore.rules`) y Worker `fbc34999…` (borrados como estaban: invitados y fechas activos, salas no). Vuelta atrás: reglas del tag `v1.3.4` y `npx wrangler rollback b7bfeb8f-e85d-42f9-a52b-2dc478f1abe7`.
+
+- Reglas: las salas y el repertorio piden cuenta registrada (ya no hay modo invitado); topes de tamaño y enlaces solo `https` en setlist y secuencias; campos fijos en miembros.
+- Worker: subir y enlazar archivos piden el correo verificado; `nosniff` en las descargas; renovación de claves acotada.
+- Android: lo compartido por otras apps se lee solo de su proveedor y con tope; sin copias de seguridad del sistema.
+- 954 pruebas de la app, 93 del Worker y 116 de reglas. Sin probar en celular.
+
 ## [1.3.4] — armada, sin publicar (3-dic-2026, código 9)
 
 _Módulo Escenario completo, verificación obligatoria de correo y actualización desde Google Play. 954 pruebas de la app, 92 del Worker y 114 de reglas. Probado en un Redmi y la web contra emuladores; **sin publicar** y sin probar contra Firebase real. Hay que publicar las reglas de Firestore antes de que alguien use el escenario. Orden de publicación y notas en `docs/lanzamiento-1.3.4.md`._

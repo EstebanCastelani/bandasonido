@@ -1915,7 +1915,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get acercaNovedadesTexto =>
-      '• Escenario de la sala: plano, lista de canales, Rider PDF, monitoreo y eventos con cronómetro. Se activa en «Elegir qué ver en la sala».\n• Si te registraste con correo y contraseña, hay que verificar el correo para entrar.\n• Cuando haya una versión nueva, Google Play te la ofrece al abrir la app.\n• Los PDF se comparten con su nombre y varios arreglos.';
+      '• Cronograma: invitá integrantes con un enlace o un QR y aprobalos, sin escribir correos.\n• Salas automáticas para cada fecha: activalas en los ajustes del cronograma.\n• «Mis próximas fechas» en Mis salas.\n• Mejoras de seguridad.';
 
   @override
   String get ejemploTitulo => 'Sala de ejemplo';
@@ -2884,7 +2884,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get cronoIntegrantesAyuda =>
-      'Quien tenga su correo acá ve el cronograma al iniciar sesión en la app con ese correo de Google.';
+      'Quien tenga su correo acá ve el cronograma al iniciar sesión en la app con ese correo. Con la invitación no hace falta escribirlo.';
 
   @override
   String get cronoSinCorreo => 'Sin correo';
@@ -3362,4 +3362,122 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get avisoEscenarioVer => 'Verlo';
+
+  @override
+  String get cronoSalasAutomaticas => 'Crear salas automáticamente';
+
+  @override
+  String get cronoSalasAutomaticasAyuda =>
+      'Cada fecha tiene su sala para quienes figuran en ella y quienes editan.';
+
+  @override
+  String get cronoEntrarSala => 'Entrar a la sala';
+
+  @override
+  String get misProximasFechas => 'Mis próximas fechas';
+
+  @override
+  String get salasRecientes => 'Salas recientes';
+
+  @override
+  String get cronoAnotados => 'Anotados para esta fecha';
+
+  @override
+  String get fechaHoy => 'Hoy';
+
+  @override
+  String get fechaManana => 'Mañana';
+
+  @override
+  String fechaEnDias(int n) {
+    return 'En $n días';
+  }
+
+  @override
+  String get invInvitar => 'Invitar integrantes';
+
+  @override
+  String get invAyuda =>
+      'Quien tenga el enlace puede pedir unirse; entra solo si lo aprobás.';
+
+  @override
+  String get invCrear => 'Crear invitación';
+
+  @override
+  String get invCompartir => 'Compartir enlace';
+
+  @override
+  String get invNueva => 'Generar un enlace nuevo';
+
+  @override
+  String get invNuevaAviso => 'El enlace anterior va a dejar de funcionar.';
+
+  @override
+  String get invDesactivar => 'Desactivar la invitación';
+
+  @override
+  String invMensaje(String grupo, String enlace) {
+    return 'Sumate al cronograma «$grupo» en Sound Check Pro: $enlace';
+  }
+
+  @override
+  String get invTitulo => 'Invitación';
+
+  @override
+  String invTeInvitaron(String grupo) {
+    return 'Te invitaron al cronograma «$grupo».';
+  }
+
+  @override
+  String get invTuCorreo => 'Tu correo (el de tu cuenta)';
+
+  @override
+  String get invPedir => 'Pedir unirme';
+
+  @override
+  String get invEnviada =>
+      'Solicitud enviada. Vas a ver el cronograma cuando te aprueben.';
+
+  @override
+  String get invInactiva =>
+      'Esta invitación ya no está activa. Pedí un enlace nuevo.';
+
+  @override
+  String get invYaSosParte => 'Ya sos parte de este cronograma.';
+
+  @override
+  String get invAbrirCronograma => 'Abrir cronograma';
+
+  @override
+  String get invNecesitaCuenta =>
+      'Para unirte, iniciá sesión o creá tu cuenta.';
+
+  @override
+  String get invIniciarSesion => 'Iniciar sesión o crear cuenta';
+
+  @override
+  String get invVerificaCorreo => 'Verificá tu correo para poder unirte.';
+
+  @override
+  String get invAhoraNo => 'Ahora no';
+
+  @override
+  String get invAbrirEnApp => 'Abrir en la app';
+
+  @override
+  String invSolicitudes(int n) {
+    return 'Solicitudes para unirse ($n)';
+  }
+
+  @override
+  String get invEnTuLista => 'En tu lista es';
+
+  @override
+  String get invNuevoIntegrante => 'Integrante nuevo';
+
+  @override
+  String get invAprobar => 'Aprobar';
+
+  @override
+  String get invRechazar => 'Rechazar';
 }

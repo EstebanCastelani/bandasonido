@@ -1921,7 +1921,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get acercaNovedadesTexto =>
-      '• Scène de la salle : plan, liste des canaux, Rider PDF, retours et évènements avec chronomètre. À activer dans « Choisir ce qu’on voit dans la salle ».\n• Si vous vous êtes inscrit avec e-mail et mot de passe, il faut vérifier l’e-mail pour entrer.\n• Quand une nouvelle version sort, Google Play la propose à l’ouverture.\n• Les PDF sont partagés avec leur nom, et plusieurs corrections.';
+      '• Planning : invitez des membres avec un lien ou un QR et approuvez-les, sans saisir d’e-mails.\n• Salles automatiques pour chaque date : à activer dans les réglages du planning.\n• « Mes prochaines dates » dans Mes salles.\n• Améliorations de sécurité.';
 
   @override
   String get ejemploTitulo => 'Salle d’exemple';
@@ -2893,7 +2893,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get cronoIntegrantesAyuda =>
-      'Toute personne dont l’e-mail figure ici voit le planning en se connectant à l’appli avec cet e-mail Google.';
+      'Toute personne dont l’e-mail figure ici voit le planning en se connectant à l’appli avec cet e-mail. Avec l’invitation, inutile de le saisir.';
 
   @override
   String get cronoSinCorreo => 'Sans e-mail';
@@ -3377,4 +3377,123 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get avisoEscenarioVer => 'Voir';
+
+  @override
+  String get cronoSalasAutomaticas => 'Créer les salles automatiquement';
+
+  @override
+  String get cronoSalasAutomaticasAyuda =>
+      'Chaque date a sa salle pour les personnes qui y figurent et pour les éditeurs.';
+
+  @override
+  String get cronoEntrarSala => 'Entrer dans la salle';
+
+  @override
+  String get misProximasFechas => 'Mes prochaines dates';
+
+  @override
+  String get salasRecientes => 'Salles récentes';
+
+  @override
+  String get cronoAnotados => 'Prévus à cette date';
+
+  @override
+  String get fechaHoy => 'Aujourd\'hui';
+
+  @override
+  String get fechaManana => 'Demain';
+
+  @override
+  String fechaEnDias(int n) {
+    return 'Dans $n jours';
+  }
+
+  @override
+  String get invInvitar => 'Inviter des membres';
+
+  @override
+  String get invAyuda =>
+      'Toute personne ayant le lien peut demander à rejoindre ; elle n\'entre que si vous l\'approuvez.';
+
+  @override
+  String get invCrear => 'Créer une invitation';
+
+  @override
+  String get invCompartir => 'Partager le lien';
+
+  @override
+  String get invNueva => 'Générer un nouveau lien';
+
+  @override
+  String get invNuevaAviso => 'L\'ancien lien ne fonctionnera plus.';
+
+  @override
+  String get invDesactivar => 'Désactiver l\'invitation';
+
+  @override
+  String invMensaje(String grupo, String enlace) {
+    return 'Rejoignez le planning « $grupo » sur Sound Check Pro : $enlace';
+  }
+
+  @override
+  String get invTitulo => 'Invitation';
+
+  @override
+  String invTeInvitaron(String grupo) {
+    return 'Vous avez été invité au planning « $grupo ».';
+  }
+
+  @override
+  String get invTuCorreo => 'Votre e-mail (celui de votre compte)';
+
+  @override
+  String get invPedir => 'Demander à rejoindre';
+
+  @override
+  String get invEnviada =>
+      'Demande envoyée. Vous verrez le planning une fois approuvé.';
+
+  @override
+  String get invInactiva =>
+      'Cette invitation n\'est plus active. Demandez un nouveau lien.';
+
+  @override
+  String get invYaSosParte => 'Vous faites déjà partie de ce planning.';
+
+  @override
+  String get invAbrirCronograma => 'Ouvrir le planning';
+
+  @override
+  String get invNecesitaCuenta =>
+      'Pour rejoindre, connectez-vous ou créez votre compte.';
+
+  @override
+  String get invIniciarSesion => 'Se connecter ou créer un compte';
+
+  @override
+  String get invVerificaCorreo =>
+      'Vérifiez votre e-mail pour pouvoir rejoindre.';
+
+  @override
+  String get invAhoraNo => 'Pas maintenant';
+
+  @override
+  String get invAbrirEnApp => 'Ouvrir dans l\'application';
+
+  @override
+  String invSolicitudes(int n) {
+    return 'Demandes pour rejoindre ($n)';
+  }
+
+  @override
+  String get invEnTuLista => 'Dans votre liste, il s’agit de';
+
+  @override
+  String get invNuevoIntegrante => 'Nouveau membre';
+
+  @override
+  String get invAprobar => 'Approuver';
+
+  @override
+  String get invRechazar => 'Refuser';
 }

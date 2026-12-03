@@ -104,19 +104,22 @@ function base64url(texto) {
   return Uint8Array.from(bin, (c) => c.charCodeAt(0));
 }
 
-let cacheJwks = { claves: null, hasta: 0 };
+let cacheJwks = { claves: null, hasta: 0, pedidas: 0 };
 
 async function claveDe(kid, { buscarJwks, ahora }) {
-  if (!cacheJwks.claves || ahora() > cacheJwks.hasta || !cacheJwks.claves.find((k) => k.kid === kid)) {
+  const desconocida = !cacheJwks.claves?.find((k) => k.kid === kid);
+  // Ante una clave desconocida se vuelve a pedir la lista, pero como mucho una
+  // vez por minuto: así tokens inventados no hacen un pedido a Google cada uno.
+  if (!cacheJwks.claves || ahora() > cacheJwks.hasta || (desconocida && ahora() - cacheJwks.pedidas > 60 * 1000)) {
     const jwks = await buscarJwks();
-    cacheJwks = { claves: jwks.keys, hasta: ahora() + 60 * 60 * 1000 };
+    cacheJwks = { claves: jwks.keys, hasta: ahora() + 60 * 60 * 1000, pedidas: ahora() };
   }
   return cacheJwks.claves.find((k) => k.kid === kid) ?? null;
 }
 
 /** Vacía la caché de claves públicas (para las pruebas). */
 export function olvidarClaves() {
-  cacheJwks = { claves: null, hasta: 0 };
+  cacheJwks = { claves: null, hasta: 0, pedidas: 0 };
 }
 
 /**
@@ -300,6 +303,8 @@ export function crearManejador({
         ...corsLectura,
         'Content-Type': objeto.httpMetadata?.contentType ?? 'application/octet-stream',
         'Accept-Ranges': 'bytes',
+        // El navegador usa el tipo declarado y no "adivina" otro.
+        'X-Content-Type-Options': 'nosniff',
         'Cache-Control': 'public, max-age=31536000, immutable',
         ETag: objeto.httpEtag ?? '',
       };
@@ -334,6 +339,11 @@ export function crearManejador({
     }
     if (sesion.anonimo) {
       return respuestaJson(403, { error: 'hace falta una cuenta registrada' }, {}, corsEscritura);
+    }
+    // Subir pide el correo verificado: sin eso alcanza con inventar direcciones
+    // para llenar el almacenamiento. Borrar lo propio se permite igual.
+    if (request.method !== 'DELETE' && !sesion.emailVerificado) {
+      return respuestaJson(403, { error: 'hace falta verificar el correo' }, {}, corsEscritura);
     }
 
     // Espacio de esta cuenta: el normal, o el de Pro si lo pide y lo es. Solo

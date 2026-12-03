@@ -15,7 +15,7 @@ App multiplataforma para bandas en vivo: comunicación en tiempo real entre mús
 
 ## Estructura
 
-- `frontend`: Flutter (Web desplegada en GitHub Pages; Android en pruebas). Toda la app vive en `frontend/lib/main.dart`.
+- `frontend`: Flutter (Web publicada en Cloudflare; Android en pruebas en Google Play). Toda la app vive en `frontend/lib/main.dart`.
 - Firebase Firestore + Auth (proyecto `appbandasonido`), sin backend propio. Archivos (PDFs y audios) en Supabase Storage, temporalmente.
 - `firestore.rules` / `storage.rules`: reglas de seguridad versionadas en el repo.
 

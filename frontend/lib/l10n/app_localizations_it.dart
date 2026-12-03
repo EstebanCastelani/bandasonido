@@ -1912,7 +1912,7 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get acercaNovedadesTexto =>
-      '• Palco della sala: pianta, lista canali, Rider PDF, monitor ed eventi con cronometro. Si attiva in «Scegli cosa vedere nella sala».\n• Se ti sei registrato con email e password, devi verificare l’email per entrare.\n• Quando c’è una versione nuova, Google Play te la propone all’apertura.\n• I PDF si condividono con il loro nome, e varie correzioni.';
+      '• Calendario: invita i membri con un link o un QR e approvali, senza scrivere email.\n• Stanze automatiche per ogni data: attivale nelle impostazioni del calendario.\n• «Le mie prossime date» in Le mie stanze.\n• Miglioramenti di sicurezza.';
 
   @override
   String get ejemploTitulo => 'Sala di esempio';
@@ -2878,7 +2878,7 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get cronoIntegrantesAyuda =>
-      'Chi ha la propria email qui vede il programma accedendo all’app con quella email Google.';
+      'Chi ha la propria email qui vede il programma accedendo all’app con quella email. Con l’invito non serve scriverla.';
 
   @override
   String get cronoSinCorreo => 'Senza email';
@@ -3357,4 +3357,121 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get avisoEscenarioVer => 'Vedi';
+
+  @override
+  String get cronoSalasAutomaticas => 'Crea stanze automaticamente';
+
+  @override
+  String get cronoSalasAutomaticasAyuda =>
+      'Ogni data ha la sua stanza per chi vi compare e per chi modifica.';
+
+  @override
+  String get cronoEntrarSala => 'Entra nella stanza';
+
+  @override
+  String get misProximasFechas => 'Le mie prossime date';
+
+  @override
+  String get salasRecientes => 'Stanze recenti';
+
+  @override
+  String get cronoAnotados => 'In programma per questa data';
+
+  @override
+  String get fechaHoy => 'Oggi';
+
+  @override
+  String get fechaManana => 'Domani';
+
+  @override
+  String fechaEnDias(int n) {
+    return 'Tra $n giorni';
+  }
+
+  @override
+  String get invInvitar => 'Invita i membri';
+
+  @override
+  String get invAyuda =>
+      'Chi ha il link può chiedere di unirsi; entra solo se lo approvi.';
+
+  @override
+  String get invCrear => 'Crea invito';
+
+  @override
+  String get invCompartir => 'Condividi link';
+
+  @override
+  String get invNueva => 'Genera un nuovo link';
+
+  @override
+  String get invNuevaAviso => 'Il link precedente smetterà di funzionare.';
+
+  @override
+  String get invDesactivar => 'Disattiva l\'invito';
+
+  @override
+  String invMensaje(String grupo, String enlace) {
+    return 'Unisciti al calendario «$grupo» su Sound Check Pro: $enlace';
+  }
+
+  @override
+  String get invTitulo => 'Invito';
+
+  @override
+  String invTeInvitaron(String grupo) {
+    return 'Ti hanno invitato al calendario «$grupo».';
+  }
+
+  @override
+  String get invTuCorreo => 'La tua email (quella del tuo account)';
+
+  @override
+  String get invPedir => 'Chiedi di unirti';
+
+  @override
+  String get invEnviada =>
+      'Richiesta inviata. Vedrai il calendario quando sarai approvato.';
+
+  @override
+  String get invInactiva =>
+      'Questo invito non è più attivo. Chiedi un nuovo link.';
+
+  @override
+  String get invYaSosParte => 'Fai già parte di questo calendario.';
+
+  @override
+  String get invAbrirCronograma => 'Apri calendario';
+
+  @override
+  String get invNecesitaCuenta => 'Per unirti, accedi o crea il tuo account.';
+
+  @override
+  String get invIniciarSesion => 'Accedi o crea account';
+
+  @override
+  String get invVerificaCorreo => 'Verifica la tua email per poterti unire.';
+
+  @override
+  String get invAhoraNo => 'Non ora';
+
+  @override
+  String get invAbrirEnApp => 'Apri nell\'app';
+
+  @override
+  String invSolicitudes(int n) {
+    return 'Richieste di adesione ($n)';
+  }
+
+  @override
+  String get invEnTuLista => 'Nel tuo elenco è';
+
+  @override
+  String get invNuevoIntegrante => 'Nuovo membro';
+
+  @override
+  String get invAprobar => 'Approva';
+
+  @override
+  String get invRechazar => 'Rifiuta';
 }
