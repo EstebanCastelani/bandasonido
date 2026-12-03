@@ -26,6 +26,10 @@ _Etapas 3 y 4 del plan de Escenario (`docs/escenario-etapa-1.md` y `docs/escenar
 - 5 pruebas de la lógica; el APK de release compila. **No se pudo probar contra Play**: hace falta instalar esta versión desde la prueba cerrada y publicar después una con código mayor.
 - Retoque: la fila del fondo del plano ya no tapa el rótulo "FONDO DEL ESCENARIO".
 
+### Arrastrar elementos en el celular (3-dic-2026)
+- **No se podían arrastrar los elementos del plano en pantalla táctil:** las pestañas de la sala y la lista reclamaban el dedo antes. Ahora cada elemento tiene su propio reconocedor de arrastre; quien solo consulta sigue deslizando como siempre.
+- 11 pruebas que imitan el umbral táctil de distintos equipos (924 en total) y comprobado en un Redmi. Resultados de la tanda manual en `docs/etapa-11-estabilizacion.md`.
+
 ### Escenario (nuevo)
 - **Pestaña "Escenario" en la sala**: plano 2D donde la banda ubica a cada integrante e instrumento (voz, corista, guitarra, bajo, teclado, batería, percusión, monitor de piso y "otro"), con nombre, integrante, canal, micrófono o conexión y notas. Hasta 40 elementos; las posiciones se guardan como proporción del escenario, así se ven igual en cualquier pantalla.
 - **Dueño del escenario:** quien lo crea (con cuenta registrada) es el único que lo edita; el resto de la sala lo consulta. Se hace cumplir en `firestore.rules` (versión que sube de a uno: un guardado desde un dispositivo desactualizado se rechaza y la app avisa "El escenario cambió en otro dispositivo").

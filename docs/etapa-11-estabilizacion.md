@@ -61,6 +61,26 @@ leer ni escribir. Usar una sala nueva, dos cuentas (A dueña, B) y un invitado.
 | M-14 | Celular chico con letra grande, y TalkBack en Escenario | Todo alcanzable y con etiquetas | — | ☐ |
 | M-15 | Pedidos, setlist, secuencias y Cronograma | Funcionan como antes | ☐ | ☐ |
 
+### Resultados en celular (3-dic-2026)
+Redmi con Android 15, app de pruebas aparte contra emuladores locales (no
+Firebase real). La columna Web de la tabla sigue sin pasar; "segundo músico"
+fue un programa que escribe con su propia sesión, no otra pantalla.
+
+| # | Resultado en Android |
+|---|---|
+| M-01 | Pasa tras corregir: **arrastrar no funcionaba** (cambiaba de pestaña o desplazaba la lista) |
+| M-03 | Pasa: los 8 canales siguen al reabrir |
+| M-04 | Pasa en el celular de la dueña: la nota del segundo músico aparece en vivo |
+| M-05 | Pasa: vista previa y compartir con el nombre `rider-….pdf` |
+| M-06 | Pasa en el celular de la dueña: su monitoreo aparece en el resumen |
+| M-07 | Pasa: con la versión fijada, un elemento nuevo no entra en el evento |
+| M-09 | Parcial: iniciar, pausar y finalizar se guardan; no se comparó con otra pantalla |
+| M-10 | Pasa: "Sin conexión: se guarda al volver" y se guarda al reconectar |
+| M-11 | Pasa: se borran su escenario, notas y eventos; queda el monitoreo del otro músico |
+
+Además: el segundo músico no pudo editar el escenario ni crear eventos (403).
+**Sin pasar:** M-02, M-08, M-12, M-13, M-14, M-15 y toda la columna Web.
+
 ## 3. Antes de publicar
 - ☐ Subir la versión (hoy el CHANGELOG la llama 1.3.4, en preparación; el último
   código publicado es 8).

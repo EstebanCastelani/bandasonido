@@ -25,6 +25,7 @@ import 'package:appsonido_frontend/main.dart'
         fechaIso;
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/foundation.dart' show ValueListenable;
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
@@ -3001,6 +3002,19 @@ class _Plano extends StatelessWidget {
   }
 }
 
+/// Arrastre de un elemento del plano. El plano está dentro de una lista y de
+/// las pestañas de la sala, que reclaman el dedo antes que un arrastre libre
+/// (este espera el doble de recorrido): en el celular, mover un elemento
+/// desplazaba la pantalla o cambiaba de pestaña. Este reclama un poco antes que
+/// ellas, con el umbral táctil que informa cada equipo.
+class _ArrastreDeElemento extends PanGestureRecognizer {
+  @override
+  bool hasSufficientGlobalDistanceToAccept(
+          PointerDeviceKind pointerDeviceKind, double? deviceTouchSlop) =>
+      globalDistanceMoved.abs() >
+      computeHitSlop(pointerDeviceKind, gestureSettings) * 0.7;
+}
+
 class _ElementoVista extends StatelessWidget {
   final ElementoEscenario elemento;
   final bool seleccionado;
@@ -3029,10 +3043,21 @@ class _ElementoVista extends StatelessWidget {
       button: true,
       selected: seleccionado,
       child: ExcludeSemantics(
-        child: GestureDetector(
+        child: RawGestureDetector(
           behavior: HitTestBehavior.opaque,
-          onTap: alTocar,
-          onPanUpdate: alMover == null ? null : (d) => alMover!(d.delta),
+          gestures: {
+            TapGestureRecognizer:
+                GestureRecognizerFactoryWithHandlers<TapGestureRecognizer>(
+                    TapGestureRecognizer.new, (r) => r.onTap = alTocar),
+            if (alMover != null)
+              _ArrastreDeElemento:
+                  GestureRecognizerFactoryWithHandlers<_ArrastreDeElemento>(
+                      _ArrastreDeElemento.new,
+                      (r) => r
+                        ..gestureSettings =
+                            MediaQuery.maybeGestureSettingsOf(context)
+                        ..onUpdate = (d) => alMover!(d.delta)),
+          },
           child: Column(
             mainAxisAlignment: MainAxisAlignment.start,
             children: [
