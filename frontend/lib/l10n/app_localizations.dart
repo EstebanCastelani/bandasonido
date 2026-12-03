@@ -5755,6 +5755,24 @@ abstract class AppLocalizations {
   /// In es, this message translates to:
   /// **'Para entrar a la sala {sala}, iniciá sesión o creá tu cuenta.'**
   String entrarSalaNecesitaCuenta(String sala);
+
+  /// No description provided for @verificarParaEntrar.
+  ///
+  /// In es, this message translates to:
+  /// **'Te enviamos un enlace a {correo}. Tocalo y volvé acá para entrar.'**
+  String verificarParaEntrar(String correo);
+
+  /// No description provided for @siNoLoVesSpam.
+  ///
+  /// In es, this message translates to:
+  /// **'Si no lo ves, revisá el spam.'**
+  String get siNoLoVesSpam;
+
+  /// No description provided for @usarOtroCorreo.
+  ///
+  /// In es, this message translates to:
+  /// **'Usar otro correo'**
+  String get usarOtroCorreo;
 }
 
 class _AppLocalizationsDelegate

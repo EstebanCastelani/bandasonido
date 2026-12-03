@@ -2025,6 +2025,13 @@ class _EscenarioTabState extends State<EscenarioTab> {
           ]);
   bool _creando = false;
 
+  /// Un flujo que falla no puede quedar callado: se anota (y se ve en la
+  /// consola o en los informes) en vez de mostrar una lista vacía sin más.
+  static T? _datos<T>(String que, AsyncSnapshot<T> s) {
+    if (s.hasError) debugPrint('Escenario: falló $que: ${s.error}');
+    return s.data;
+  }
+
   void _reintentar() => setState(() {
         _stream = EscenarioService.stream(widget.codigoSala);
         _notas = EscenarioService.streamNotas(widget.codigoSala);
@@ -2115,19 +2122,19 @@ class _EscenarioTabState extends State<EscenarioTab> {
                       EscenarioService.versionRemota(widget.codigoSala),
                   alEliminar: () =>
                       EscenarioService.eliminar(widget.codigoSala),
-                  notas: notas.data ?? const {},
+                  notas: _datos('las notas', notas) ?? const {},
                   alGuardarNota: (id, t) =>
                       EscenarioService.guardarNota(widget.codigoSala, id, t),
-                  monitoreo: monitoreo.data ?? const {},
+                  monitoreo: _datos('el monitoreo', monitoreo) ?? const {},
                   miUid: AuthService.currentUser?.uid,
                   alGuardarMonitoreo: (p) =>
                       EscenarioService.guardarMonitoreo(widget.codigoSala, p),
-                  eventos: eventos.data ?? const [],
+                  eventos: _datos('los eventos', eventos) ?? const [],
                   alGuardarEvento: (e) =>
                       EscenarioService.guardarEvento(widget.codigoSala, e),
                   alEliminarEvento: (id) =>
                       EscenarioService.eliminarEvento(widget.codigoSala, id),
-                  titulosSetlist: setlist.data ?? const [],
+                  titulosSetlist: _datos('el setlist', setlist) ?? const [],
                   gruposCronograma: _gruposDelCronograma,
                   hayReunionCronograma: _hayReunion,
                 ),

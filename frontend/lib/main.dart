@@ -2672,15 +2672,60 @@ class AuthService {
         !u.emailVerified;
   }
 
+  /// Pide que los correos de la cuenta (verificar, restablecer la contraseña)
+  /// salgan en el idioma de la app. Si no se puede, sale el del proyecto.
+  static Future<void> _correosEnElIdiomaDeLaApp() async {
+    try {
+      await _auth.setLanguageCode(L10n.t.localeName);
+    } catch (e) {
+      debugPrint('No se pudo fijar el idioma de los correos: $e');
+    }
+  }
+
+  static const _claveVerificacionEnviada = 'verificacion_enviada_';
+
+  /// Cuenta a la que ya se le está mandando el correo en esta sesión.
+  static String? _verificacionEnviadaA;
+
   /// Manda el correo para verificar la cuenta (no falla si no se puede).
   static Future<bool> enviarVerificacionDeCorreo() async {
+    final uid = _auth.currentUser?.uid;
+    _verificacionEnviadaA = uid;
     try {
+      await _correosEnElIdiomaDeLaApp();
       await _auth.currentUser?.sendEmailVerification();
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setInt('$_claveVerificacionEnviada$uid',
+          DateTime.now().millisecondsSinceEpoch);
       return true;
     } catch (e) {
+      _verificacionEnviadaA = null;
       debugPrint('No se pudo enviar el correo de verificación: $e');
       return false;
     }
+  }
+
+  /// Manda el correo de verificación salvo que ya haya salido hace menos de
+  /// una hora (para no mandar uno cada vez que se abre la app). Devuelve false
+  /// solo si hacía falta mandarlo y no se pudo.
+  static Future<bool> enviarVerificacionSiHaceFalta() async {
+    final uid = _auth.currentUser?.uid;
+    if (uid == null || _verificacionEnviadaA == uid) return true;
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final antes = prefs.getInt('$_claveVerificacionEnviada$uid') ?? 0;
+      final hace = DateTime.now().millisecondsSinceEpoch - antes;
+      if (hace < const Duration(hours: 1).inMilliseconds) return true;
+    } catch (_) {}
+    return enviarVerificacionDeCorreo();
+  }
+
+  /// True si hay que frenar en la pantalla "Verificá tu correo": cuenta con
+  /// contraseña que, aun preguntándole al servidor, sigue sin verificar.
+  static Future<bool> faltaVerificarCorreo() async {
+    if (!correoSinVerificar) return false;
+    return !await refrescarVerificacion()
+        .timeout(const Duration(seconds: 8), onTimeout: () => false);
   }
 
   /// Vuelve a leer la cuenta y, si ya verificó el correo, renueva la sesión
@@ -2706,8 +2751,9 @@ class AuthService {
         email: email.trim(), password: password);
   }
 
-  static Future<void> sendPasswordResetEmail(String email) {
-    return _auth.sendPasswordResetEmail(email: email.trim());
+  static Future<void> sendPasswordResetEmail(String email) async {
+    await _correosEnElIdiomaDeLaApp();
+    await _auth.sendPasswordResetEmail(email: email.trim());
   }
 
   static Future<void> signOut() async {
@@ -6120,6 +6166,15 @@ class _SplashScreenState extends State<SplashScreen> {
     // Quien estaba como invitado (versiones anteriores) tiene que registrarse.
     await AuthService.descartarInvitado();
     if (!mounted) return;
+    // Sin el correo verificado no se entra a la app (ni a una sala guardada).
+    if (await AuthService.faltaVerificarCorreo()) {
+      if (!mounted) return;
+      AuthService.salaPendiente ??= codigoDeSalaDesdeUri(Uri.base);
+      Navigator.pushReplacement(context,
+          MaterialPageRoute(builder: (_) => const VerificarCorreoScreen()));
+      return;
+    }
+    if (!mounted) return;
     try {
       final prefs = await SharedPreferences.getInstance();
 
@@ -6701,19 +6756,15 @@ class _AuthScreenState extends State<AuthScreen> {
 
   Future<void> _irAIngreso() async {
     if (!mounted) return;
-
     final nav = Navigator.of(context);
-    nav.pushAndRemoveUntil(
-      MaterialPageRoute(builder: (_) => const IngressMenuScreen()),
-      (route) => false,
-    );
-    // Si venía de un enlace o un QR de sala, se sigue hacia esa sala.
-    final sala = AuthService.salaPendiente;
-    if (sala != null) {
-      AuthService.salaPendiente = null;
-      nav.push(MaterialPageRoute(
-          builder: (_) => UnirmeSalaScreen(codigoInicial: sala)));
+    if (await AuthService.faltaVerificarCorreo()) {
+      nav.pushAndRemoveUntil(
+        MaterialPageRoute(builder: (_) => const VerificarCorreoScreen()),
+        (route) => false,
+      );
+      return;
     }
+    irAlInicioConCuenta(nav);
   }
 
   void _mostrarError(Object error) {
@@ -6781,17 +6832,7 @@ class _AuthScreenState extends State<AuthScreen> {
     setState(() => _procesando = true);
 
     try {
-      final credential = await AuthService.signInWithGoogle();
-
-      final user = credential.user;
-
-      if (user != null) {
-        final perfil = await UsuarioService.obtenerPerfil(user.uid);
-
-        if (perfil == null && mounted) {
-          await _completarPerfilGoogle(user);
-        }
-      }
+      await entrarConGoogle(context);
 
       await _irAIngreso();
     } catch (e) {
@@ -6799,67 +6840,6 @@ class _AuthScreenState extends State<AuthScreen> {
     } finally {
       if (mounted) setState(() => _procesando = false);
     }
-  }
-
-  Future<void> _completarPerfilGoogle(User user) async {
-    final nombreController =
-        TextEditingController(text: user.displayName ?? '');
-
-    final rolController = TextEditingController();
-
-    final formKey = GlobalKey<FormState>();
-
-    await showDialog<void>(
-      context: context,
-      barrierDismissible: false,
-      builder: (context) => AlertDialog(
-        scrollable: true,
-        title: Text(context.l10n.completaTuPerfil),
-        content: Form(
-          key: formKey,
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              TextFormField(
-                controller: nombreController,
-                decoration: InputDecoration(labelText: context.l10n.tuNombre),
-                validator: (v) => (v == null || v.trim().isEmpty)
-                    ? context.l10n.requerido
-                    : null,
-              ),
-              const SizedBox(height: 12),
-              TextFormField(
-                controller: rolController,
-                decoration: InputDecoration(
-                    labelText: context.l10n.tuRolEjSonidistaGuitarrista),
-                validator: (v) => (v == null || v.trim().isEmpty)
-                    ? context.l10n.requerido
-                    : null,
-              ),
-            ],
-          ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () async {
-              if (!(formKey.currentState?.validate() ?? false)) return;
-
-              await UsuarioService.guardarPerfil(
-                uid: user.uid,
-                nombre: nombreController.text.trim(),
-                rol: rolController.text.trim(),
-                email: user.email,
-              );
-
-              await FrasesService.copiarFrasesBaseParaUsuario(user.uid);
-
-              if (context.mounted) Navigator.pop(context);
-            },
-            child: Text(context.l10n.guardar),
-          ),
-        ],
-      ),
-    );
   }
 
   Future<void> _olvideMiContrasena() async {
@@ -9350,6 +9330,8 @@ class _EscuchaCompartidosState extends State<EscuchaCompartidos> {
   }
 
   Future<void> _atender() async {
+    // Sin el correo verificado no se abre nada: quedan pendientes.
+    if (AuthService.correoSinVerificar) return;
     final todos = await ArchivosCompartidos.tomar();
     if (todos.isEmpty) return;
     final contexto = navegadorGlobal.currentContext;
@@ -20138,6 +20120,290 @@ class _AvisoCorreoSinVerificarState extends State<_AvisoCorreoSinVerificar> {
     return Center(
         child: SingleChildScrollView(
             padding: const EdgeInsets.all(24), child: tarjeta));
+  }
+}
+
+/// Entra con Google y, si es una cuenta nueva, pide completar el perfil.
+Future<void> entrarConGoogle(BuildContext context) async {
+  final credential = await AuthService.signInWithGoogle();
+  final user = credential.user;
+  if (user == null) return;
+  final perfil = await UsuarioService.obtenerPerfil(user.uid);
+  if (perfil == null && context.mounted) {
+    await _completarPerfilGoogle(context, user);
+  }
+}
+
+Future<void> _completarPerfilGoogle(BuildContext context, User user) async {
+  final nombreController = TextEditingController(text: user.displayName ?? '');
+
+  final rolController = TextEditingController();
+
+  final formKey = GlobalKey<FormState>();
+
+  await showDialog<void>(
+    context: context,
+    barrierDismissible: false,
+    builder: (context) => AlertDialog(
+      scrollable: true,
+      title: Text(context.l10n.completaTuPerfil),
+      content: Form(
+        key: formKey,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            TextFormField(
+              controller: nombreController,
+              decoration: InputDecoration(labelText: context.l10n.tuNombre),
+              validator: (v) => (v == null || v.trim().isEmpty)
+                  ? context.l10n.requerido
+                  : null,
+            ),
+            const SizedBox(height: 12),
+            TextFormField(
+              controller: rolController,
+              decoration: InputDecoration(
+                  labelText: context.l10n.tuRolEjSonidistaGuitarrista),
+              validator: (v) => (v == null || v.trim().isEmpty)
+                  ? context.l10n.requerido
+                  : null,
+            ),
+          ],
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () async {
+            if (!(formKey.currentState?.validate() ?? false)) return;
+
+            await UsuarioService.guardarPerfil(
+              uid: user.uid,
+              nombre: nombreController.text.trim(),
+              rol: rolController.text.trim(),
+              email: user.email,
+            );
+
+            await FrasesService.copiarFrasesBaseParaUsuario(user.uid);
+
+            if (context.mounted) Navigator.pop(context);
+          },
+          child: Text(context.l10n.guardar),
+        ),
+      ],
+    ),
+  );
+}
+
+/// Primera pantalla con la cuenta ya lista; si la persona venía de un enlace o
+/// un QR de sala, se sigue hacia esa sala.
+void irAlInicioConCuenta(NavigatorState nav) {
+  nav.pushAndRemoveUntil(
+    MaterialPageRoute(builder: (_) => const IngressMenuScreen()),
+    (route) => false,
+  );
+  final sala = AuthService.salaPendiente;
+  if (sala != null) {
+    AuthService.salaPendiente = null;
+    nav.push(MaterialPageRoute(
+        builder: (_) => UnirmeSalaScreen(codigoInicial: sala)));
+  }
+}
+
+/// Quien se registró con correo y contraseña no entra a la app hasta verificar
+/// el correo. Desde acá puede comprobarlo, pedir otro envío, entrar con Google
+/// (si es un Gmail) o salir para usar otro correo. Al volver a la app desde el
+/// mail se comprueba sola.
+///
+/// Los parámetros son para las pruebas; sin ellos usa la cuenta real.
+class VerificarCorreoScreen extends StatefulWidget {
+  final String? correo;
+  final Future<bool> Function()? comprobar;
+  final Future<bool> Function()? reenviar;
+  final Future<bool> Function()? enviarSiHaceFalta;
+  final Future<void> Function(BuildContext)? conGoogle;
+  final Future<void> Function()? salir;
+  final void Function(BuildContext)? alEntrar;
+
+  const VerificarCorreoScreen({
+    super.key,
+    this.correo,
+    this.comprobar,
+    this.reenviar,
+    this.enviarSiHaceFalta,
+    this.conGoogle,
+    this.salir,
+    this.alEntrar,
+  });
+
+  @override
+  State<VerificarCorreoScreen> createState() => _VerificarCorreoScreenState();
+}
+
+class _VerificarCorreoScreenState extends State<VerificarCorreoScreen>
+    with WidgetsBindingObserver {
+  bool _trabajando = false;
+  bool _entro = false;
+
+  String get _correo => widget.correo ?? AuthService.currentUser?.email ?? '';
+
+  bool get _esGmail {
+    final c = _correo.toLowerCase();
+    return c.endsWith('@gmail.com') || c.endsWith('@googlemail.com');
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      final enviar =
+          widget.enviarSiHaceFalta ?? AuthService.enviarVerificacionSiHaceFalta;
+      if (!await enviar() && mounted) _avisar(context.l10n.errorGenerico);
+    });
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed && !_trabajando) {
+      _comprobar(avisarSiFalta: false);
+    }
+  }
+
+  void _avisar(String texto) => ScaffoldMessenger.of(context)
+    ..hideCurrentSnackBar()
+    ..showSnackBar(SnackBar(content: Text(texto)));
+
+  void _entrar() {
+    if (_entro) return;
+    _entro = true;
+    final alEntrar = widget.alEntrar;
+    if (alEntrar != null) return alEntrar(context);
+    final nav = Navigator.of(context);
+    if (AuthService.salaPendiente != null) {
+      irAlInicioConCuenta(nav);
+    } else {
+      // El arranque retoma una sala guardada, si la había.
+      nav.pushAndRemoveUntil(
+          MaterialPageRoute(builder: (_) => const SplashScreen()),
+          (route) => false);
+    }
+  }
+
+  Future<void> _ocupado(Future<void> Function() tarea) async {
+    if (_trabajando) return;
+    setState(() => _trabajando = true);
+    try {
+      await tarea();
+    } catch (e) {
+      if (mounted) _avisar(AuthService.mensajeError(e));
+    } finally {
+      if (mounted) setState(() => _trabajando = false);
+    }
+  }
+
+  Future<void> _comprobar({bool avisarSiFalta = true}) => _ocupado(() async {
+        final verificado =
+            await (widget.comprobar ?? AuthService.refrescarVerificacion)();
+        if (!mounted) return;
+        if (verificado) {
+          _entrar();
+        } else if (avisarSiFalta) {
+          _avisar(context.l10n.correoTodaviaSinVerificar);
+        }
+      });
+
+  Future<void> _reenviar() => _ocupado(() async {
+        final ok =
+            await (widget.reenviar ?? AuthService.enviarVerificacionDeCorreo)();
+        if (!mounted) return;
+        _avisar(ok
+            ? context.l10n.correoDeVerificacionEnviado(_correo)
+            : context.l10n.errorGenerico);
+      });
+
+  Future<void> _google() => _ocupado(() async {
+        await (widget.conGoogle ?? entrarConGoogle)(context);
+        if (!mounted) return;
+        final verificado =
+            await (widget.comprobar ?? AuthService.refrescarVerificacion)();
+        if (verificado && mounted) _entrar();
+      });
+
+  Future<void> _otroCorreo() => _ocupado(() async {
+        final salir = widget.salir;
+        if (salir != null) return salir();
+        final nav = Navigator.of(context);
+        await AuthService.signOut();
+        await borrarSesionDeSala();
+        nav.pushAndRemoveUntil(
+            MaterialPageRoute(builder: (_) => const BienvenidaScreen()),
+            (route) => false);
+      });
+
+  @override
+  Widget build(BuildContext context) {
+    final l = context.l10n;
+    return Scaffold(
+      body: SafeArea(
+        child: Center(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.all(24),
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 420),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Icon(Icons.mark_email_unread_outlined,
+                      size: 48, color: context.acento),
+                  const SizedBox(height: 12),
+                  Text(l.verificaTuCorreo,
+                      textAlign: TextAlign.center,
+                      style: const TextStyle(
+                          fontWeight: FontWeight.bold, fontSize: 20)),
+                  const SizedBox(height: 12),
+                  Text(l.verificarParaEntrar(_correo),
+                      textAlign: TextAlign.center),
+                  const SizedBox(height: 8),
+                  Text(l.siNoLoVesSpam, textAlign: TextAlign.center),
+                  const SizedBox(height: 20),
+                  // Con borde y no relleno: en la paleta "escenario" el texto
+                  // blanco sobre celeste no alcanza el contraste.
+                  OutlinedButton(
+                      onPressed: _trabajando ? null : _comprobar,
+                      child: Text(l.yaLoVerifique,
+                          style: const TextStyle(fontWeight: FontWeight.bold))),
+                  const SizedBox(height: 8),
+                  OutlinedButton(
+                      onPressed: _trabajando ? null : _reenviar,
+                      child: Text(l.reenviarCorreo)),
+                  if (_esGmail) ...[
+                    const SizedBox(height: 8),
+                    OutlinedButton(
+                        onPressed: _trabajando ? null : _google,
+                        child: Text(l.continuarConGoogle)),
+                  ],
+                  const SizedBox(height: 16),
+                  TextButton(
+                      onPressed: _trabajando ? null : _otroCorreo,
+                      style: TextButton.styleFrom(
+                          foregroundColor:
+                              Theme.of(context).colorScheme.onSurface),
+                      child: Text(l.usarOtroCorreo,
+                          style: const TextStyle(
+                              decoration: TextDecoration.underline))),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
   }
 }
 

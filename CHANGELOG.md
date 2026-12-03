@@ -6,6 +6,12 @@ Formato: [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). La versió
 
 _Etapas 3 y 4 del plan de Escenario (`docs/escenario-etapa-1.md` y `docs/escenario-etapa-2.md`). Probado solo con pruebas automáticas; **sin probar en celular y con las reglas de Firestore sin publicar** (hay que correr `firebase deploy --only firestore:rules` antes de que alguien use el escenario, y desplegar el Worker para la limpieza de salas)._
 
+### Verificación de correo obligatoria
+- **Quien se registró con correo y contraseña no entra a la app hasta verificar el correo** (también las cuentas ya creadas; con Google no cambia). Pantalla "Verificá tu correo" con Ya lo verifiqué, Reenviar correo, Continuar con Google (solo Gmail) y Usar otro correo; al volver desde el mail se comprueba sola. El correo se manda como mucho una vez por hora al abrir la app. No se retoma una sala guardada ni se atienden archivos compartidos sin verificar.
+- Es un control de la app: las reglas del servidor siguen exigiendo el correo verificado solo donde ya lo hacían (cronograma y Pro de regalo), así que las versiones anteriores no cambian.
+- **Correos de la cuenta:** la app los pide en el idioma en uso. En Firebase (ya activo): plantilla en español, remitente "Sound Check Pro" y nombre público del proyecto "Sound Check Pro".
+- Probado con 907 pruebas de la app y en la web contra los emuladores (registro, ingreso sin verificar, verificar y entrar). **Sin probar en celular**, ni el botón de Google ni la reapertura con una sesión sin verificar.
+
 ### Escenario (nuevo)
 - **Pestaña "Escenario" en la sala**: plano 2D donde la banda ubica a cada integrante e instrumento (voz, corista, guitarra, bajo, teclado, batería, percusión, monitor de piso y "otro"), con nombre, integrante, canal, micrófono o conexión y notas. Hasta 40 elementos; las posiciones se guardan como proporción del escenario, así se ven igual en cualquier pantalla.
 - **Dueño del escenario:** quien lo crea (con cuenta registrada) es el único que lo edita; el resto de la sala lo consulta. Se hace cumplir en `firestore.rules` (versión que sube de a uno: un guardado desde un dispositivo desactualizado se rechaza y la app avisa "El escenario cambió en otro dispositivo").

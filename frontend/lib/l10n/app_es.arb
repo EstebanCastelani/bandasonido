@@ -1630,5 +1630,9 @@
         "type": "String"
       }
     }
-  }
+  },
+  "verificarParaEntrar": "Te enviamos un enlace a {correo}. Tocalo y volvé acá para entrar.",
+  "@verificarParaEntrar": {"placeholders": {"correo": {"type": "String"}}},
+  "siNoLoVesSpam": "Si no lo ves, revisá el spam.",
+  "usarOtroCorreo": "Usar otro correo"
 }

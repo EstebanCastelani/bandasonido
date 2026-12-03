@@ -1189,5 +1189,8 @@
         "type": "String"
       }
     }
-  }
+  },
+  "verificarParaEntrar": "Enviamos um link para {correo}. Toque nele e volte aqui para entrar.",
+  "siNoLoVesSpam": "Se não encontrar, verifique o spam.",
+  "usarOtroCorreo": "Usar outro e-mail"
 }

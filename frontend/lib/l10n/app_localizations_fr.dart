@@ -3356,4 +3356,15 @@ class AppLocalizationsFr extends AppLocalizations {
   String entrarSalaNecesitaCuenta(String sala) {
     return 'Pour rejoindre la salle $sala, connectez-vous ou créez votre compte.';
   }
+
+  @override
+  String verificarParaEntrar(String correo) {
+    return 'Nous avons envoyé un lien à $correo. Touchez-le puis revenez ici pour entrer.';
+  }
+
+  @override
+  String get siNoLoVesSpam => 'Si vous ne le voyez pas, vérifiez les spams.';
+
+  @override
+  String get usarOtroCorreo => 'Utiliser un autre e-mail';
 }

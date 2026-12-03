@@ -3341,4 +3341,15 @@ class AppLocalizationsEs extends AppLocalizations {
   String entrarSalaNecesitaCuenta(String sala) {
     return 'Para entrar a la sala $sala, iniciá sesión o creá tu cuenta.';
   }
+
+  @override
+  String verificarParaEntrar(String correo) {
+    return 'Te enviamos un enlace a $correo. Tocalo y volvé acá para entrar.';
+  }
+
+  @override
+  String get siNoLoVesSpam => 'Si no lo ves, revisá el spam.';
+
+  @override
+  String get usarOtroCorreo => 'Usar otro correo';
 }
