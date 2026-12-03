@@ -1912,7 +1912,7 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get acercaNovedadesTexto =>
-      '• Pulsanti della home e del menu ☰ a modo tuo: trascinali dove vuoi.\n• Programma: il responsabile può riservare un mese o una data ai soli partecipanti.\n• Editor degli accordi: correggi gli accordi e salvali per te o per tutti.\n• Cambio di tonalità più sicuro con ogni tipo di cifrato.\n• Il messaggio del fonico appare come scheda in alto, senza coprire gli accordi.';
+      '• Palco della sala: pianta, lista canali, Rider PDF, monitor ed eventi con cronometro. Si attiva in «Scegli cosa vedere nella sala».\n• Se ti sei registrato con email e password, devi verificare l’email per entrare.\n• Quando c’è una versione nuova, Google Play te la propone all’apertura.\n• I PDF si condividono con il loro nome, e varie correzioni.';
 
   @override
   String get ejemploTitulo => 'Sala di esempio';

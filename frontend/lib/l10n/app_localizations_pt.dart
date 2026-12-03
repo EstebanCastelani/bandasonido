@@ -1911,7 +1911,7 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get acercaNovedadesTexto =>
-      '• Botões do início e do menu ☰ do seu jeito: arraste para onde quiser.\n• Cronograma: o líder pode deixar um mês ou uma data só para quem participa.\n• Editor de cifra: corrija acordes e salve para você ou para todos.\n• Troca de tom mais segura com cifras de todo tipo.\n• A mensagem do técnico de som aparece como cartão no topo, sem cobrir os acordes.';
+      '• Palco da sala: plano, lista de canais, Rider PDF, monitoramento e eventos com cronômetro. Ative em “Escolher o que ver na sala”.\n• Se você se cadastrou com e-mail e senha, é preciso verificar o e-mail para entrar.\n• Quando houver uma versão nova, o Google Play a oferece ao abrir o app.\n• Os PDF são compartilhados com o nome, e várias correções.';
 
   @override
   String get ejemploTitulo => 'Sala de exemplo';

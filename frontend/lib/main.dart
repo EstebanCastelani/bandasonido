@@ -602,7 +602,7 @@ void irAlSalirDeSala(BuildContext context, {bool volverAMisSalas = false}) {
 
 /// Versión de la app que se muestra en Configuración. Tiene que coincidir
 /// con `version:` de pubspec.yaml (lo verifica una prueba).
-const String kVersionApp = '1.3.3';
+const String kVersionApp = '1.3.4';
 
 /// Dirección pública de la versión web (para armar el enlace de una sala).
 const String kUrlWeb =

@@ -1904,7 +1904,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get acercaNovedadesTexto =>
-      '• Home and ☰ menu buttons your way: drag them wherever you like.\n• Schedule: the leader can make a month or a date only for those taking part.\n• Chord chart editor: fix chords and save them for yourself or for everyone.\n• Safer key changes with all kinds of chord charts.\n• The sound engineer’s message shows as a card on top, without covering the chords.';
+      '• Room stage: stage plot, input list, rider PDF, monitoring and events with a stopwatch. Turn it on in “Choose what to see in the room”.\n• If you signed up with email and password, verify your email to get in.\n• When a new version is out, Google Play offers it as you open the app.\n• PDFs are shared with their name, plus several fixes.';
 
   @override
   String get ejemploTitulo => 'Example room';

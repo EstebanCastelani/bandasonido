@@ -2,9 +2,9 @@
 
 Formato: [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). La versión se escribe en `frontend/pubspec.yaml` (`version: X.Y.Z+N`) y en `kVersionApp` de `frontend/lib/main.dart` (una prueba verifica que coincidan); cada versión publicada lleva un tag `vX.Y.Z` en Git. Para volver a una versión anterior ver `OPERACION.md`.
 
-## [1.3.4] — en preparación, sin armar (2-dic-2026)
+## [1.3.4] — armada, sin publicar (3-dic-2026, código 9)
 
-_Etapas 3 y 4 del plan de Escenario (`docs/escenario-etapa-1.md` y `docs/escenario-etapa-2.md`). Probado solo con pruebas automáticas; **sin probar en celular y con las reglas de Firestore sin publicar** (hay que correr `firebase deploy --only firestore:rules` antes de que alguien use el escenario, y desplegar el Worker para la limpieza de salas)._
+_Módulo Escenario completo, verificación obligatoria de correo y actualización desde Google Play. 954 pruebas de la app, 92 del Worker y 114 de reglas. Probado en un Redmi y la web contra emuladores; **sin publicar** y sin probar contra Firebase real. Hay que publicar las reglas de Firestore antes de que alguien use el escenario. Orden de publicación y notas en `docs/lanzamiento-1.3.4.md`._
 
 ### Verificación de correo obligatoria
 - **Quien se registró con correo y contraseña no entra a la app hasta verificar el correo** (también las cuentas ya creadas; con Google no cambia). Pantalla "Verificá tu correo" con Ya lo verifiqué, Reenviar correo, Continuar con Google (solo Gmail) y Usar otro correo; al volver desde el mail se comprueba sola. El correo se manda como mucho una vez por hora al abrir la app. No se retoma una sala guardada ni se atienden archivos compartidos sin verificar.

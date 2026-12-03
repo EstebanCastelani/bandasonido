@@ -1146,6 +1146,7 @@ registrada sin chequear `esPro` — ver §8 para cómo revertir esto.
     - **Permisos**: escribe el escenario y los eventos solo la cuenta que lo creó; notas, cualquier sesión de la sala; monitoreo, cada sesión el suyo.
     - **Al cambiar lo que se guarda**: regenerar `rules-tests/contrato-app.json` (ver `frontend/test/escenario_contrato_test.dart`) y correr las pruebas de reglas. Las pruebas con almacén simulado no detectaron que las entradas no se guardaban.
     - **Publicar**: ver `docs/etapa-11-estabilizacion.md`; primero las reglas.
+58. **Versión 1.3.4 (código 9) armada, sin publicar (3-dic-2026)**: guía en `docs/lanzamiento-1.3.4.md`. Cambios sobre el ítem 57: las cuentas con correo y contraseña no entran sin verificar el correo (`VerificarCorreoScreen`); al abrir en Android se ofrece la actualización de Google Play (`ActualizacionPlay`, no bloquea); la pestaña Escenario viene **desactivada** y quien entra a una sala con escenario ve un aviso (`AvisoEscenarioDeSala`). Para probar la web no usar `--profile`: `cloud_firestore_web` cancela las listas anteriores; usar `--release`. Pruebas en celular: `docs/etapa-11-estabilizacion.md`.
 
 ## 6. Modelo de seguridad de las salas — trade-off consciente, no bug
 

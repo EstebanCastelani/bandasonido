@@ -1921,7 +1921,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get acercaNovedadesTexto =>
-      '• Boutons de l’accueil et du menu ☰ à votre façon : faites-les glisser où vous voulez.\n• Planning : le responsable peut réserver un mois ou une date aux seuls participants.\n• Éditeur d’accords : corrigez les accords et enregistrez-les pour vous ou pour tous.\n• Changement de tonalité plus sûr avec tous types de grilles.\n• Le message de l’ingénieur du son s’affiche en carte en haut, sans cacher les accords.';
+      '• Scène de la salle : plan, liste des canaux, Rider PDF, retours et évènements avec chronomètre. À activer dans « Choisir ce qu’on voit dans la salle ».\n• Si vous vous êtes inscrit avec e-mail et mot de passe, il faut vérifier l’e-mail pour entrer.\n• Quand une nouvelle version sort, Google Play la propose à l’ouverture.\n• Les PDF sont partagés avec leur nom, et plusieurs corrections.';
 
   @override
   String get ejemploTitulo => 'Salle d’exemple';
