@@ -47,6 +47,7 @@ const datosToken = (uid, extra = {}) => ({
   iat: AHORA / 1000 - 10,
   exp: AHORA / 1000 + 3000,
   firebase: { sign_in_provider: 'google.com' },
+  email_verified: true,
   ...extra,
 });
 
@@ -223,7 +224,7 @@ describe('verificarToken', () => {
       uid: 'u1',
       anonimo: false,
       email: '',
-      emailVerificado: false,
+      emailVerificado: true,
     });
     const anon = await firmar(datosToken('u1', { firebase: { sign_in_provider: 'anonymous' } }));
     assert.equal((await verificarToken(anon, opc())).anonimo, true);
@@ -557,4 +558,20 @@ describe('GET, HEAD y CORS', () => {
     assert.equal(r.status, 201);
     assert.equal(r.headers.get('Access-Control-Allow-Origin'), null);
   });
+});
+
+test('sin el correo verificado no se sube ni se enlaza; borrar lo propio sí', async () => {
+  olvidarClaves();
+  const manejar = crearManejador({
+    proyecto: 'appbandasonido',
+    buscarJwks: async () => jwks,
+    ahora: () => AHORA,
+  });
+  const token = await firmar(datosToken('u1', { email_verified: false }));
+  const env = { DB: { prepare: () => ({ bind: () => ({ first: async () => null }) }) }, BUCKET: {} };
+  const pedir = (method, ruta, cuerpo) =>
+    manejar(new Request('https://x' + ruta, { method, headers: { Authorization: 'Bearer ' + token, 'Content-Type': 'application/pdf' }, body: cuerpo }), env);
+  assert.equal((await pedir('PUT', '/o/usuarios/u1/canciones/a.pdf', '%PDF-1')).status, 403);
+  assert.equal((await pedir('POST', '/vincular/iniciar', '{}')).status, 403);
+  assert.equal((await pedir('DELETE', '/o/usuarios/u1/canciones/a.pdf')).status, 204);
 });

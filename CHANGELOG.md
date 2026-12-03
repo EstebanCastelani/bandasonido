@@ -2,6 +2,15 @@
 
 Formato: [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). La versión se escribe en `frontend/pubspec.yaml` (`version: X.Y.Z+N`) y en `kVersionApp` de `frontend/lib/main.dart` (una prueba verifica que coincidan); cada versión publicada lleva un tag `vX.Y.Z` en Git. Para volver a una versión anterior ver `OPERACION.md`.
 
+## [Sin versión] — endurecimiento de seguridad (3-dic-2026; reglas y Worker publicados, Android pendiente)
+
+- **Publicado el 3-dic:** reglas de Firestore (comprobadas en la consola: idénticas a `firestore.rules`) y Worker `fbc34999…` (borrados como estaban: invitados y fechas activos, salas no). Vuelta atrás: reglas del tag `v1.3.4` y `npx wrangler rollback b7bfeb8f-e85d-42f9-a52b-2dc478f1abe7`.
+
+- Reglas: las salas y el repertorio piden cuenta registrada (ya no hay modo invitado); topes de tamaño y enlaces solo `https` en setlist y secuencias; campos fijos en miembros.
+- Worker: subir y enlazar archivos piden el correo verificado; `nosniff` en las descargas; renovación de claves acotada.
+- Android: lo compartido por otras apps se lee solo de su proveedor y con tope; sin copias de seguridad del sistema.
+- 954 pruebas de la app, 93 del Worker y 116 de reglas. Sin probar en celular.
+
 ## [1.3.4] — armada, sin publicar (3-dic-2026, código 9)
 
 _Módulo Escenario completo, verificación obligatoria de correo y actualización desde Google Play. 954 pruebas de la app, 92 del Worker y 114 de reglas. Probado en un Redmi y la web contra emuladores; **sin publicar** y sin probar contra Firebase real. Hay que publicar las reglas de Firestore antes de que alguien use el escenario. Orden de publicación y notas en `docs/lanzamiento-1.3.4.md`._

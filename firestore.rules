@@ -17,9 +17,9 @@ service cloud.firestore {
     // pedido a mano a 200 y la respuesta del sonidista a 300. Probado con
     // rules-tests/ (ver su README).
     match /salas/{salaId}/pedidos/{pedidoId} {
-      allow read: if request.auth != null && salaId != null && salaId.size() > 0;
+      allow read: if cuentaReal() && salaId != null && salaId.size() > 0;
 
-      allow create: if request.auth != null && salaId != null && salaId.size() > 0
+      allow create: if cuentaReal() && salaId != null && salaId.size() > 0
         && request.resource.data.keys().hasOnly(
              ['sala_id', 'nombre', 'rol', 'pedido', 'atendido', 'urgente',
               'respuesta', 'visto', 'createdAt'])
@@ -41,7 +41,7 @@ service cloud.firestore {
 
       // Atender, responder y marcar como visto: no se puede cambiar el texto
       // del pedido ni quién lo pidió.
-      allow update: if request.auth != null && salaId != null && salaId.size() > 0
+      allow update: if cuentaReal() && salaId != null && salaId.size() > 0
         && request.resource.data.diff(resource.data).affectedKeys()
              .hasOnly(['atendido', 'respuesta', 'visto'])
         && (!('respuesta' in request.resource.data)
@@ -52,16 +52,40 @@ service cloud.firestore {
         && (!('visto' in request.resource.data)
             || request.resource.data.visto is bool);
 
-      allow delete: if request.auth != null && salaId != null && salaId.size() > 0;
+      allow delete: if cuentaReal() && salaId != null && salaId.size() > 0;
+    }
+
+    // Topes para lo que escribe cualquiera de la sala: que nadie pueda llenar la
+    // base con textos enormes ni meter enlaces que no sean https.
+    function textoCorto(d, campo, maximo) {
+      return d.get(campo, '') is string && d.get(campo, '').size() <= maximo;
+    }
+    function enlaceSeguro(d, campo) {
+      return textoCorto(d, campo, 1000)
+          && (d.get(campo, '') == '' || d.get(campo, '').matches('^https://.*'));
+    }
+    function temaValido(d) {
+      return d.keys().size() <= 25
+          && textoCorto(d, 'titulo', 300) && textoCorto(d, 'subidoPor', 120)
+          && textoCorto(d, 'tonalidad', 20) && textoCorto(d, 'estado', 20)
+          && textoCorto(d, 'notaSonido', 1000) && textoCorto(d, 'cifradoTexto', 200000)
+          && enlaceSeguro(d, 'pdfUrl');
+    }
+    function pistaValida(d) {
+      return d.keys().size() <= 25
+          && textoCorto(d, 'titulo', 300) && textoCorto(d, 'subidoPor', 120)
+          && textoCorto(d, 'ajustadoPor', 120) && enlaceSeguro(d, 'audioUrl');
     }
 
     // Setlist de una sala. El tono (campo transposicion) solo lo cambia quien
     // tiene Pro de verdad; el resto de los campos, cualquiera con sesión.
     match /salas/{salaId}/setlist/{itemId} {
-      allow read, delete: if request.auth != null && salaId != null && salaId.size() > 0;
-      allow create: if request.auth != null && salaId != null && salaId.size() > 0
+      allow read, delete: if cuentaReal() && salaId != null && salaId.size() > 0;
+      allow create: if cuentaReal() && salaId != null && salaId.size() > 0
+                    && temaValido(request.resource.data)
                     && (request.resource.data.get('transposicion', 0) == 0 || tonoAbierto() || esProUsuario());
-      allow update: if request.auth != null && salaId != null && salaId.size() > 0
+      allow update: if cuentaReal() && salaId != null && salaId.size() > 0
+                    && temaValido(request.resource.data)
                     && (request.resource.data.get('transposicion', 0) == resource.data.get('transposicion', 0)
                         || tonoAbierto() || esProUsuario());
     }
@@ -72,10 +96,12 @@ service cloud.firestore {
     // El tono (campo semitonos) solo lo cambia quien tiene Pro; el tempo y el
     // volumen, cualquiera.
     match /salas/{salaId}/secuencias/{itemId} {
-      allow read, delete: if request.auth != null && salaId != null && salaId.size() > 0;
-      allow create: if request.auth != null && salaId != null && salaId.size() > 0
+      allow read, delete: if cuentaReal() && salaId != null && salaId.size() > 0;
+      allow create: if cuentaReal() && salaId != null && salaId.size() > 0
+                    && pistaValida(request.resource.data)
                     && (request.resource.data.get('semitonos', 0) == 0 || tonoAbierto() || esProUsuario());
-      allow update: if request.auth != null && salaId != null && salaId.size() > 0
+      allow update: if cuentaReal() && salaId != null && salaId.size() > 0
+                    && pistaValida(request.resource.data)
                     && (request.resource.data.get('semitonos', 0) == resource.data.get('semitonos', 0)
                         || tonoAbierto() || esProUsuario());
     }
@@ -87,11 +113,13 @@ service cloud.firestore {
     // propio usuario, con cuenta real, registrando su propia presencia —
     // nunca en nombre de otro.
     match /salas/{salaId}/miembros/{uid} {
-      allow read: if request.auth != null && salaId != null && salaId.size() > 0;
-      allow write: if request.auth != null
+      allow read: if cuentaReal() && salaId != null && salaId.size() > 0;
+      allow create, update: if cuentaReal()
                    && request.auth.uid == uid
-                   && request.auth.token.firebase.sign_in_provider != 'anonymous'
+                   && request.resource.data.keys().hasOnly(['nombre', 'ultimaConexion'])
+                   && textoCorto(request.resource.data, 'nombre', 200)
                    && salaId != null && salaId.size() > 0;
+      allow delete: if cuentaReal() && request.auth.uid == uid;
     }
 
     // Quién está en la sala ahora (con o sin cuenta). El documento se llama como
@@ -109,21 +137,21 @@ service cloud.firestore {
             && d.clave == clave && clave.size() > 0 && clave.size() <= 80
             && d.ultimaConexion == request.time;
       }
-      allow read: if request.auth != null && salaId != null && salaId.size() > 0;
-      allow create: if request.auth != null && salaId != null && salaId.size() > 0
+      allow read: if cuentaReal() && salaId != null && salaId.size() > 0;
+      allow create: if cuentaReal() && salaId != null && salaId.size() > 0
                     && presenteValido(request.resource.data);
-      allow update: if request.auth != null && salaId != null && salaId.size() > 0
+      allow update: if cuentaReal() && salaId != null && salaId.size() > 0
                     && presenteValido(request.resource.data)
                     && (resource.data.uid == request.auth.uid
                         || request.time > resource.data.ultimaConexion + duration.value(12, 'h'));
-      allow delete: if request.auth != null && resource.data.uid == request.auth.uid;
+      allow delete: if cuentaReal() && resource.data.uid == request.auth.uid;
     }
 
     // Mensajes de la consola (el sonidista) a los de la sala: a todos
     // ("para" = 'todos') o a uno por su nombre. Texto corto.
     match /salas/{salaId}/mensajes/{mensajeId} {
-      allow read, delete: if request.auth != null && salaId != null && salaId.size() > 0;
-      allow create: if request.auth != null && salaId != null && salaId.size() > 0
+      allow read, delete: if cuentaReal() && salaId != null && salaId.size() > 0;
+      allow create: if cuentaReal() && salaId != null && salaId.size() > 0
                     && request.resource.data.keys().hasOnly(['texto', 'para', 'createdAt'])
                     && request.resource.data.texto is string
                     && request.resource.data.texto.size() > 0
@@ -174,19 +202,15 @@ service cloud.firestore {
                            && request.auth.token.firebase.sign_in_provider != 'anonymous';
       }
 
-      // Biblioteca personal de PDFs. Lectura abierta a cualquier cuenta
-      // autenticada (incluye anónimos: hace falta para que un invitado
-      // pueda usar "buscar en todas las bibliotecas" al armar el setlist
-      // de la sala). Escritura solo para el dueño con cuenta real — esto
-      // evita que se puedan crear cuentas anónimas en cadena para subir
-      // PDFs gratis sin límite.
+      // Biblioteca personal de PDFs. La lee cualquier cuenta registrada (para
+      // "buscar en las bibliotecas de la sala"); escribe solo su dueño.
       //
       // Hoy sin exigir esPro (kFuncionesProGratisPorAhora = true en el
       // cliente, feature liberada para pruebas). Para volver a cobrar,
       // agregar "&& get(/databases/$(database)/documents/usuarios/$(uid)).data.esPro == true"
       // a la condición de abajo.
       match /mi_repertorio/{cancionId} {
-        allow read: if request.auth != null;
+        allow read: if cuentaReal();
         allow write: if request.auth != null
                      && request.auth.uid == uid
                      && request.auth.token.firebase.sign_in_provider != 'anonymous';
@@ -404,7 +428,7 @@ service cloud.firestore {
             && (!('observaciones' in d) || (d.observaciones is string && d.observaciones.size() <= 500))
             && d.actualizadoEn == request.time;
       }
-      allow read: if request.auth != null && salaId != null && salaId.size() > 0;
+      allow read: if cuentaReal() && salaId != null && salaId.size() > 0;
       allow create: if cuentaReal() && docId == 'principal'
                     && escenarioValido(request.resource.data)
                     && request.resource.data.version == 1;
@@ -425,11 +449,11 @@ service cloud.firestore {
             && d.texto is string && d.texto.size() > 0 && d.texto.size() <= 200
             && d.actualizadoEn == request.time;
       }
-      allow read: if request.auth != null && salaId != null && salaId.size() > 0;
-      allow create, update: if request.auth != null && salaId != null && salaId.size() > 0
+      allow read: if cuentaReal() && salaId != null && salaId.size() > 0;
+      allow create, update: if cuentaReal() && salaId != null && salaId.size() > 0
                             && entradaId.size() > 0 && entradaId.size() <= 20
                             && notaValida(request.resource.data);
-      allow delete: if request.auth != null && salaId != null && salaId.size() > 0;
+      allow delete: if cuentaReal() && salaId != null && salaId.size() > 0;
     }
 
     // Preferencias de monitoreo (Etapa 7): cada sesión de la sala guarda SOLO la
@@ -447,11 +471,11 @@ service cloud.firestore {
             && (!('nota' in d) || (d.nota is string && d.nota.size() <= 200))
             && d.actualizadoEn == request.time;
       }
-      allow read: if request.auth != null && salaId != null && salaId.size() > 0;
-      allow create, update: if request.auth != null && request.auth.uid == usuarioId
+      allow read: if cuentaReal() && salaId != null && salaId.size() > 0;
+      allow create, update: if cuentaReal() && request.auth.uid == usuarioId
                             && salaId != null && salaId.size() > 0
                             && prefMonitoreoValida(request.resource.data);
-      allow delete: if request.auth != null && request.auth.uid == usuarioId;
+      allow delete: if cuentaReal() && request.auth.uid == usuarioId;
     }
 
     // Eventos / shows de la sala (Etapa 8): los crea, edita y borra solo quien es
@@ -491,7 +515,7 @@ service cloud.firestore {
             && d.duenoUid == request.auth.uid
             && d.actualizadoEn == request.time;
       }
-      allow read: if request.auth != null && salaId != null && salaId.size() > 0;
+      allow read: if cuentaReal() && salaId != null && salaId.size() > 0;
       allow create, update: if esDuenoDelEscenario() && eventoId.size() > 0 && eventoId.size() <= 20
                             && eventoValido(request.resource.data);
       allow delete: if esDuenoDelEscenario();

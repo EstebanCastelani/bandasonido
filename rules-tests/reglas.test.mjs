@@ -51,6 +51,9 @@ const sesion = {
 function personas(entorno) {
   return {
     anonimo: entorno.authenticatedContext(...sesion.anonima).firestore(),
+    // Otra cuenta registrada de la sala (mismo uid que la anónima, para
+    // reutilizar los datos de prueba).
+    musico: entorno.authenticatedContext('anon1', { firebase: { sign_in_provider: 'google.com' } }).firestore(),
     usuario: entorno.authenticatedContext(...sesion.real).firestore(),
     otro: entorno.authenticatedContext(...sesion.otra).firestore(),
     sinSesion: entorno.unauthenticatedContext().firestore(),
@@ -97,17 +100,51 @@ for (const juego of juegos) {
         await assertFails(setDoc(doc(p.sinSesion, `salas/${SALA}/secuencias/x`), { titulo: 'a' }));
       });
 
-      it('un invitado anónimo puede mandar y leer pedidos', async () => {
+      it('ya no hay modo invitado: una sesión anónima no entra a las salas ni lee repertorios', async () => {
         await limpiar();
-        await assertSucceeds(setDoc(doc(p.anonimo, `salas/${SALA}/pedidos/x`), pedidoValido()));
-        await assertSucceeds(getDoc(doc(p.anonimo, `salas/${SALA}/pedidos/x`)));
+        await sembrar(entorno, `salas/${SALA}/pedidos/x`, { ...pedidoValido(), createdAt: new Date() });
+        await sembrar(entorno, 'usuarios/u1/mi_repertorio/c1', { titulo: 'Tema' });
+        await assertFails(getDoc(doc(p.anonimo, `salas/${SALA}/pedidos/x`)));
+        await assertFails(setDoc(doc(p.anonimo, `salas/${SALA}/pedidos/y`), pedidoValido()));
+        await assertFails(deleteDoc(doc(p.anonimo, `salas/${SALA}/pedidos/x`)));
+        await assertFails(setDoc(doc(p.anonimo, `salas/${SALA}/setlist/t1`), { titulo: 'Tema', orden: 0 }));
+        await assertFails(getDocs(collection(p.anonimo, `salas/${SALA}/secuencias`)));
+        await assertFails(getDocs(collection(p.anonimo, `salas/${SALA}/miembros`)));
+        await assertFails(getDocs(collection(p.anonimo, `salas/${SALA}/monitoreo`)));
+        await assertFails(getDoc(doc(p.anonimo, `salas/${SALA}/escenario/principal`)));
+        await assertFails(getDoc(doc(p.anonimo, 'usuarios/u1/mi_repertorio/c1')));
+      });
+
+      it('setlist, secuencias y miembros: textos acotados y enlaces solo https', async () => {
+        await limpiar();
+        const tema = `salas/${SALA}/setlist/t1`;
+        await assertSucceeds(setDoc(doc(p.usuario, tema), { titulo: 'Tema', orden: 0, pdfUrl: 'https://ejemplo.com/a.pdf', subidoPor: 'Ana' }));
+        await assertSucceeds(updateDoc(doc(p.usuario, tema), { cifradoTexto: 'C G Am F', notaSonido: 'subir' }));
+        await assertFails(updateDoc(doc(p.usuario, tema), { titulo: 'x'.repeat(301) }));
+        await assertFails(updateDoc(doc(p.usuario, tema), { pdfUrl: 'http://ejemplo.com/a.pdf' }));
+        await assertFails(updateDoc(doc(p.usuario, tema), { pdfUrl: 'javascript:alert(1)' }));
+        await assertFails(updateDoc(doc(p.usuario, tema), { cifradoTexto: 'x'.repeat(200001) }));
+        const pista = `salas/${SALA}/secuencias/s1`;
+        await assertSucceeds(setDoc(doc(p.usuario, pista), { titulo: 'Pista', audioUrl: 'https://ejemplo.com/a.mp3', orden: 0 }));
+        await assertFails(updateDoc(doc(p.usuario, pista), { audioUrl: 'file:///etc/hosts' }));
+        const yo = `salas/${SALA}/miembros/u1`;
+        await assertSucceeds(setDoc(doc(p.usuario, yo), { nombre: 'Ana', ultimaConexion: serverTimestamp() }));
+        await assertFails(setDoc(doc(p.usuario, yo), { nombre: 'x'.repeat(201) }));
+        await assertFails(setDoc(doc(p.usuario, yo), { nombre: 'Ana', extra: 'y' }));
+        await assertSucceeds(deleteDoc(doc(p.usuario, yo)));
+      });
+
+      it('una cuenta registrada puede mandar y leer pedidos', async () => {
+        await limpiar();
+        await assertSucceeds(setDoc(doc(p.musico, `salas/${SALA}/pedidos/x`), pedidoValido()));
+        await assertSucceeds(getDoc(doc(p.musico, `salas/${SALA}/pedidos/x`)));
       });
 
       it('un invitado anónimo puede usar el setlist y las secuencias de la sala', async () => {
         await limpiar();
-        await assertSucceeds(setDoc(doc(p.anonimo, `salas/${SALA}/setlist/t1`), { titulo: 'Tema', orden: 0 }));
-        await assertSucceeds(updateDoc(doc(p.anonimo, `salas/${SALA}/setlist/t1`), { estado: 'tocado' }));
-        await assertSucceeds(setDoc(doc(p.anonimo, `salas/${SALA}/secuencias/s1`), { titulo: 'Pista' }));
+        await assertSucceeds(setDoc(doc(p.musico, `salas/${SALA}/setlist/t1`), { titulo: 'Tema', orden: 0 }));
+        await assertSucceeds(updateDoc(doc(p.musico, `salas/${SALA}/setlist/t1`), { estado: 'tocado' }));
+        await assertSucceeds(setDoc(doc(p.musico, `salas/${SALA}/secuencias/s1`), { titulo: 'Pista' }));
       });
 
       it('atender, responder y marcar como visto un pedido', async () => {
@@ -132,7 +169,7 @@ for (const juego of juegos) {
       it('borrar un pedido', async () => {
         await limpiar();
         await sembrar(entorno, `salas/${SALA}/pedidos/x`, { ...pedidoValido(), createdAt: new Date() });
-        await assertSucceeds(deleteDoc(doc(p.anonimo, `salas/${SALA}/pedidos/x`)));
+        await assertSucceeds(deleteDoc(doc(p.musico, `salas/${SALA}/pedidos/x`)));
       });
     });
 
@@ -145,11 +182,11 @@ for (const juego of juegos) {
         await limpiar();
         await assertFails(setDoc(doc(p.otro, `salas/${SALA}/miembros/u1`), { nombre: 'Ana' }));
       });
-      it('un anónimo no puede registrar presencia, pero sí leerla', async () => {
+      it('un anónimo no puede registrar presencia ni leerla', async () => {
         await limpiar();
         await assertFails(setDoc(doc(p.anonimo, `salas/${SALA}/miembros/anon1`), { nombre: 'X' }));
         await sembrar(entorno, `salas/${SALA}/miembros/u1`, { nombre: 'Ana' });
-        await assertSucceeds(getDoc(doc(p.anonimo, `salas/${SALA}/miembros/u1`)));
+        await assertFails(getDoc(doc(p.anonimo, `salas/${SALA}/miembros/u1`)));
       });
     });
 
@@ -157,24 +194,24 @@ for (const juego of juegos) {
       const pres = (uid, nombre, extra = {}) => ({ nombre, rol: 'Guitarra', uid, clave: nombre.trim().toLowerCase(), ultimaConexion: serverTimestamp(), ...extra });
       it('cada persona (incluso anónima) anota su presencia con su nombre', async () => {
         await limpiar();
-        await assertSucceeds(setDoc(doc(p.anonimo, `salas/${SALA}/presentes/lu`), pres('anon1', 'Lu')));
+        await assertSucceeds(setDoc(doc(p.musico, `salas/${SALA}/presentes/lu`), pres('anon1', 'Lu')));
       });
       it('no se puede anotar con el uid de otro, con otra clave o con campos de más', async () => {
         await limpiar();
         await assertFails(setDoc(doc(p.otro, `salas/${SALA}/presentes/lu`), pres('u1', 'Lu')));
-        await assertFails(setDoc(doc(p.anonimo, `salas/${SALA}/presentes/otra`), pres('anon1', 'Lu')));
-        await assertFails(setDoc(doc(p.anonimo, `salas/${SALA}/presentes/lu`), pres('anon1', 'Lu', { esPro: true })));
-        await assertFails(setDoc(doc(p.anonimo, `salas/${SALA}/presentes/x`), pres('anon1', '', { clave: 'x' })));
+        await assertFails(setDoc(doc(p.musico, `salas/${SALA}/presentes/otra`), pres('anon1', 'Lu')));
+        await assertFails(setDoc(doc(p.musico, `salas/${SALA}/presentes/lu`), pres('anon1', 'Lu', { esPro: true })));
+        await assertFails(setDoc(doc(p.musico, `salas/${SALA}/presentes/x`), pres('anon1', '', { clave: 'x' })));
       });
       it('dos personas NO pueden tener el mismo nombre en la sala', async () => {
         await limpiar();
-        await assertSucceeds(setDoc(doc(p.anonimo, `salas/${SALA}/presentes/lu`), pres('anon1', 'Lu')));
+        await assertSucceeds(setDoc(doc(p.musico, `salas/${SALA}/presentes/lu`), pres('anon1', 'Lu')));
         await assertFails(setDoc(doc(p.usuario, `salas/${SALA}/presentes/lu`), pres('u1', 'Lu')));
       });
       it('quien ya tiene el nombre lo puede refrescar al volver a entrar', async () => {
         await limpiar();
-        await assertSucceeds(setDoc(doc(p.anonimo, `salas/${SALA}/presentes/lu`), pres('anon1', 'Lu')));
-        await assertSucceeds(setDoc(doc(p.anonimo, `salas/${SALA}/presentes/lu`), pres('anon1', 'Lu')));
+        await assertSucceeds(setDoc(doc(p.musico, `salas/${SALA}/presentes/lu`), pres('anon1', 'Lu')));
+        await assertSucceeds(setDoc(doc(p.musico, `salas/${SALA}/presentes/lu`), pres('anon1', 'Lu')));
       });
       it('si el dueño no se conecta hace más de 12 horas, otra persona toma el nombre', async () => {
         await limpiar();
@@ -190,31 +227,31 @@ for (const juego of juegos) {
         await limpiar();
         await sembrar(entorno, `salas/${SALA}/presentes/lu`, { nombre: 'Lu', rol: 'Guitarra', uid: 'anon1', clave: 'lu', ultimaConexion: new Date() });
         await assertFails(deleteDoc(doc(p.otro, `salas/${SALA}/presentes/lu`)));
-        await assertSucceeds(deleteDoc(doc(p.anonimo, `salas/${SALA}/presentes/lu`)));
+        await assertSucceeds(deleteDoc(doc(p.musico, `salas/${SALA}/presentes/lu`)));
       });
       it('con la sala y sesión se leen los presentes; sin sesión no', async () => {
         await limpiar();
         await sembrar(entorno, `salas/${SALA}/presentes/ana`, { nombre: 'Ana', uid: 'u1', clave: 'ana', ultimaConexion: new Date() });
-        await assertSucceeds(getDoc(doc(p.anonimo, `salas/${SALA}/presentes/ana`)));
+        await assertSucceeds(getDoc(doc(p.musico, `salas/${SALA}/presentes/ana`)));
         await assertFails(getDoc(doc(p.sinSesion, `salas/${SALA}/presentes/ana`)));
       });
       it('la consola escribe un mensaje a todos o a uno', async () => {
         await limpiar();
-        await assertSucceeds(setDoc(doc(p.anonimo, `salas/${SALA}/mensajes/m1`), { texto: 'Pasamos al tema 3', para: 'todos', createdAt: serverTimestamp() }));
+        await assertSucceeds(setDoc(doc(p.musico, `salas/${SALA}/mensajes/m1`), { texto: 'Pasamos al tema 3', para: 'todos', createdAt: serverTimestamp() }));
         await assertSucceeds(setDoc(doc(p.usuario, `salas/${SALA}/mensajes/m2`), { texto: 'Subí la guitarra', para: 'Lu', createdAt: serverTimestamp() }));
       });
       it('un mensaje vacío, larguísimo, con campos de más o sin sesión se rechaza', async () => {
         await limpiar();
-        await assertFails(setDoc(doc(p.anonimo, `salas/${SALA}/mensajes/m1`), { texto: '', para: 'todos', createdAt: serverTimestamp() }));
-        await assertFails(setDoc(doc(p.anonimo, `salas/${SALA}/mensajes/m1`), { texto: 'x'.repeat(301), para: 'todos', createdAt: serverTimestamp() }));
-        await assertFails(setDoc(doc(p.anonimo, `salas/${SALA}/mensajes/m1`), { texto: 'hola', para: 'todos', createdAt: serverTimestamp(), extra: 1 }));
+        await assertFails(setDoc(doc(p.musico, `salas/${SALA}/mensajes/m1`), { texto: '', para: 'todos', createdAt: serverTimestamp() }));
+        await assertFails(setDoc(doc(p.musico, `salas/${SALA}/mensajes/m1`), { texto: 'x'.repeat(301), para: 'todos', createdAt: serverTimestamp() }));
+        await assertFails(setDoc(doc(p.musico, `salas/${SALA}/mensajes/m1`), { texto: 'hola', para: 'todos', createdAt: serverTimestamp(), extra: 1 }));
         await assertFails(setDoc(doc(p.sinSesion, `salas/${SALA}/mensajes/m1`), { texto: 'hola', para: 'todos', createdAt: serverTimestamp() }));
       });
       it('los mensajes se leen con sesión y no se pueden editar', async () => {
         await limpiar();
         await sembrar(entorno, `salas/${SALA}/mensajes/m1`, { texto: 'hola', para: 'todos', createdAt: new Date() });
-        await assertSucceeds(getDoc(doc(p.anonimo, `salas/${SALA}/mensajes/m1`)));
-        await assertFails(setDoc(doc(p.anonimo, `salas/${SALA}/mensajes/m1`), { texto: 'otro', para: 'todos', createdAt: serverTimestamp() }));
+        await assertSucceeds(getDoc(doc(p.musico, `salas/${SALA}/mensajes/m1`)));
+        await assertFails(setDoc(doc(p.musico, `salas/${SALA}/mensajes/m1`), { texto: 'otro', para: 'todos', createdAt: serverTimestamp() }));
         await assertFails(getDoc(doc(p.sinSesion, `salas/${SALA}/mensajes/m1`)));
       });
     });
@@ -284,10 +321,10 @@ for (const juego of juegos) {
         });
       }
 
-      it('mi_repertorio: lo lee cualquier sesión, lo escribe solo el dueño real', async () => {
+      it('mi_repertorio: lo lee una cuenta registrada, lo escribe solo su dueño', async () => {
         await limpiar();
         await sembrar(entorno, 'usuarios/u1/mi_repertorio/c1', { titulo: 'Tema' });
-        await assertSucceeds(getDoc(doc(p.anonimo, 'usuarios/u1/mi_repertorio/c1')));
+        await assertFails(getDoc(doc(p.anonimo, 'usuarios/u1/mi_repertorio/c1')));
         await assertSucceeds(getDoc(doc(p.otro, 'usuarios/u1/mi_repertorio/c1')));
         await assertFails(getDoc(doc(p.sinSesion, 'usuarios/u1/mi_repertorio/c1')));
         await assertSucceeds(setDoc(doc(p.usuario, 'usuarios/u1/mi_repertorio/c2'), { titulo: 'Otro' }));
@@ -381,7 +418,7 @@ for (const juego of juegos) {
       it('sin Pro, con perfil gratis, anónimo o mail sin verificar, no se cambia', async () => {
         await preparar();
         await sinPro(updateDoc(doc(gratis(), setlist), { transposicion: 2 }));
-        await sinPro(updateDoc(doc(p.anonimo, setlist), { transposicion: 2 }));
+        await assertFails(updateDoc(doc(p.anonimo, setlist), { transposicion: 2 }));
         await sinPro(updateDoc(doc(proListaSinVerificar(), setlist), { transposicion: 2 }));
         await sinPro(updateDoc(doc(ctx('sinperfil', { email: 'x@mail.com', email_verified: true }), setlist), { transposicion: 2 }));
       });
@@ -670,7 +707,7 @@ for (const juego of juegos) {
       it('cualquier sesión de la sala lo lee, también un invitado anónimo', async () => {
         await limpiar();
         await sembrarEsc();
-        await assertSucceeds(getDoc(doc(p.anonimo, ruta())));
+        await assertSucceeds(getDoc(doc(p.musico, ruta())));
         await assertSucceeds(getDoc(doc(p.otro, ruta())));
       });
       it('otra persona no puede pisar el escenario existente ni editarlo', async () => {
@@ -751,9 +788,9 @@ for (const juego of juegos) {
       it('cualquier sesión de la sala deja una nota por canal, también un invitado anónimo', async () => {
         await limpiar();
         await sembrarEsc();
-        await assertSucceeds(setDoc(doc(p.anonimo, rutaNota('c1')), nota()));
+        await assertSucceeds(setDoc(doc(p.musico, rutaNota('c1')), nota()));
         await assertSucceeds(setDoc(doc(p.otro, rutaNota('c2')), nota({ texto: 'Más grave' })));
-        await assertSucceeds(updateDoc(doc(p.anonimo, rutaNota('c1')), { texto: 'Ya está', actualizadoEn: serverTimestamp() }));
+        await assertSucceeds(updateDoc(doc(p.musico, rutaNota('c1')), { texto: 'Ya está', actualizadoEn: serverTimestamp() }));
       });
       it('sin sesión no se lee ni se escribe una nota', async () => {
         await limpiar();
@@ -762,7 +799,7 @@ for (const juego of juegos) {
           await setDoc(doc(c.firestore(), rutaNota()), { texto: 'x', actualizadoEn: new Date() });
         });
         await assertFails(getDoc(doc(p.sinSesion, rutaNota())));
-        await assertSucceeds(getDoc(doc(p.anonimo, rutaNota())));
+        await assertSucceeds(getDoc(doc(p.musico, rutaNota())));
       });
       it('la nota es corta, de solo texto, sin campos de más y con la fecha del servidor', async () => {
         await limpiar();
@@ -796,7 +833,7 @@ for (const juego of juegos) {
         await limpiar();
         await assertSucceeds(setDoc(doc(p.otro, rutaNota('c1', SALA)), nota()));
         await assertSucceeds(setDoc(doc(p.otro, rutaNota('c1', 'ZZZZ9999')), nota({ texto: 'Otra sala' })));
-        await assertSucceeds(deleteDoc(doc(p.anonimo, rutaNota('c1', SALA))));
+        await assertSucceeds(deleteDoc(doc(p.musico, rutaNota('c1', SALA))));
         const otra = await assertSucceeds(getDoc(doc(p.otro, rutaNota('c1', 'ZZZZ9999'))));
         assert.equal(otra.data().texto, 'Otra sala');
       });
@@ -899,7 +936,7 @@ for (const juego of juegos) {
         await assertFails(setDoc(doc(p.otro, rutaE()), ev({ duenoUid: 'u2' })));
         await assertSucceeds(setDoc(doc(p.usuario, rutaE()), ev()));
         await assertSucceeds(getDoc(doc(p.otro, rutaE())));
-        await assertSucceeds(getDoc(doc(p.anonimo, rutaE())));
+        await assertSucceeds(getDoc(doc(p.musico, rutaE())));
         await assertFails(updateDoc(doc(p.otro, rutaE()), { nombre: 'x', actualizadoEn: serverTimestamp() }));
         await assertFails(deleteDoc(doc(p.otro, rutaE())));
         await assertFails(getDoc(doc(p.sinSesion, rutaE())));
@@ -996,7 +1033,7 @@ for (const juego of juegos) {
       });
       it('una nota de canal', async () => {
         await conEscenario();
-        await assertSucceeds(setDoc(doc(p.anonimo, `salas/${SALA}/escenario/principal/notas/c1`), revivir(contrato.nota)));
+        await assertSucceeds(setDoc(doc(p.musico, `salas/${SALA}/escenario/principal/notas/c1`), revivir(contrato.nota)));
       });
       it('preferencias de monitoreo, completas y vacías', async () => {
         await conEscenario();
@@ -1026,43 +1063,43 @@ for (const juego of juegos) {
 
         it('acepta el pedido que manda la app, con y sin urgencia', async () => {
           await limpiar();
-          await assertSucceeds(setDoc(doc(p.anonimo, ruta), pedidoValido()));
-          await assertSucceeds(setDoc(doc(p.anonimo, `${ruta}2`), pedidoValido({ urgente: true })));
+          await assertSucceeds(setDoc(doc(p.musico, ruta), pedidoValido()));
+          await assertSucceeds(setDoc(doc(p.musico, `${ruta}2`), pedidoValido({ urgente: true })));
         });
         it('acepta el pedido escrito a mano de 200 caracteres', async () => {
           await limpiar();
-          await assertSucceeds(setDoc(doc(p.anonimo, ruta), pedidoValido({ pedido: 'a'.repeat(200) })));
+          await assertSucceeds(setDoc(doc(p.musico, ruta), pedidoValido({ pedido: 'a'.repeat(200) })));
         });
         it('rechaza un pedido vacío o de más de 300 caracteres', async () => {
           await limpiar();
-          await assertFails(setDoc(doc(p.anonimo, ruta), pedidoValido({ pedido: '' })));
-          await assertFails(setDoc(doc(p.anonimo, ruta), pedidoValido({ pedido: 'a'.repeat(301) })));
+          await assertFails(setDoc(doc(p.musico, ruta), pedidoValido({ pedido: '' })));
+          await assertFails(setDoc(doc(p.musico, ruta), pedidoValido({ pedido: 'a'.repeat(301) })));
         });
         it('rechaza campos que la app no usa', async () => {
           await limpiar();
-          await assertFails(setDoc(doc(p.anonimo, ruta), pedidoValido({ basura: 'x' })));
+          await assertFails(setDoc(doc(p.musico, ruta), pedidoValido({ basura: 'x' })));
         });
         it('rechaza tipos equivocados', async () => {
           await limpiar();
-          await assertFails(setDoc(doc(p.anonimo, ruta), pedidoValido({ pedido: 123 })));
-          await assertFails(setDoc(doc(p.anonimo, ruta), pedidoValido({ urgente: 'si' })));
-          await assertFails(setDoc(doc(p.anonimo, ruta), pedidoValido({ nombre: ['Ana'] })));
+          await assertFails(setDoc(doc(p.musico, ruta), pedidoValido({ pedido: 123 })));
+          await assertFails(setDoc(doc(p.musico, ruta), pedidoValido({ urgente: 'si' })));
+          await assertFails(setDoc(doc(p.musico, ruta), pedidoValido({ nombre: ['Ana'] })));
         });
         it('rechaza nombre o rol demasiado largos', async () => {
           await limpiar();
-          await assertFails(setDoc(doc(p.anonimo, ruta), pedidoValido({ nombre: 'a'.repeat(101) })));
-          await assertFails(setDoc(doc(p.anonimo, ruta), pedidoValido({ rol: 'a'.repeat(101) })));
+          await assertFails(setDoc(doc(p.musico, ruta), pedidoValido({ nombre: 'a'.repeat(101) })));
+          await assertFails(setDoc(doc(p.musico, ruta), pedidoValido({ rol: 'a'.repeat(101) })));
         });
         it('exige nombre, rol y pedido', async () => {
           await limpiar();
           const sinNombre = pedidoValido();
           delete sinNombre.nombre;
-          await assertFails(setDoc(doc(p.anonimo, ruta), sinNombre));
+          await assertFails(setDoc(doc(p.musico, ruta), sinNombre));
         });
         it('no deja cambiar el texto ni el autor de un pedido', async () => {
           await limpiar();
           await sembrar(entorno, ruta, { ...pedidoValido(), createdAt: new Date() });
-          const ref = doc(p.anonimo, ruta);
+          const ref = doc(p.musico, ruta);
           await assertFails(updateDoc(ref, { pedido: 'otro texto' }));
           await assertFails(updateDoc(ref, { nombre: 'Otro' }));
           await assertFails(updateDoc(ref, { basura: 1 }));

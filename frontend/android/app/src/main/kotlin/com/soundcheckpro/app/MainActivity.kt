@@ -92,16 +92,32 @@ class MainActivity : FlutterActivity() {
         else -> emptyList()
     }
 
+    /** Lee el archivo entero, o null apenas pasa de [maximo] (sin cargarlo todo). */
+    private fun leerHasta(entrada: java.io.InputStream, maximo: Int): ByteArray? {
+        val salida = java.io.ByteArrayOutputStream()
+        val tramo = ByteArray(64 * 1024)
+        while (true) {
+            val n = entrada.read(tramo)
+            if (n < 0) return salida.toByteArray()
+            if (salida.size() + n > maximo) return null
+            salida.write(tramo, 0, n)
+        }
+    }
+
     private fun leer(i: Intent?) {
         if (i == null) return
         if (i.action != Intent.ACTION_SEND && i.action != Intent.ACTION_SEND_MULTIPLE) return
         val lista = uris(i)
         for (uri in lista) {
+            // Solo lo que otra app comparte por su proveedor: una ruta file://
+            // o un proveedor propio permitiría hacer leer archivos privados
+            // de esta app y ofrecerlos para subir.
+            if (uri.scheme != "content" || uri.authority?.startsWith(packageName) == true) continue
             try {
                 val nombre = nombreDe(uri)
                 contentResolver.openInputStream(uri)?.use { entrada ->
-                    val bytes = entrada.readBytes()
-                    if (bytes.size <= MAXIMO_BYTES) {
+                    val bytes = leerHasta(entrada, MAXIMO_BYTES)
+                    if (bytes != null) {
                         pendientes.add(mapOf("nombre" to nombre, "bytes" to bytes))
                     } else {
                         pendientes.add(ilegible(nombre))
