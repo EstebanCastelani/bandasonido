@@ -1,6 +1,8 @@
 # Lanzamiento de la 1.3.4 (código 9): lista para publicar
 
-Estado al 3-dic-2026: **armada, sin publicar**. Nada de la sección "Publicar" se hizo.
+Estado al 3-dic-2026: **armada**. De la sección "Publicar" está hecho solo el paso 1: **las reglas de Firestore se publicaron el 3-dic** (se comprobó en la consola que las activas son idénticas a `firestore.rules` del commit `b0f994e`; las anteriores eran las de `v1.3.3`). **El Worker se publicó el 3-dic con los tres borrados en "false"** (versión `2bd9c208…`, pasados con `--var`; `wrangler.toml` no cambió). Vuelta atrás: `npx wrangler rollback 16e55167-e1c3-4cba-acde-94a6e58253db`. Primeras pasadas (3-dic, solo listar): Cronograma 0 fechas vencidas; invitados 65 cuentas, 0 para borrar; salas en curso (5 revisadas, 2 candidatas, 72 pendientes), sin errores. Falta y publicar de nuevo con `BORRAR_ANONIMOS` y `BORRAR_FECHAS` en "true". **La web 1.3.4 se publicó el 3-dic** (versión de Cloudflare `7709682c…`; se comprobó `version.json` y la política del 3-dic). Vuelta atrás: en `web-hosting/`, `npx wrangler rollback db8cf9c8-e2e6-4b8c-ae0c-3f2879f3bbe1`. En Play, el 9 (1.3.4) está **guardado como borrador** en Alpha, sin enviar. GitHub y el envío en Play: pendientes.
+
+**Borrados reactivados el 3-dic** (Worker `b7bfeb8f…`): `BORRAR_ANONIMOS` y `BORRAR_FECHAS` en "true", `BORRAR_SALAS` en "false". No se limpió la tabla `tareas`: las pasadas de este período ya estaban hechas, así que la próxima de invitados es el 11-dic y la del Cronograma en enero.
 
 ## Lo que ya está listo
 
