@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Sound Check Pro se mudó</title>
+<style>
+  body { font-family: system-ui, sans-serif; background: #07060f; color: #fff; text-align: center; padding: 48px 16px; }
+  a { color: #22d3ee; }
+</style>
+</head>
+<body>
+<h1>Sound Check Pro se mudó</h1>
+<p><a id="nueva" href="https://sound-check-pro-web.sound-check-pro-archivos.workers.dev/">Entrar a la web nueva</a></p>
+<script>
+  // Se conserva la ruta y lo que venga detrás (por ejemplo ?sala=...).
+  var destino = 'https://sound-check-pro-web.sound-check-pro-archivos.workers.dev' +
+      location.pathname + location.search + location.hash;
+  document.getElementById('nueva').href = destino;
+  location.replace(destino);
+</script>
+</body>
+</html>

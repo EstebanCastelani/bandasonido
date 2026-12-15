@@ -2,6 +2,16 @@
 
 Formato: [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). La versión se escribe en `frontend/pubspec.yaml` (`version: X.Y.Z+N`) y en `kVersionApp` de `frontend/lib/main.dart` (una prueba verifica que coincidan); cada versión publicada lleva un tag `vX.Y.Z` en Git. Para volver a una versión anterior ver `OPERACION.md`.
 
+## [Sin versión] — preparación ante ataques (10-dic-2026; Worker publicado el 13-dic)
+
+- Worker: `SUBIDAS_PAUSADAS` (corta subidas y enlaces, rige desde el panel de Cloudflare) y `TOPE_TOTAL_MB` (no guarda copias nuevas pasado el espacio total). Pruebas nuevas; **Worker publicado el 13-dic** (versión `1b61a20f-99e4-49ff-86f0-929b994f08ae`; vuelta atrás: `npx wrangler rollback fbc34999-08f1-4090-85dd-5be5af4cdfc3` en `worker/`). La pausa no se probó en vivo con una cuenta real.
+- `firestore.emergencia.rules` (solo lectura, generado de `firestore.rules`) y `firebase.emergencia.json`, con pruebas.
+- `scripts/respaldo.mjs`: copia de Firestore y D1 a la computadora. Guía en `docs/emergencias.md`.
+
+## [Sin versión] — orden del código (14-dic-2026)
+
+- `main.dart` (23.700 líneas) se dividió en 24 archivos `part` en `frontend/lib/partes/`, sin cambiar código.
+
 ## [1.4.0] — web publicada; Android en revisión de Google Play (3-dic-2026, código 10)
 
 _Salas e invitación en el Cronograma, endurecimiento de seguridad y salida de GitHub Pages. Reemplaza al borrador 1.3.4 de Play. Guía en `docs/lanzamiento-1.4.0.md`._

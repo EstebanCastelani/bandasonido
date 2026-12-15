@@ -48,6 +48,12 @@ export const LIMITES_GRATIS = { canciones: 4, secuencias: 3 };
 /** Espacio total por cuenta con la versión Pro (kCuotaProBytes en la app). */
 export const CUOTA_PRO_BYTES = 2048 * MB;
 
+/**
+ * Espacio total de todos los archivos (R2 gratis: 10 GB). Al llegar, no se
+ * aceptan copias nuevas, para no pasar al plan pago por un abuso.
+ */
+export const TOPE_TOTAL_BYTES = 8 * 1024 * MB;
+
 /** Cuántos trozos del archivo se piden como prueba, y de cuántos bytes cada uno. */
 const TROZOS = 4;
 const LARGO_TROZO = 64;
@@ -243,6 +249,7 @@ export function crearManejador({
   origenes = [],
   cuota = CUOTA_BYTES,
   cuotaPro = CUOTA_PRO_BYTES,
+  topeTotal = TOPE_TOTAL_BYTES,
   limitesGratis = LIMITES_GRATIS,
   esPro = (sesion, token) => esProEnFirestore(proyecto, sesion, token),
   ahora = () => Date.now(),
@@ -344,6 +351,13 @@ export function crearManejador({
     // para llenar el almacenamiento. Borrar lo propio se permite igual.
     if (request.method !== 'DELETE' && !sesion.emailVerificado) {
       return respuestaJson(403, { error: 'hace falta verificar el correo' }, {}, corsEscritura);
+    }
+
+    // Interruptor de emergencia: con SUBIDAS_PAUSADAS en "true" no se sube ni se
+    // enlaza nada (borrar y leer siguen). Se cambia desde el panel de Cloudflare
+    // (Workers → Settings → Variables) y rige al instante, sin publicar código.
+    if (request.method !== 'DELETE' && env.SUBIDAS_PAUSADAS === 'true') {
+      return respuestaJson(503, { error: 'subidas en pausa' }, { 'Retry-After': '3600' }, corsEscritura);
     }
 
     // Espacio de esta cuenta: el normal, o el de Pro si lo pide y lo es. Solo
@@ -528,6 +542,11 @@ export function crearManejador({
     const huella = await huellaDe(bytes);
     const yaEstaba = !!(await env.BUCKET.head(claveBlob(huella)));
     if (!yaEstaba) {
+      // Una copia nueva ocupa lugar de verdad: si el total ya no alcanza, no se guarda.
+      const total = (await env.DB.prepare('SELECT COALESCE(SUM(bytes), 0) AS n FROM blobs').first())?.n ?? 0;
+      if (total + bytes.byteLength > topeTotal) {
+        return respuestaJson(503, { error: 'almacenamiento lleno' }, { 'x-total': String(total) }, corsEscritura);
+      }
       await env.BUCKET.put(claveBlob(huella), bytes, { httpMetadata: { contentType: tipo } });
     }
     const previo = await env.DB.prepare('SELECT hash FROM enlaces WHERE uid = ? AND clave = ?').bind(ruta.uid, ruta.clave).first();
@@ -565,6 +584,7 @@ export default {
       origenes: (env.ORIGENES_PERMITIDOS ?? '').split(',').map((s) => s.trim()).filter(Boolean),
       cuota: (Number(env.CUOTA_GRATIS_MB) || 500) * MB,
       cuotaPro: (Number(env.CUOTA_PRO_MB) || 2048) * MB,
+      topeTotal: (Number(env.TOPE_TOTAL_MB) || 8192) * MB,
       limitesGratis: {
         canciones: Number(env.LIMITE_PDFS_GRATIS ?? LIMITES_GRATIS.canciones),
         secuencias: Number(env.LIMITE_SECUENCIAS_GRATIS ?? LIMITES_GRATIS.secuencias),

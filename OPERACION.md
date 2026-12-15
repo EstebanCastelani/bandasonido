@@ -65,6 +65,8 @@ Objetivo: **≤ 15 minutos**.
 
 Plan B para un show: tener el setlist impreso/PDF y un canal alternativo con el sonidista.
 
+> Ante un ataque o abuso: `docs/emergencias.md` (interruptores, reglas de solo lectura y copia de seguridad).
+
 ## 6. Seguridad pendiente (requiere decisiones tuyas)
 
 0. **Reglas de Firestore (publicadas el 25-oct-2026)**: `firestore.rules` permite que el dueño con cuenta real borre su propio perfil (para "Eliminar mi cuenta"). Para publicar cambios futuros: desde la raíz del repo, `firebase deploy --only firestore:rules` (usa `firebase.json` y `.firebaserc` de la raíz; proyecto `appbandasonido`). Para volver atrás, restaurar la versión anterior del archivo desde Git y publicar de nuevo.

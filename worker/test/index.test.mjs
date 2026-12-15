@@ -349,6 +349,53 @@ describe('PUT: subir', () => {
   });
 });
 
+describe('emergencias: pausa y tope total', () => {
+  const subirCon = async (uid, bytes, archivo) => subir(uid, bytes, archivo);
+
+  test('con las subidas en pausa no se sube ni se enlaza, pero se puede borrar', async () => {
+    assert.equal((await subir('u1', pdf(100), '1_a.pdf')).status, 201);
+    env.SUBIDAS_PAUSADAS = 'true';
+    const r = await subir('u2', pdf(100, 1), '1_b.pdf');
+    assert.equal(r.status, 503);
+    assert.deepEqual(await r.json(), { error: 'subidas en pausa' });
+    assert.equal(r.headers.get('Retry-After'), '3600');
+    const v = await pedir('POST', '/vincular/iniciar', {
+      token: await firmar(datosToken('u2')),
+      tipo: 'application/json',
+      cuerpo: JSON.stringify({ ruta: ruta('u2', '1_c.pdf'), sha256: 'a'.repeat(64) }),
+    });
+    assert.equal(v.status, 503);
+    const d = await pedir('DELETE', `/o/${ruta('u1', '1_a.pdf')}`, { token: await firmar(datosToken('u1')) });
+    assert.equal(d.status, 204);
+    env.SUBIDAS_PAUSADAS = 'false';
+    assert.equal((await subir('u2', pdf(100, 1), '1_b.pdf')).status, 201);
+  });
+
+  test('al llegar al tope total no se guardan copias nuevas, pero una repetida sí', async () => {
+    manejar = crearManejador({
+      proyecto: PROYECTO,
+      origenes: [ORIGEN],
+      ahora: () => reloj,
+      azar: () => 0.3,
+      buscarJwks: async () => jwks,
+      esPro: async () => false,
+      topeTotal: 300,
+    });
+    assert.equal((await subirCon('u1', pdf(100, 1), '1_a.pdf')).status, 201);
+    assert.equal((await subirCon('u1', pdf(100, 2), '2_a.pdf')).status, 201);
+    const lleno = await subirCon('u2', pdf(100, 3), '1_b.pdf');
+    assert.equal(lleno.status, 503);
+    assert.deepEqual(await lleno.json(), { error: 'almacenamiento lleno' });
+    assert.equal(copias().length, 2);
+    // El mismo archivo que ya está no ocupa lugar nuevo.
+    assert.equal((await subirCon('u2', pdf(100, 1), '1_b.pdf')).status, 201);
+    assert.equal(copias().length, 2);
+    // Borrar libera lugar.
+    await pedir('DELETE', `/o/${ruta('u1', '2_a.pdf')}`, { token: await firmar(datosToken('u1')) });
+    assert.equal((await subirCon('u2', pdf(100, 3), '2_b.pdf')).status, 201);
+  });
+});
+
 describe('límite de archivos sin Pro', () => {
   const llenar = (uid, n) => {
     for (let i = 1; i <= n; i++) sembrar(uid, `usuarios/${uid}/canciones/${i}_c.pdf`, 10);

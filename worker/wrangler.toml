@@ -17,6 +17,11 @@ CUOTA_PRO_MB = "2048"
 # (15-nov-2026): 100000, es decir sin tope** (el espacio por cuenta sigue en
 # CUOTA_GRATIS_MB). Para volver a los topes, poner 4 y 3 (junto con
 # kFuncionesProGratisPorAhora = false y tonoAbierto() = false en firestore.rules).
+# Emergencias (ver docs/emergencias.md). SUBIDAS_PAUSADAS en "true" corta toda subida
+# (se puede cambiar desde el panel de Cloudflare, sin publicar). TOPE_TOTAL_MB es el espacio
+# máximo de todos los archivos juntos: el plan gratis de R2 llega a 10 GB.
+SUBIDAS_PAUSADAS = "false"
+TOPE_TOTAL_MB = "8192"
 LIMITE_PDFS_GRATIS = "100000"
 LIMITE_SECUENCIAS_GRATIS = "100000"
 DIAS_INACTIVO_INVITADO = "90"
