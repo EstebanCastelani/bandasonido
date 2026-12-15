@@ -1241,5 +1241,16 @@
   "invEnTuLista": "Nel tuo elenco è",
   "invNuevoIntegrante": "Nuovo membro",
   "invAprobar": "Approva",
-  "invRechazar": "Rifiuta"
+  "invRechazar": "Rifiuta",
+  "proMensual": "Mensile: {precio}",
+  "@proMensual": {"placeholders":{"precio":{"type":"String"}}},
+  "proAnual": "Annuale: {precio}",
+  "@proAnual": {"placeholders":{"precio":{"type":"String"}}},
+  "proRestaurar": "Ripristina acquisto",
+  "proAdministrar": "Gestisci abbonamento",
+  "proSoloAndroid": "La versione Pro si acquista dall’app Android.",
+  "proActivada": "Fatto! Il tuo account ora è Pro.",
+  "proPendiente": "Il pagamento è in attesa. Pro si attiva alla conferma.",
+  "proError": "Non è stato possibile completare. Se è stato addebitato, tocca «Ripristina acquisto».",
+  "proRenovacion": "L’abbonamento si rinnova da solo. Puoi annullarlo quando vuoi in Google Play."
 }

@@ -396,6 +396,23 @@ describe('emergencias: pausa y tope total', () => {
   });
 });
 
+describe('POST /compras/verificar', () => {
+  const comprar = async (cuerpo, token) =>
+    pedir('POST', '/compras/verificar', { token: token ?? (await firmar(datosToken('u1'))), tipo: 'application/json', cuerpo });
+
+  test('apagado mientras COBRO_ACTIVO no sea "true"', async () => {
+    assert.equal((await comprar('{"token":"t"}')).status, 503);
+  });
+
+  test('encendido: pide sesión, cuerpo válido y comprobante', async () => {
+    env.COBRO_ACTIVO = 'true';
+    assert.equal((await pedir('POST', '/compras/verificar', { cuerpo: '{}' })).status, 401);
+    assert.equal((await comprar('no es json')).status, 400);
+    assert.equal((await comprar('{}')).status, 400);
+    assert.equal((await pedir('PUT', '/compras/otra', { cuerpo: '{}' })).status, 404);
+  });
+});
+
 describe('límite de archivos sin Pro', () => {
   const llenar = (uid, n) => {
     for (let i = 1; i <= n; i++) sembrar(uid, `usuarios/${uid}/canciones/${i}_c.pdf`, 10);

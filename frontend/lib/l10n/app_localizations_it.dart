@@ -3474,4 +3474,38 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get invRechazar => 'Rifiuta';
+
+  @override
+  String proMensual(String precio) {
+    return 'Mensile: $precio';
+  }
+
+  @override
+  String proAnual(String precio) {
+    return 'Annuale: $precio';
+  }
+
+  @override
+  String get proRestaurar => 'Ripristina acquisto';
+
+  @override
+  String get proAdministrar => 'Gestisci abbonamento';
+
+  @override
+  String get proSoloAndroid => 'La versione Pro si acquista dall’app Android.';
+
+  @override
+  String get proActivada => 'Fatto! Il tuo account ora è Pro.';
+
+  @override
+  String get proPendiente =>
+      'Il pagamento è in attesa. Pro si attiva alla conferma.';
+
+  @override
+  String get proError =>
+      'Non è stato possibile completare. Se è stato addebitato, tocca «Ripristina acquisto».';
+
+  @override
+  String get proRenovacion =>
+      'L’abbonamento si rinnova da solo. Puoi annullarlo quando vuoi in Google Play.';
 }

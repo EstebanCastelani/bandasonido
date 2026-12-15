@@ -1241,5 +1241,16 @@
   "invEnTuLista": "Dans votre liste, il s’agit de",
   "invNuevoIntegrante": "Nouveau membre",
   "invAprobar": "Approuver",
-  "invRechazar": "Refuser"
+  "invRechazar": "Refuser",
+  "proMensual": "Mensuel : {precio}",
+  "@proMensual": {"placeholders":{"precio":{"type":"String"}}},
+  "proAnual": "Annuel : {precio}",
+  "@proAnual": {"placeholders":{"precio":{"type":"String"}}},
+  "proRestaurar": "Restaurer l’achat",
+  "proAdministrar": "Gérer l’abonnement",
+  "proSoloAndroid": "La version Pro s’achète depuis l’application Android.",
+  "proActivada": "C’est fait ! Votre compte est Pro.",
+  "proPendiente": "Le paiement est en attente. Pro s’active dès sa confirmation.",
+  "proError": "Impossible de terminer. Si vous avez été débité, touchez « Restaurer l’achat ».",
+  "proRenovacion": "L’abonnement se renouvelle automatiquement. Résiliez-le quand vous voulez dans Google Play."
 }

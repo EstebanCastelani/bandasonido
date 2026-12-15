@@ -1,104 +1,212 @@
-# Ficha de Play Store: textos (borrador)
+# Ficha de Play Store: textos para producción
 
-Para copiar en Play Console → *Presencia en la tienda* → *Ficha principal de la tienda*. Límites de Google: nombre 30 caracteres, descripción corta 80, descripción larga 4000.
+Actualizados el 14-dic-2026 (versión 1.4.0). **Todavía no están cargados en Play.** Play Console → *Presencia en la tienda* → *Ficha principal*. Límites: nombre 30, descripción corta 80, descripción completa 4000 caracteres.
 
-**Datos de la ficha**
-- **Nombre de la app:** Sound Check Pro
-- **Categoría:** Música y audio
+- **Nombre:** Sound Check Pro · **Categoría:** Música y audio
 - **Etiquetas sugeridas:** música, banda, sonido en vivo, setlist, cifrados, iglesia
-- **Correo de contacto:** el que elijas (el mismo de la política de privacidad)
 
----
+## es-419
 
-## Español (es-419, idioma principal)
-
-### Descripción corta (menos de 80 caracteres)
-Pedidos en vivo entre músicos y sonidista, setlist, cifrados y secuencias.
+### Descripción corta
+```
+Pedidos al sonidista, setlist, cifrados y cronograma para tu banda.
+```
 
 ### Descripción completa
-Sound Check Pro conecta a los músicos con el sonidista durante el ensayo o el show, para que nadie tenga que hacer señas ni gritar desde el escenario.
+```
+Sound Check Pro conecta a los músicos con el sonidista en el ensayo y en el show, para que nadie tenga que hacer señas ni gritar desde el escenario.
 
-**Pedidos en vivo**
-Tocá un botón y el sonidista lo ve al instante: "más guitarra", "volumen retorno", "menos click". Mandá pedidos urgentes con aviso sonoro, vibración y destello, y mirá cuándo el sonidista los vio y los atendió. Armá tus propias frases rápidas.
+PEDIDOS EN VIVO
+Tocá un botón y el sonidista lo ve al instante: "más guitarra", "más retorno", "menos click". Mandá pedidos urgentes, mirá cuándo se atendieron y armá tus propias frases.
 
-**Salas simples**
-Creá una sala y compartí el código o el QR. Cualquiera entra como invitado, sin registrarse. También podés escanear el QR desde la app.
+SALAS
+Creá una sala y compartí el código o el QR. Cada integrante entra con su cuenta de Google o de correo.
 
-**Setlist compartido**
-Todos ven el orden del show al mismo tiempo. El sonidista marca los temas tocados o en pausa por un corte técnico. Podés reordenar en vivo y compartir el setlist.
+SETLIST COMPARTIDO
+Todos ven el orden del show. El sonidista marca los temas tocados y deja notas de sonido por canción.
 
-**Notas de sonido por tema**
-Dejá una nota en cada canción ("subir la guitarra en el solo") y el sonidista ve en su consola el tema actual con su nota y cuál sigue, con un aviso suave al cambiar.
+CIFRADOS, PDF Y PISTAS
+Subí partituras y letras, abrilas desde la sala, cambiá de tono y pasá de tema con pedal o gestos. Cargá pistas de audio y reproducilas con control de tempo y volumen.
 
-**Cifrados y PDFs**
-Subí tus partituras y letras en PDF y abrilas desde la sala, con pasaje de tema por pedal o gestos. Los cifrados se pueden transponer y se ven iguales para toda la banda (con la versión Pro).
+CRONOGRAMA DEL GRUPO
+Armá las fechas del mes y asigná quién participa y en qué canal. Invitá a los integrantes con un enlace o un QR, sin escribir correos. Cada fecha puede tener su sala lista para quienes participan.
 
-**Secuencias**
-Cargá pistas de audio (backing tracks, clicks, loops) y reproducilas en la sala, con control de tempo y volumen.
+ESCENARIO
+Dibujá el plano del escenario, armá la lista de canales, exportá el Rider técnico en PDF y organizá el monitoreo y los eventos.
 
-**Pensada para el escenario**
-Modo show que bloquea la pantalla para evitar toques por error, pantalla siempre encendida, modo oscuro, colores a elección y letra grande. Los PDFs del setlist se guardan en el celular para abrirse sin conexión.
+PENSADA PARA TOCAR
+Modo show contra toques por error, pantalla siempre encendida, modo oscuro, colores a elección y letra grande. Los PDF del setlist quedan guardados para abrirse sin conexión.
 
-**En tu idioma**
-Español, inglés, portugués, francés e italiano.
+En español, inglés, portugués, francés e italiano.
 
-**Gratis durante el lanzamiento**
-Todas las funciones están abiertas para todos mientras dure el lanzamiento: repertorio y secuencias sin tope, cambio de tono, historial de salas. Crear y unirse a salas, enviar y recibir pedidos, el setlist y tus frases serán siempre gratis. Más adelante, algunas funciones pasarán a una versión Pro opcional.
+GRATIS DURANTE EL LANZAMIENTO
+Todas las funciones están abiertas mientras dure el lanzamiento. Las salas, los pedidos, el setlist y tus frases serán siempre gratis; más adelante, algunas funciones pasarán a una versión Pro opcional.
 
-Tus datos: usamos Firebase y Cloudflare para que todo funcione. No hay publicidad. Podés eliminar tu cuenta desde la app.
+Sin publicidad. Usamos Firebase y Cloudflare para que funcione, y podés eliminar tu cuenta desde la app.
+```
 
----
-
-## English (en-US)
+## en-US
 
 ### Short description
-Live requests between musicians and sound tech, setlist, charts and tracks.
+```
+Requests to your sound tech, setlist, chord charts and schedule for your band.
+```
 
 ### Full description
-Sound Check Pro connects musicians with the sound engineer during rehearsals and shows, so nobody has to wave or shout from the stage.
+```
+Sound Check Pro connects musicians with the sound engineer in rehearsals and shows, so nobody has to wave or shout from the stage.
 
-**Live requests**
-Tap a button and the sound engineer sees it instantly: "more guitar", "monitor volume", "less click". Send urgent requests with a sound alert, vibration and flash, and see when they were seen and handled. Build your own quick phrases.
+LIVE REQUESTS
+Tap a button and the sound engineer sees it instantly: "more guitar", "more monitor", "less click". Send urgent requests, see when they were handled and build your own quick phrases.
 
-**Simple rooms**
-Create a room and share the code or the QR. Anyone can join as a guest, no sign-up needed. You can also scan the QR from inside the app.
+ROOMS
+Create a room and share the code or QR. Each member signs in with a Google or email account.
 
-**Shared setlist**
-Everyone sees the show order at the same time. The sound engineer marks songs as played or paused for a technical break. Reorder live and share the setlist.
+SHARED SETLIST
+Everyone sees the show order. The sound engineer marks songs as played and keeps sound notes per song.
 
-**Sound notes per song**
-Leave a note on each song ("bring up the guitar in the solo") and the sound engineer's console shows the current song with its note and what comes next, with a soft alert when it changes.
+CHARTS, PDFs AND TRACKS
+Upload charts and lyrics, open them from the room, change key and switch songs with a pedal or gestures. Load audio tracks and play them with tempo and volume control.
 
-**Chord charts and PDFs**
-Upload your charts and lyrics as PDFs and open them from the room, moving between songs by pedal or gestures. Chord charts can be transposed and look the same for the whole band (Pro version).
+GROUP SCHEDULE
+Plan the month's dates and assign who plays and on which channel. Invite members with a link or QR, no typing of emails. Each date can have its own room ready for the people on it.
 
-**Tracks**
-Load audio tracks (backing tracks, clicks, loops) and play them in the room, with tempo and volume control.
+STAGE
+Draw the stage plot, build the input list, export a technical rider PDF and organize monitoring and events.
 
-**Built for the stage**
-Show mode locks the screen against accidental touches, keep-screen-on, dark mode, custom colors and large text. Setlist PDFs are saved on your phone so they open offline.
+BUILT FOR PLAYING
+Show mode against accidental touches, keep-screen-on, dark mode, custom colors and large text. Setlist PDFs are saved to open offline.
 
-**In your language**
-Spanish, English, Portuguese, French and Italian.
+In Spanish, English, Portuguese, French and Italian.
 
-**Free during the launch**
-Every feature is open to everyone while the launch lasts: unlimited repertoire and tracks, key changes, room history. Creating and joining rooms, sending and receiving requests, the setlist and your phrases will always be free. Later, some features will move to an optional Pro version.
+FREE DURING THE LAUNCH
+Every feature is open while the launch lasts. Rooms, requests, the setlist and your phrases will always be free; later, some features will move to an optional Pro version.
 
-Your data: we use Firebase and Cloudflare to make everything work. No ads. You can delete your account from the app.
+No ads. We use Firebase and Cloudflare to make it work, and you can delete your account from the app.
+```
 
----
+## pt-BR
 
-## Material gráfico que pide Play
-| Pieza | Medida |
-|---|---|
-| Ícono de la app | 512 × 512 px, PNG |
-| Imagen destacada | 1024 × 500 px |
-| Capturas de celular | Al menos 2, formato 16:9 o 9:16 (recomendado 4 a 8) |
-| Capturas de tablet de 7 y 10 pulgadas | Opcionales, pero mejoran el posicionamiento |
+### Descripción corta
+```
+Pedidos ao técnico de som, setlist, cifras e escala para a sua banda.
+```
 
-Capturas sugeridas: 1) pedidos del músico, 2) consola del sonidista con el tema actual y su nota, 3) setlist, 4) cifrado con transposición, 5) QR de la sala, 6) Plan Pro. **Sacarlas con una cuenta de prueba, sin datos personales** (mails, nombres reales, notificaciones).
+### Descripción completa
+```
+O Sound Check Pro conecta os músicos ao técnico de som no ensaio e no show, para que ninguém precise fazer sinais nem gritar do palco.
 
-## Notas
-- Verificar que cada función mencionada exista en la versión que se sube.
-- Durante el lanzamiento todo está abierto (modo lanzamiento, 15-nov-2026); la ficha lo dice. Cuando se active el cobro hay que volver a los topes y actualizar este texto.
-- Si más adelante se cobra Pro con Google Play Billing, hay que declararlo en la ficha y en el formulario de datos.
+PEDIDOS AO VIVO
+Toque num botão e o técnico vê na hora: "mais guitarra", "mais retorno", "menos click". Envie pedidos urgentes, veja quando foram atendidos e crie suas frases.
+
+SALAS
+Crie uma sala e compartilhe o código ou o QR. Cada integrante entra com sua conta Google ou de e-mail.
+
+SETLIST COMPARTILHADO
+Todos veem a ordem do show. O técnico marca as músicas tocadas e guarda notas de som por música.
+
+CIFRAS, PDF E PISTAS
+Envie cifras e letras, abra na sala, mude o tom e passe de música com pedal ou gestos. Carregue pistas de áudio com controle de andamento e volume.
+
+ESCALA DO GRUPO
+Monte as datas do mês e defina quem toca e em qual canal. Convide integrantes com um link ou QR, sem digitar e-mails. Cada data pode ter a sua sala pronta.
+
+PALCO
+Desenhe o mapa de palco, monte a lista de canais, exporte o rider em PDF e organize o monitoramento e os eventos.
+
+FEITO PARA TOCAR
+Modo show contra toques acidentais, tela sempre ligada, modo escuro, cores à escolha e letras grandes. Os PDFs do setlist ficam salvos para abrir sem internet.
+
+Em espanhol, inglês, português, francês e italiano.
+
+GRÁTIS NO LANÇAMENTO
+Todas as funções ficam abertas durante o lançamento. Salas, pedidos, setlist e frases serão sempre gratuitos; depois, algumas funções passarão para uma versão Pro opcional.
+
+Sem anúncios. Usamos Firebase e Cloudflare, e você pode excluir sua conta pelo app.
+```
+
+## it-IT
+
+### Descripción corta
+```
+Richieste al fonico, scaletta, accordi e calendario per la tua band.
+```
+
+### Descripción completa
+```
+Sound Check Pro collega i musicisti al fonico in prova e in concerto, senza gesti né urla dal palco.
+
+RICHIESTE DAL VIVO
+Tocca un pulsante e il fonico la vede subito: "più chitarra", "più spia", "meno click". Invia richieste urgenti, vedi quando sono state gestite e crea le tue frasi.
+
+STANZE
+Crea una stanza e condividi il codice o il QR. Ogni membro accede con il suo account Google o email.
+
+SCALETTA CONDIVISA
+Tutti vedono l'ordine del concerto. Il fonico segna i brani suonati e tiene note audio per ogni brano.
+
+ACCORDI, PDF E BASI
+Carica accordi e testi, aprili nella stanza, cambia tonalità e passa di brano con pedale o gesti. Carica basi audio con controllo di tempo e volume.
+
+CALENDARIO DEL GRUPPO
+Prepara le date del mese e assegna chi suona e su quale canale. Invita i membri con un link o un QR, senza scrivere email. Ogni data può avere la sua stanza pronta.
+
+PALCO
+Disegna la pianta del palco, crea la lista canali, esporta il rider in PDF e organizza monitor ed eventi.
+
+PENSATA PER SUONARE
+Modalità show contro i tocchi involontari, schermo sempre acceso, tema scuro, colori a scelta e testo grande. I PDF della scaletta si aprono anche senza connessione.
+
+In spagnolo, inglese, portoghese, francese e italiano.
+
+GRATIS DURANTE IL LANCIO
+Tutte le funzioni sono aperte durante il lancio. Stanze, richieste, scaletta e frasi resteranno gratis; in seguito alcune funzioni passeranno a una versione Pro facoltativa.
+
+Senza pubblicità. Usiamo Firebase e Cloudflare, e puoi eliminare il tuo account dall'app.
+```
+
+## fr-FR
+
+### Descripción corta
+```
+Demandes au sonorisateur, setlist, accords et planning pour votre groupe.
+```
+
+### Descripción completa
+```
+Sound Check Pro relie les musiciens au sonorisateur en répétition et en concert, sans signes ni cris depuis la scène.
+
+DEMANDES EN DIRECT
+Touchez un bouton et le sonorisateur la voit aussitôt : « plus de guitare », « plus de retour », « moins de clic ». Envoyez des demandes urgentes, voyez quand elles sont traitées et créez vos phrases.
+
+SALLES
+Créez une salle et partagez le code ou le QR. Chaque membre se connecte avec son compte Google ou e-mail.
+
+SETLIST PARTAGÉE
+Tout le monde voit l'ordre du concert. Le sonorisateur coche les morceaux joués et garde des notes de son par morceau.
+
+ACCORDS, PDF ET PISTES
+Envoyez accords et paroles, ouvrez-les dans la salle, changez de tonalité et de morceau à la pédale ou par gestes. Chargez des pistes audio avec réglage du tempo et du volume.
+
+PLANNING DU GROUPE
+Préparez les dates du mois et indiquez qui joue et sur quel canal. Invitez les membres par lien ou QR, sans saisir d'e-mails. Chaque date peut avoir sa salle prête.
+
+SCÈNE
+Dessinez le plan de scène, la liste des canaux, exportez la fiche technique en PDF et organisez les retours et les évènements.
+
+PENSÉE POUR JOUER
+Mode spectacle contre les touches accidentelles, écran toujours allumé, mode sombre, couleurs au choix et grands caractères. Les PDF de la setlist s'ouvrent hors connexion.
+
+En espagnol, anglais, portugais, français et italien.
+
+GRATUIT PENDANT LE LANCEMENT
+Toutes les fonctions sont ouvertes pendant le lancement. Salles, demandes, setlist et phrases resteront gratuites ; ensuite, certaines fonctions passeront à une version Pro facultative.
+
+Sans publicité. Nous utilisons Firebase et Cloudflare, et vous pouvez supprimer votre compte depuis l'application.
+```
+
+## Material gráfico
+Cargado hoy: ícono, imagen destacada y 4 capturas (noviembre). Conviene renovar las capturas para mostrar lo nuevo: 1) pedidos del músico, 2) consola del sonidista, 3) setlist, 4) cifrado, 5) cronograma con "Entrar a la sala", 6) escenario. Sacarlas con datos de ejemplo, sin correos ni nombres reales.
+
+## Antes de cargar
+- Cada función mencionada existe en la 1.4.0. Cuando se active el cobro hay que actualizar el apartado de gratuidad.

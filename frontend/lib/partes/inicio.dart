@@ -809,9 +809,9 @@ class IconoSoloPago extends StatelessWidget {
       );
 }
 
-/// Qué incluye el plan Pro y en qué estado está tu cuenta. Todavía no cobra:
-/// el precio se define más adelante (ver BACKLOG.md). En Android no lleva
-/// ningún enlace a otro medio de pago (política de Google Play).
+/// Qué incluye el plan Pro, en qué estado está tu cuenta y, con el cobro
+/// encendido (ver cobro.dart), cómo suscribirse. En Android se paga solo por
+/// Google Play, sin enlaces a otro medio de pago (política de Google Play).
 class PlanProScreen extends StatelessWidget {
   const PlanProScreen({super.key});
 
@@ -869,15 +869,18 @@ class PlanProScreen extends StatelessWidget {
             beneficio(Icons.swap_vert, l.planProTono),
             beneficio(Icons.cloud_upload_outlined, l.planProEspacio),
             const SizedBox(height: 16),
-            Card(
-              child: Padding(
-                padding: const EdgeInsets.all(16),
-                child: Text(l.planProPrecio,
-                    textAlign: TextAlign.center,
-                    style: const TextStyle(
-                        fontSize: 16, fontWeight: FontWeight.bold)),
+            if (CobroService.disponible && uid != null)
+              const SeccionCompraPro()
+            else
+              Card(
+                child: Padding(
+                  padding: const EdgeInsets.all(16),
+                  child: Text(kCobroActivo ? l.proSoloAndroid : l.planProPrecio,
+                      textAlign: TextAlign.center,
+                      style: const TextStyle(
+                          fontSize: 16, fontWeight: FontWeight.bold)),
+                ),
               ),
-            ),
             if (uid != null)
               StreamBuilder<bool>(
                 stream: UsuarioService.streamEsPro(uid),

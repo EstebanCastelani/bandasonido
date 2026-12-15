@@ -17,6 +17,8 @@
 // usan y se borra recién cuando ya no la usa nadie. Descargar no cuesta ancho
 // de banda en R2 y, como el nombre es la huella, se puede cachear para siempre.
 
+import { ALCANCES_COBRO, ErrorDeCompra, revisarCompras, verificarCompra } from './compras.js';
+import { tokenDeServicio } from './limpieza.js';
 import { correrTarea } from './tareas.js';
 
 const MB = 1024 * 1024;
@@ -40,7 +42,7 @@ export const CARPETAS = {
 };
 
 /** Espacio total por cuenta (mismo valor que kCuotaBytesPorUsuario en la app). */
-export const CUOTA_BYTES = 500 * MB;
+export const CUOTA_BYTES = 100 * MB;
 
 /** Cuántos archivos por carpeta puede tener una cuenta sin Pro (kMaxPdfsGratis y kMaxSecuenciasGratis en la app). */
 export const LIMITES_GRATIS = { canciones: 4, secuencias: 3 };
@@ -58,6 +60,9 @@ export const TOPE_TOTAL_BYTES = 8 * 1024 * MB;
 const TROZOS = 4;
 const LARGO_TROZO = 64;
 const VIDA_DESAFIO_MS = 2 * 60 * 1000;
+
+const tokenDeCobro = (env, buscar = fetch) =>
+  tokenDeServicio(JSON.parse(env.GOOGLE_SERVICE_ACCOUNT), { buscar, alcances: ALCANCES_COBRO });
 
 const JWKS_URL =
   'https://www.googleapis.com/service_accounts/v1/jwk/securetoken@system.gserviceaccount.com';
@@ -255,6 +260,8 @@ export function crearManejador({
   ahora = () => Date.now(),
   azar = Math.random,
   buscarJwks = () => fetch(JWKS_URL).then((r) => r.json()),
+  buscar = (...a) => fetch(...a),
+  pedirTokenDeCobro = (env) => tokenDeCobro(env),
 }) {
   return async function manejar(request, env) {
     const origen = request.headers.get('Origin');
@@ -287,7 +294,8 @@ export function crearManejador({
         },
       });
     }
-    if (!ruta && !huellaUrl && !esVincular) {
+    const esCompra = url.pathname === '/compras/verificar';
+    if (!ruta && !huellaUrl && !esVincular && !esCompra) {
       return respuestaJson(404, { error: 'ruta' }, {}, corsLectura);
     }
 
@@ -328,7 +336,7 @@ export function crearManejador({
     }
 
     // --- Escritura: hace falta una cuenta registrada ---
-    const metodoOk = esVincular
+    const metodoOk = esVincular || esCompra
       ? request.method === 'POST'
       : request.method === 'PUT' || request.method === 'DELETE';
     if (!metodoOk || huellaUrl) {
@@ -347,6 +355,27 @@ export function crearManejador({
     if (sesion.anonimo) {
       return respuestaJson(403, { error: 'hace falta una cuenta registrada' }, {}, corsEscritura);
     }
+    // --- Cobro de la versión Pro (suscripción de Google Play) ---
+    if (esCompra) {
+      if (env.COBRO_ACTIVO !== 'true') return respuestaJson(503, { error: 'cobro no disponible' }, {}, corsEscritura);
+      let cuerpo;
+      try {
+        cuerpo = await request.json();
+      } catch {
+        return respuestaJson(400, { error: 'cuerpo no válido' }, {}, corsEscritura);
+      }
+      const tokenCompra = String(cuerpo?.token ?? '');
+      if (!tokenCompra || tokenCompra.length > 2000) return respuestaJson(400, { error: 'falta la compra' }, {}, corsEscritura);
+      try {
+        const r = await verificarCompra(env, { uid: sesion.uid, tokenCompra, tokenGoogle: await pedirTokenDeCobro(env), buscar, ahora });
+        return respuestaJson(200, r, {}, corsEscritura);
+      } catch (e) {
+        if (e instanceof ErrorDeCompra) return respuestaJson(e.estado, { error: e.message }, {}, corsEscritura);
+        console.error(`compra: ${e.message}`);
+        return respuestaJson(502, { error: 'no se pudo verificar; probá de nuevo' }, {}, corsEscritura);
+      }
+    }
+
     // Subir pide el correo verificado: sin eso alcanza con inventar direcciones
     // para llenar el almacenamiento. Borrar lo propio se permite igual.
     if (request.method !== 'DELETE' && !sesion.emailVerificado) {
@@ -575,14 +604,25 @@ export default {
    * tareas.js). Si falla, el error se deja ver: la ejecución figura fallida.
    */
   async scheduled(evento, env, ctx) {
-    ctx.waitUntil(correrTarea(env, { ahora: () => evento.scheduledTime }));
+    const ahora = () => evento.scheduledTime;
+    ctx.waitUntil(
+      (async () => {
+        // Con el cobro activo primero se revisan las suscripciones; si hubo alguna,
+        // la limpieza espera a la próxima hora (límite de llamadas del plan gratis).
+        if (env.COBRO_ACTIVO === 'true' && env.GOOGLE_SERVICE_ACCOUNT) {
+          const r = await revisarCompras(env, { tokenGoogle: () => tokenDeCobro(env), ahora });
+          if (r.revisadas > 0 || r.errores > 0) return console.log('compras', JSON.stringify(r));
+        }
+        await correrTarea(env, { ahora });
+      })(),
+    );
   },
 
   fetch(request, env) {
     const manejar = crearManejador({
       proyecto: env.FIREBASE_PROJECT_ID,
       origenes: (env.ORIGENES_PERMITIDOS ?? '').split(',').map((s) => s.trim()).filter(Boolean),
-      cuota: (Number(env.CUOTA_GRATIS_MB) || 500) * MB,
+      cuota: (Number(env.CUOTA_GRATIS_MB) || 100) * MB,
       cuotaPro: (Number(env.CUOTA_PRO_MB) || 2048) * MB,
       topeTotal: (Number(env.TOPE_TOTAL_MB) || 8192) * MB,
       limitesGratis: {

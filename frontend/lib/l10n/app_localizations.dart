@@ -6001,6 +6001,60 @@ abstract class AppLocalizations {
   /// In es, this message translates to:
   /// **'Rechazar'**
   String get invRechazar;
+
+  /// No description provided for @proMensual.
+  ///
+  /// In es, this message translates to:
+  /// **'Mensual: {precio}'**
+  String proMensual(String precio);
+
+  /// No description provided for @proAnual.
+  ///
+  /// In es, this message translates to:
+  /// **'Anual: {precio}'**
+  String proAnual(String precio);
+
+  /// No description provided for @proRestaurar.
+  ///
+  /// In es, this message translates to:
+  /// **'Restaurar compra'**
+  String get proRestaurar;
+
+  /// No description provided for @proAdministrar.
+  ///
+  /// In es, this message translates to:
+  /// **'Administrar suscripción'**
+  String get proAdministrar;
+
+  /// No description provided for @proSoloAndroid.
+  ///
+  /// In es, this message translates to:
+  /// **'La versión Pro se compra desde la app de Android.'**
+  String get proSoloAndroid;
+
+  /// No description provided for @proActivada.
+  ///
+  /// In es, this message translates to:
+  /// **'¡Listo! Tu cuenta ya es Pro.'**
+  String get proActivada;
+
+  /// No description provided for @proPendiente.
+  ///
+  /// In es, this message translates to:
+  /// **'El pago está pendiente. Activamos Pro cuando se confirme.'**
+  String get proPendiente;
+
+  /// No description provided for @proError.
+  ///
+  /// In es, this message translates to:
+  /// **'No se pudo completar. Si se hizo el cobro, tocá «Restaurar compra».'**
+  String get proError;
+
+  /// No description provided for @proRenovacion.
+  ///
+  /// In es, this message translates to:
+  /// **'La suscripción se renueva sola. Podés cancelarla cuando quieras en Google Play.'**
+  String get proRenovacion;
 }
 
 class _AppLocalizationsDelegate

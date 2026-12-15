@@ -15,7 +15,7 @@ const int kMaxBytesAudio = 30 * 1024 * 1024;
 const int kKbpsMaximoAudio = 192;
 
 /// Espacio total por cuenta (PDF + audios).
-const int kCuotaBytesPorUsuario = 500 * 1024 * 1024;
+const int kCuotaBytesPorUsuario = 100 * 1024 * 1024;
 
 /// Espacio total por cuenta con la versión Pro (mismo valor que CUOTA_PRO_MB en
 /// worker/wrangler.toml; el que manda es el servidor).

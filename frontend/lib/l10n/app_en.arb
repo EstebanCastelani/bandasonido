@@ -1241,5 +1241,16 @@
   "invEnTuLista": "In your list this is",
   "invNuevoIntegrante": "New member",
   "invAprobar": "Approve",
-  "invRechazar": "Reject"
+  "invRechazar": "Reject",
+  "proMensual": "Monthly: {precio}",
+  "@proMensual": {"placeholders":{"precio":{"type":"String"}}},
+  "proAnual": "Yearly: {precio}",
+  "@proAnual": {"placeholders":{"precio":{"type":"String"}}},
+  "proRestaurar": "Restore purchase",
+  "proAdministrar": "Manage subscription",
+  "proSoloAndroid": "Pro is purchased from the Android app.",
+  "proActivada": "Done! Your account is now Pro.",
+  "proPendiente": "The payment is pending. Pro turns on once it is confirmed.",
+  "proError": "It could not be completed. If you were charged, tap “Restore purchase”.",
+  "proRenovacion": "The subscription renews automatically. You can cancel it any time in Google Play."
 }

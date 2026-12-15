@@ -8,6 +8,14 @@ Formato: [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). La versió
 - `firestore.emergencia.rules` (solo lectura, generado de `firestore.rules`) y `firebase.emergencia.json`, con pruebas.
 - `scripts/respaldo.mjs`: copia de Firestore y D1 a la computadora. Guía en `docs/emergencias.md`.
 
+## [Sin versión] — cobro de la versión Pro, programado y apagado (15-dic-2026)
+
+- Suscripción personal mensual y anual por Google Play (`in_app_purchase`), verificada en el Worker (`/compras/verificar` y revisión por cron). `kCobroActivo` y `COBRO_ACTIVO` en false. Guía en `docs/cobro.md`. Sin publicar ni probar contra Play.
+
+## [Sin versión] — espacio por cuenta a 100 MB (14-dic-2026)
+
+- Worker publicado (versión `8fb5d9ce-43b4-4c0c-bf80-2ee5fd4668cb`; vuelta atrás: `npx wrangler rollback 1b61a20f-99e4-49ff-86f0-929b994f08ae`). La constante de la app cambia en la próxima versión. No se borra ningún archivo.
+
 ## [Sin versión] — orden del código (14-dic-2026)
 
 - `main.dart` (23.700 líneas) se dividió en 24 archivos `part` en `frontend/lib/partes/`, sin cambiar código.

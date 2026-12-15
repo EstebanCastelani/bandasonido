@@ -50,6 +50,8 @@ import 'package:mobile_scanner/mobile_scanner.dart';
 import 'package:appsonido_frontend/escenario.dart';
 import 'package:firebase_analytics/firebase_analytics.dart';
 import 'package:url_launcher/url_launcher.dart';
+import 'package:in_app_purchase/in_app_purchase.dart';
+import 'package:in_app_purchase_android/in_app_purchase_android.dart';
 import 'package:in_app_update/in_app_update.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 
@@ -95,6 +97,7 @@ part 'partes/cronograma_servicio.dart';
 part 'partes/cronograma_pantallas.dart';
 part 'partes/cronograma_invitaciones.dart';
 part 'partes/cronograma_edicion.dart';
+part 'partes/cobro.dart';
 
 // --- CONFIGURACIÓN DE FIREBASE ---
 

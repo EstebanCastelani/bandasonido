@@ -3467,4 +3467,38 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get invRechazar => 'Recusar';
+
+  @override
+  String proMensual(String precio) {
+    return 'Mensal: $precio';
+  }
+
+  @override
+  String proAnual(String precio) {
+    return 'Anual: $precio';
+  }
+
+  @override
+  String get proRestaurar => 'Restaurar compra';
+
+  @override
+  String get proAdministrar => 'Gerenciar assinatura';
+
+  @override
+  String get proSoloAndroid => 'A versão Pro é comprada no app para Android.';
+
+  @override
+  String get proActivada => 'Pronto! Sua conta já é Pro.';
+
+  @override
+  String get proPendiente =>
+      'O pagamento está pendente. O Pro é ativado quando for confirmado.';
+
+  @override
+  String get proError =>
+      'Não foi possível concluir. Se houve cobrança, toque em “Restaurar compra”.';
+
+  @override
+  String get proRenovacion =>
+      'A assinatura é renovada automaticamente. Cancele quando quiser no Google Play.';
 }
