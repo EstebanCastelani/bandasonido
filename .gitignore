@@ -27,3 +27,7 @@ symbols/
 
 # Cloudflare
 **/.wrangler/
+
+# Copias de seguridad de la base (llevan correos): nunca dentro del repositorio.
+respaldos/
+respaldos-*/

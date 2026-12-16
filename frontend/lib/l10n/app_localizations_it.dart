@@ -1912,7 +1912,7 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get acercaNovedadesTexto =>
-      '• Calendario: invita i membri con un link o un QR e approvali, senza scrivere email.\n• Stanze automatiche per ogni data: attivale nelle impostazioni del calendario.\n• «Le mie prossime date» in Le mie stanze.\n• Miglioramenti di sicurezza.';
+      '• Calendario: notifiche sul telefono quando è pronto o cambia una data.\n• La modifica è evidenziata per chi è in quella data.\n• «Le mie stanze» si carica più in fretta.';
 
   @override
   String get ejemploTitulo => 'Sala di esempio';
@@ -3474,4 +3474,93 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get invRechazar => 'Rifiuta';
+
+  @override
+  String proMensual(String precio) {
+    return 'Mensile: $precio';
+  }
+
+  @override
+  String proAnual(String precio) {
+    return 'Annuale: $precio';
+  }
+
+  @override
+  String get proRestaurar => 'Ripristina acquisto';
+
+  @override
+  String get proAdministrar => 'Gestisci abbonamento';
+
+  @override
+  String get proSoloAndroid => 'La versione Pro si acquista dall’app Android.';
+
+  @override
+  String get proActivada => 'Fatto! Il tuo account ora è Pro.';
+
+  @override
+  String get proPendiente =>
+      'Il pagamento è in attesa. Pro si attiva alla conferma.';
+
+  @override
+  String get proError =>
+      'Non è stato possibile completare. Se è stato addebitato, tocca «Ripristina acquisto».';
+
+  @override
+  String get proRenovacion =>
+      'L’abbonamento si rinnova da solo. Puoi annullarlo quando vuoi in Google Play.';
+
+  @override
+  String get cronoAvisarListo => 'Avvisa che è pronto';
+
+  @override
+  String cronoAvisarListoConfirmar(String mes) {
+    return 'Sarà avvisato chi è presente in $mes.';
+  }
+
+  @override
+  String get cronoAvisarCambioTitulo => 'Avvisare della modifica?';
+
+  @override
+  String get cronoAvisarCambioTexto => 'Arriva solo a chi è in quella data.';
+
+  @override
+  String get cronoAvisar => 'Avvisa';
+
+  @override
+  String get cronoNoAvisar => 'Non avvisare';
+
+  @override
+  String cronoAvisoEnviado(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: 'Avviso inviato a $n telefoni.',
+      one: 'Avviso inviato a 1 telefono.',
+      zero: 'Non c’era nessuno da avvisare.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String cronoAvisoSinApp(String nombres) {
+    return 'Non è arrivato a: $nombres.';
+  }
+
+  @override
+  String get cronoAvisoReciente =>
+      'Hai appena avvisato. Riprova tra un minuto.';
+
+  @override
+  String get cronoAvisoError => 'Impossibile inviare l’avviso.';
+
+  @override
+  String cronoCambio(String fecha) {
+    return 'Modificata: $fecha';
+  }
+
+  @override
+  String get cronoSeSumo => 'si è aggiunto';
+
+  @override
+  String get cronoVer => 'Apri';
 }

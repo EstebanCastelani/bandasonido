@@ -3311,7 +3311,7 @@ abstract class AppLocalizations {
   /// No description provided for @acercaNovedadesTexto.
   ///
   /// In es, this message translates to:
-  /// **'• Cronograma: invitá integrantes con un enlace o un QR y aprobalos, sin escribir correos.\n• Salas automáticas para cada fecha: activalas en los ajustes del cronograma.\n• «Mis próximas fechas» en Mis salas.\n• Mejoras de seguridad.'**
+  /// **'• Cronograma: avisos en el celular cuando está listo o cambia una fecha.\n• El cambio se resalta para quienes están en esa fecha.\n• «Mis salas» carga más rápido.'**
   String get acercaNovedadesTexto;
 
   /// No description provided for @ejemploTitulo.
@@ -6001,6 +6001,138 @@ abstract class AppLocalizations {
   /// In es, this message translates to:
   /// **'Rechazar'**
   String get invRechazar;
+
+  /// No description provided for @proMensual.
+  ///
+  /// In es, this message translates to:
+  /// **'Mensual: {precio}'**
+  String proMensual(String precio);
+
+  /// No description provided for @proAnual.
+  ///
+  /// In es, this message translates to:
+  /// **'Anual: {precio}'**
+  String proAnual(String precio);
+
+  /// No description provided for @proRestaurar.
+  ///
+  /// In es, this message translates to:
+  /// **'Restaurar compra'**
+  String get proRestaurar;
+
+  /// No description provided for @proAdministrar.
+  ///
+  /// In es, this message translates to:
+  /// **'Administrar suscripción'**
+  String get proAdministrar;
+
+  /// No description provided for @proSoloAndroid.
+  ///
+  /// In es, this message translates to:
+  /// **'La versión Pro se compra desde la app de Android.'**
+  String get proSoloAndroid;
+
+  /// No description provided for @proActivada.
+  ///
+  /// In es, this message translates to:
+  /// **'¡Listo! Tu cuenta ya es Pro.'**
+  String get proActivada;
+
+  /// No description provided for @proPendiente.
+  ///
+  /// In es, this message translates to:
+  /// **'El pago está pendiente. Activamos Pro cuando se confirme.'**
+  String get proPendiente;
+
+  /// No description provided for @proError.
+  ///
+  /// In es, this message translates to:
+  /// **'No se pudo completar. Si se hizo el cobro, tocá «Restaurar compra».'**
+  String get proError;
+
+  /// No description provided for @proRenovacion.
+  ///
+  /// In es, this message translates to:
+  /// **'La suscripción se renueva sola. Podés cancelarla cuando quieras en Google Play.'**
+  String get proRenovacion;
+
+  /// No description provided for @cronoAvisarListo.
+  ///
+  /// In es, this message translates to:
+  /// **'Avisar que está listo'**
+  String get cronoAvisarListo;
+
+  /// No description provided for @cronoAvisarListoConfirmar.
+  ///
+  /// In es, this message translates to:
+  /// **'Se avisa a quienes figuran en {mes}.'**
+  String cronoAvisarListoConfirmar(String mes);
+
+  /// No description provided for @cronoAvisarCambioTitulo.
+  ///
+  /// In es, this message translates to:
+  /// **'¿Avisar el cambio?'**
+  String get cronoAvisarCambioTitulo;
+
+  /// No description provided for @cronoAvisarCambioTexto.
+  ///
+  /// In es, this message translates to:
+  /// **'Les llega solo a quienes están en esa fecha.'**
+  String get cronoAvisarCambioTexto;
+
+  /// No description provided for @cronoAvisar.
+  ///
+  /// In es, this message translates to:
+  /// **'Avisar'**
+  String get cronoAvisar;
+
+  /// No description provided for @cronoNoAvisar.
+  ///
+  /// In es, this message translates to:
+  /// **'No avisar'**
+  String get cronoNoAvisar;
+
+  /// No description provided for @cronoAvisoEnviado.
+  ///
+  /// In es, this message translates to:
+  /// **'{n, plural, =0{No había a quién avisar.} =1{Aviso enviado a 1 teléfono.} other{Aviso enviado a {n} teléfonos.}}'**
+  String cronoAvisoEnviado(int n);
+
+  /// No description provided for @cronoAvisoSinApp.
+  ///
+  /// In es, this message translates to:
+  /// **'No les llegó a: {nombres}.'**
+  String cronoAvisoSinApp(String nombres);
+
+  /// No description provided for @cronoAvisoReciente.
+  ///
+  /// In es, this message translates to:
+  /// **'Ya avisaste recién. Probá en un minuto.'**
+  String get cronoAvisoReciente;
+
+  /// No description provided for @cronoAvisoError.
+  ///
+  /// In es, this message translates to:
+  /// **'No se pudo enviar el aviso.'**
+  String get cronoAvisoError;
+
+  /// No description provided for @cronoCambio.
+  ///
+  /// In es, this message translates to:
+  /// **'Cambió: {fecha}'**
+  String cronoCambio(String fecha);
+
+  /// No description provided for @cronoSeSumo.
+  ///
+  /// In es, this message translates to:
+  /// **'se sumó'**
+  String get cronoSeSumo;
+
+  /// No description provided for @cronoVer.
+  ///
+  /// In es, this message translates to:
+  /// **'Ver'**
+  String get cronoVer;
 }
 
 class _AppLocalizationsDelegate

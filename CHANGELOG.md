@@ -2,6 +2,30 @@
 
 Formato: [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). La versión se escribe en `frontend/pubspec.yaml` (`version: X.Y.Z+N`) y en `kVersionApp` de `frontend/lib/main.dart` (una prueba verifica que coincidan); cada versión publicada lleva un tag `vX.Y.Z` en Git. Para volver a una versión anterior ver `OPERACION.md`.
 
+## [1.4.1] — avisos del Cronograma (16-dic-2026, código 11)
+
+_Guía en `docs/lanzamiento-1.4.1.md`. Incluye el orden del código, el cobro Pro (apagado) y el tope de 100 MB en la app, de las entradas de abajo._
+
+- Notificaciones en Android: "Avisar que está listo" (a quienes figuran en el mes) y "¿Avisar el cambio?" al editar una fecha (solo a quienes están en ella). El cambio aparece resaltado la primera vez que cada uno de ellos entra. Guía en `docs/avisos.md`. En *Mis salas*, las fechas del Cronograma cargan más rápido (consultas en paralelo y primero lo guardado en el equipo). Worker publicado el 16-dic (`ca44dc09`, incluye el cobro apagado); app y web sin publicar. Probado en un teléfono real el 16-dic; tocar el aviso de un cambio muestra esa fecha resaltada (Worker `065c8a44`, publicado el 16-dic).
+
+## [Sin versión] — preparación ante ataques (10-dic-2026; Worker publicado el 13-dic)
+
+- Worker: `SUBIDAS_PAUSADAS` (corta subidas y enlaces, rige desde el panel de Cloudflare) y `TOPE_TOTAL_MB` (no guarda copias nuevas pasado el espacio total). Pruebas nuevas; **Worker publicado el 13-dic** (versión `1b61a20f-99e4-49ff-86f0-929b994f08ae`; vuelta atrás: `npx wrangler rollback fbc34999-08f1-4090-85dd-5be5af4cdfc3` en `worker/`). La pausa no se probó en vivo con una cuenta real.
+- `firestore.emergencia.rules` (solo lectura, generado de `firestore.rules`) y `firebase.emergencia.json`, con pruebas.
+- `scripts/respaldo.mjs`: copia de Firestore y D1 a la computadora. Guía en `docs/emergencias.md`.
+
+## [Sin versión] — cobro de la versión Pro, programado y apagado (15-dic-2026)
+
+- Suscripción personal mensual y anual por Google Play (`in_app_purchase`), verificada en el Worker (`/compras/verificar` y revisión por cron). `kCobroActivo` y `COBRO_ACTIVO` en false. Guía en `docs/cobro.md`. Sin publicar ni probar contra Play.
+
+## [Sin versión] — espacio por cuenta a 100 MB (14-dic-2026)
+
+- Worker publicado (versión `8fb5d9ce-43b4-4c0c-bf80-2ee5fd4668cb`; vuelta atrás: `npx wrangler rollback 1b61a20f-99e4-49ff-86f0-929b994f08ae`). La constante de la app cambia en la próxima versión. No se borra ningún archivo.
+
+## [Sin versión] — orden del código (14-dic-2026)
+
+- `main.dart` (23.700 líneas) se dividió en 24 archivos `part` en `frontend/lib/partes/`, sin cambiar código.
+
 ## [1.4.0] — web publicada; Android en revisión de Google Play (3-dic-2026, código 10)
 
 _Salas e invitación en el Cronograma, endurecimiento de seguridad y salida de GitHub Pages. Reemplaza al borrador 1.3.4 de Play. Guía en `docs/lanzamiento-1.4.0.md`._

@@ -42,3 +42,27 @@ CREATE TABLE IF NOT EXISTS tareas (
   resultado   TEXT,               -- JSON: qué hizo la última tanda
   actualizado INTEGER NOT NULL
 );
+
+-- Suscripciones Pro de Google Play (ver src/compras.js). El Worker la crea sola.
+CREATE TABLE IF NOT EXISTS compras (
+  huella     TEXT PRIMARY KEY,   -- SHA-256 del comprobante
+  token      TEXT NOT NULL,      -- comprobante de Google, para volver a preguntar
+  uid        TEXT NOT NULL,
+  vence      INTEGER NOT NULL,
+  activa     INTEGER NOT NULL,
+  ya_era_pro INTEGER NOT NULL,   -- si ya tenía Pro regalado, no se le quita
+  revisada   INTEGER NOT NULL
+);
+
+-- Avisos del Cronograma (ver src/avisos.js). El Worker las crea sola.
+CREATE TABLE IF NOT EXISTS dispositivos (
+  token       TEXT PRIMARY KEY,  -- identificador de avisos del teléfono
+  uid         TEXT NOT NULL,
+  correo      TEXT NOT NULL,
+  idioma      TEXT NOT NULL,
+  actualizado INTEGER NOT NULL
+);
+CREATE TABLE IF NOT EXISTS avisos_enviados (
+  clave  TEXT PRIMARY KEY,       -- grupo, tipo y mes o fecha
+  cuando INTEGER NOT NULL
+);

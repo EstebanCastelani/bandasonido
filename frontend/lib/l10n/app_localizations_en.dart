@@ -1904,7 +1904,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get acercaNovedadesTexto =>
-      '• Schedule: invite members with a link or QR code and approve them, no typing of emails.\n• Automatic rooms for each date: turn them on in the schedule settings.\n• “My upcoming dates” in My rooms.\n• Security improvements.';
+      '• Schedule: phone notifications when it is ready or a date changes.\n• The change is highlighted for the people on that date.\n• “My rooms” loads faster.';
 
   @override
   String get ejemploTitulo => 'Example room';
@@ -3464,4 +3464,92 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get invRechazar => 'Reject';
+
+  @override
+  String proMensual(String precio) {
+    return 'Monthly: $precio';
+  }
+
+  @override
+  String proAnual(String precio) {
+    return 'Yearly: $precio';
+  }
+
+  @override
+  String get proRestaurar => 'Restore purchase';
+
+  @override
+  String get proAdministrar => 'Manage subscription';
+
+  @override
+  String get proSoloAndroid => 'Pro is purchased from the Android app.';
+
+  @override
+  String get proActivada => 'Done! Your account is now Pro.';
+
+  @override
+  String get proPendiente =>
+      'The payment is pending. Pro turns on once it is confirmed.';
+
+  @override
+  String get proError =>
+      'It could not be completed. If you were charged, tap “Restore purchase”.';
+
+  @override
+  String get proRenovacion =>
+      'The subscription renews automatically. You can cancel it any time in Google Play.';
+
+  @override
+  String get cronoAvisarListo => 'Notify that it is ready';
+
+  @override
+  String cronoAvisarListoConfirmar(String mes) {
+    return 'Everyone listed in $mes will be notified.';
+  }
+
+  @override
+  String get cronoAvisarCambioTitulo => 'Notify the change?';
+
+  @override
+  String get cronoAvisarCambioTexto => 'Only the people on that date get it.';
+
+  @override
+  String get cronoAvisar => 'Notify';
+
+  @override
+  String get cronoNoAvisar => 'Don’t notify';
+
+  @override
+  String cronoAvisoEnviado(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: 'Notification sent to $n phones.',
+      one: 'Notification sent to 1 phone.',
+      zero: 'There was no one to notify.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String cronoAvisoSinApp(String nombres) {
+    return 'It did not reach: $nombres.';
+  }
+
+  @override
+  String get cronoAvisoReciente => 'You just sent it. Try again in a minute.';
+
+  @override
+  String get cronoAvisoError => 'The notification could not be sent.';
+
+  @override
+  String cronoCambio(String fecha) {
+    return 'Changed: $fecha';
+  }
+
+  @override
+  String get cronoSeSumo => 'joined';
+
+  @override
+  String get cronoVer => 'View';
 }

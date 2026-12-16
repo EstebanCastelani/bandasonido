@@ -1,7 +1,7 @@
 name: appsonido_frontend
 description: MVP multiplataforma para AppSonido
 publish_to: "none"
-version: 1.4.0+10
+version: 1.4.1+11
 
 environment:
   sdk: ">=3.4.0 <4.0.0"
@@ -35,6 +35,9 @@ dependencies:
   mobile_scanner: ^7.5.0
   url_launcher: ^6.3.3
   in_app_update: ^4.2.5
+  in_app_purchase: ^3.3.1
+  in_app_purchase_android: ^0.5.0
+  firebase_messaging: ^16.7.1
 
 dev_dependencies:
   flutter_test:

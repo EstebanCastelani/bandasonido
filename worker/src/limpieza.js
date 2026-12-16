@@ -23,13 +23,16 @@ function pemABytes(pem) {
 }
 
 /** Pide a Google un token de acceso con la cuenta de servicio (JWT firmado con RS256). */
-export async function tokenDeServicio(cuenta, { ahora = Date.now, buscar = fetch } = {}) {
+export async function tokenDeServicio(
+  cuenta,
+  { ahora = Date.now, buscar = fetch, alcances = 'https://www.googleapis.com/auth/identitytoolkit https://www.googleapis.com/auth/datastore' } = {},
+) {
   const emitido = Math.floor(ahora() / 1000);
   const cabecera = textoABase64url(JSON.stringify({ alg: 'RS256', typ: 'JWT' }));
   const carga = textoABase64url(
     JSON.stringify({
       iss: cuenta.client_email,
-      scope: 'https://www.googleapis.com/auth/identitytoolkit https://www.googleapis.com/auth/datastore',
+      scope: alcances,
       aud: 'https://oauth2.googleapis.com/token',
       iat: emitido,
       exp: emitido + 3600,
