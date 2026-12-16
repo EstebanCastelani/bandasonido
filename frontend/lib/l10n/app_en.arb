@@ -1252,5 +1252,18 @@
   "proActivada": "Done! Your account is now Pro.",
   "proPendiente": "The payment is pending. Pro turns on once it is confirmed.",
   "proError": "It could not be completed. If you were charged, tap “Restore purchase”.",
-  "proRenovacion": "The subscription renews automatically. You can cancel it any time in Google Play."
+  "proRenovacion": "The subscription renews automatically. You can cancel it any time in Google Play.",
+  "cronoAvisarListo": "Notify that it is ready",
+  "cronoAvisarListoConfirmar": "Everyone listed in {mes} will be notified.",
+  "cronoAvisarCambioTitulo": "Notify the change?",
+  "cronoAvisarCambioTexto": "Only the people on that date get it.",
+  "cronoAvisar": "Notify",
+  "cronoNoAvisar": "Don’t notify",
+  "cronoAvisoEnviado": "{n, plural, =0{There was no one to notify.} =1{Notification sent to 1 phone.} other{Notification sent to {n} phones.}}",
+  "cronoAvisoSinApp": "It did not reach: {nombres}.",
+  "cronoAvisoReciente": "You just sent it. Try again in a minute.",
+  "cronoAvisoError": "The notification could not be sent.",
+  "cronoCambio": "Changed: {fecha}",
+  "cronoSeSumo": "joined",
+  "cronoVer": "View"
 }

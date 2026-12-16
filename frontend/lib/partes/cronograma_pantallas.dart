@@ -684,7 +684,17 @@ class _CrearGrupoScreenState extends State<CrearGrupoScreen> {
 /// Un grupo: el mes (todos), los integrantes y los ajustes (solo quien edita).
 class GrupoScreen extends StatefulWidget {
   final GrupoCronograma grupoInicial;
-  const GrupoScreen({super.key, required this.grupoInicial});
+
+  /// El mes con el que abre (al entrar desde un aviso).
+  final DateTime? mesInicial;
+
+  /// La fecha cuyo cambio se quiere ver (al tocar el aviso).
+  final String? fechaResaltada;
+  const GrupoScreen(
+      {super.key,
+      required this.grupoInicial,
+      this.mesInicial,
+      this.fechaResaltada});
 
   @override
   State<GrupoScreen> createState() => _GrupoScreenState();
@@ -703,6 +713,7 @@ class _GrupoScreenState extends State<GrupoScreen> {
   @override
   void initState() {
     super.initState();
+    AvisosService.activar();
     _cargar();
   }
 
@@ -800,6 +811,8 @@ class _GrupoScreenState extends State<GrupoScreen> {
               integrantes: _integrantes,
               miIntegrante: _miIntegrante,
               puedeEditar: editor,
+              mesInicial: widget.mesInicial,
+              fechaResaltada: widget.fechaResaltada,
             ),
             if (editor)
               _IntegrantesTab(
@@ -836,7 +849,11 @@ class _MesCronograma extends StatefulWidget {
   final List<IntegranteGrupo> integrantes;
   final String? miIntegrante;
   final bool puedeEditar;
+  final DateTime? mesInicial;
+  final String? fechaResaltada;
   const _MesCronograma({
+    this.mesInicial,
+    this.fechaResaltada,
     required this.grupo,
     required this.integrantes,
     required this.miIntegrante,
@@ -848,8 +865,75 @@ class _MesCronograma extends StatefulWidget {
 }
 
 class _MesCronogramaState extends State<_MesCronograma> {
-  late DateTime _mes = DateTime(DateTime.now().year, DateTime.now().month, 1);
+  late DateTime _mes = widget.mesInicial ??
+      DateTime(DateTime.now().year, DateTime.now().month, 1);
   late Stream<List<ReunionCronograma>> _stream = _abrirStream();
+
+  /// Cambios ya vistos al entrar (null mientras se leen): los que se muestran
+  /// ahora se guardan como vistos, pero quedan a la vista hasta salir.
+  Set<String>? _vistosAlEntrar;
+  final Set<String> _anotados = {};
+  bool _avisando = false;
+
+  Future<void> _avisarListo() async {
+    final l = context.l10n;
+    final mes = MaterialLocalizations.of(context).formatMonthYear(_mes);
+    if (!await _confirmarCrono(context, l.cronoAvisarListoConfirmar(mes),
+        boton: l.cronoAvisar)) {
+      return;
+    }
+    if (!mounted) return;
+    final mensajero = ScaffoldMessenger.of(context);
+    setState(() => _avisando = true);
+    final texto = await avisarDesdeLaApp(
+        l: l,
+        grupoId: widget.grupo.id,
+        tipo: 'listo',
+        mes: fechaIso(_mes).substring(0, 7),
+        integrantes: widget.integrantes);
+    mensajero.showSnackBar(SnackBar(content: Text(texto)));
+    if (mounted) setState(() => _avisando = false);
+  }
+
+  /// La tarjeta de "cambió tal fecha", para quien figura en ella.
+  Widget _tarjetaCambio(BuildContext context, ReunionCronograma r,
+      Map<String, String> nombres, String? colPersona) {
+    final l = context.l10n;
+    final f = fechaDesdeIso(r.fecha);
+    final dia = f == null
+        ? r.fecha
+        : MaterialLocalizations.of(context).formatMediumDate(f);
+    final color = Theme.of(context).colorScheme.tertiary;
+    return Card(
+      color: color.withValues(alpha: 0.14),
+      shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(12),
+          side: BorderSide(color: color)),
+      child: Padding(
+        padding: const EdgeInsets.all(12),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(children: [
+              Icon(Icons.update, size: 18, color: color),
+              const SizedBox(width: 6),
+              Expanded(
+                  child: Text(l.cronoCambio(dia),
+                      style: Theme.of(context).textTheme.titleSmall)),
+            ]),
+            const SizedBox(height: 4),
+            for (final fila in r.filas)
+              if (colPersona != null &&
+                  nombres[fila.valores[colPersona]] != null)
+                Text(r.cambio!.sumados.contains(fila.valores[colPersona])
+                    ? '${nombres[fila.valores[colPersona]]} · ${l.cronoSeSumo}'
+                    : nombres[fila.valores[colPersona]]!),
+          ],
+        ),
+      ),
+    );
+  }
+
   bool _soloMio = false;
   bool _compacto = true;
   bool _fabExtendido = true;
@@ -872,6 +956,9 @@ class _MesCronogramaState extends State<_MesCronograma> {
   void initState() {
     super.initState();
     _cargarVista();
+    leerCambiosVistos().then((v) {
+      if (mounted) setState(() => _vistosAlEntrar = v);
+    });
   }
 
   Future<void> _cargarVista() async {
@@ -1140,6 +1227,21 @@ class _MesCronogramaState extends State<_MesCronograma> {
                 onChanged: _mesConFechas ? _restringirMes : null,
               ),
             ),
+          if (widget.puedeEditar &&
+              _mesConFechas &&
+              !_mes.isBefore(
+                  DateTime(DateTime.now().year, DateTime.now().month, 1)))
+            Padding(
+              padding: const EdgeInsets.fromLTRB(12, 0, 12, 4),
+              child: SizedBox(
+                width: double.infinity,
+                child: OutlinedButton.icon(
+                  icon: const Icon(Icons.notifications_active_outlined),
+                  label: Text(l.cronoAvisarListo),
+                  onPressed: _avisando ? null : _avisarListo,
+                ),
+              ),
+            ),
           Expanded(
             child: StreamBuilder<List<ReunionCronograma>>(
               stream: _stream,
@@ -1216,6 +1318,21 @@ class _MesCronogramaState extends State<_MesCronograma> {
                     if (c.visible || widget.puedeEditar) c
                 ];
                 final colPersona = columnaDePersona(g.columnas);
+                final vistos = _vistosAlEntrar;
+                final cambios = vistos == null
+                    ? const <ReunionCronograma>[]
+                    : cambiosSinVer(delMes,
+                        colPersona: colPersona,
+                        miIntegrante: widget.miIntegrante,
+                        miUid: AuthService.currentUser?.uid ?? '',
+                        vistos: vistos,
+                        hoy: DateTime.now(),
+                        pedida: widget.fechaResaltada);
+                final nuevos = [
+                  for (final r in cambios)
+                    if (_anotados.add(claveDeCambio(r))) claveDeCambio(r)
+                ];
+                if (nuevos.isNotEmpty) marcarCambiosVistos(nuevos);
                 return NotificationListener<UserScrollNotification>(
                   onNotification: (n) {
                     // Al terminar el gesto llega "idle": no cambia el botón.
@@ -1228,9 +1345,13 @@ class _MesCronogramaState extends State<_MesCronograma> {
                   },
                   child: ListView.builder(
                     padding: const EdgeInsets.fromLTRB(12, 8, 12, 96),
-                    itemCount: lista.length,
+                    itemCount: cambios.length + lista.length,
                     itemBuilder: (context, i) {
-                      final r = lista[i];
+                      if (i < cambios.length) {
+                        return _tarjetaCambio(
+                            context, cambios[i], nombresPersona, colPersona);
+                      }
+                      final r = lista[i - cambios.length];
                       final f = fechaDesdeIso(r.fecha);
                       final nombreTipo = nombresTipo[r.tipoId] ?? '';
                       final colorTipo = colorDeTipo(indiceTipo[r.tipoId] ?? 0);

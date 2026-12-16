@@ -1,6 +1,6 @@
 # Ficha de Play Store: textos para producción
 
-Actualizados el 14-dic-2026 (versión 1.4.0). **Todavía no están cargados en Play.** Play Console → *Presencia en la tienda* → *Ficha principal*. Límites: nombre 30, descripción corta 80, descripción completa 4000 caracteres.
+Actualizados el 14-dic-2026 (versión 1.4.0). **Cargados en Play el 15-dic-2026**, junto con la versión de producción (ver *Resumen de publicación* para saber si ya se enviaron a revisión). Play Console → *Presencia en la tienda* → *Ficha principal*. Límites: nombre 30, descripción corta 80, descripción completa 4000 caracteres.
 
 - **Nombre:** Sound Check Pro · **Categoría:** Música y audio
 - **Etiquetas sugeridas:** música, banda, sonido en vivo, setlist, cifrados, iglesia

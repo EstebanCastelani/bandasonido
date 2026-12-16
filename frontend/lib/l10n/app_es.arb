@@ -1694,5 +1694,22 @@
   "proActivada": "¡Listo! Tu cuenta ya es Pro.",
   "proPendiente": "El pago está pendiente. Activamos Pro cuando se confirme.",
   "proError": "No se pudo completar. Si se hizo el cobro, tocá «Restaurar compra».",
-  "proRenovacion": "La suscripción se renueva sola. Podés cancelarla cuando quieras en Google Play."
+  "proRenovacion": "La suscripción se renueva sola. Podés cancelarla cuando quieras en Google Play.",
+  "cronoAvisarListo": "Avisar que está listo",
+  "cronoAvisarListoConfirmar": "Se avisa a quienes figuran en {mes}.",
+  "@cronoAvisarListoConfirmar": {"placeholders":{"mes":{"type":"String"}}},
+  "cronoAvisarCambioTitulo": "¿Avisar el cambio?",
+  "cronoAvisarCambioTexto": "Les llega solo a quienes están en esa fecha.",
+  "cronoAvisar": "Avisar",
+  "cronoNoAvisar": "No avisar",
+  "cronoAvisoEnviado": "{n, plural, =0{No había a quién avisar.} =1{Aviso enviado a 1 teléfono.} other{Aviso enviado a {n} teléfonos.}}",
+  "@cronoAvisoEnviado": {"placeholders":{"n":{"type":"int"}}},
+  "cronoAvisoSinApp": "No les llegó a: {nombres}.",
+  "@cronoAvisoSinApp": {"placeholders":{"nombres":{"type":"String"}}},
+  "cronoAvisoReciente": "Ya avisaste recién. Probá en un minuto.",
+  "cronoAvisoError": "No se pudo enviar el aviso.",
+  "cronoCambio": "Cambió: {fecha}",
+  "@cronoCambio": {"placeholders":{"fecha":{"type":"String"}}},
+  "cronoSeSumo": "se sumó",
+  "cronoVer": "Ver"
 }

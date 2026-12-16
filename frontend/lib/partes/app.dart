@@ -199,8 +199,10 @@ class _SplashScreenState extends State<SplashScreen> {
         if (!mounted) return;
 
         // La invitación pendiente se abre encima de la sala que se retoma.
-        WidgetsBinding.instance
-            .addPostFrameCallback((_) => InvitacionPendiente.abrirSiHay());
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          InvitacionPendiente.abrirSiHay();
+          AvisosService.alTerminarElInicio();
+        });
 
         if (tipoLogin == 'sonidista') {
           Navigator.pushReplacement(
@@ -262,6 +264,7 @@ class _SplashScreenState extends State<SplashScreen> {
       }
     }
     InvitacionPendiente.abrirSiHay(pantallaNueva: true);
+    AvisosService.alTerminarElInicio();
   }
 
   @override

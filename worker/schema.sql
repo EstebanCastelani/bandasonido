@@ -53,3 +53,16 @@ CREATE TABLE IF NOT EXISTS compras (
   ya_era_pro INTEGER NOT NULL,   -- si ya tenía Pro regalado, no se le quita
   revisada   INTEGER NOT NULL
 );
+
+-- Avisos del Cronograma (ver src/avisos.js). El Worker las crea sola.
+CREATE TABLE IF NOT EXISTS dispositivos (
+  token       TEXT PRIMARY KEY,  -- identificador de avisos del teléfono
+  uid         TEXT NOT NULL,
+  correo      TEXT NOT NULL,
+  idioma      TEXT NOT NULL,
+  actualizado INTEGER NOT NULL
+);
+CREATE TABLE IF NOT EXISTS avisos_enviados (
+  clave  TEXT PRIMARY KEY,       -- grupo, tipo y mes o fecha
+  cuando INTEGER NOT NULL
+);

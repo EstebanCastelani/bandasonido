@@ -205,6 +205,35 @@ class FilaCronograma {
   Map<String, dynamic> aMapa() => {'id': id, 'v': valores};
 }
 
+/// El último cambio avisado de una fecha: para resaltárselo una vez a quienes
+/// figuran en ella.
+class CambioFecha {
+  /// Momento del aviso (milisegundos): identifica el cambio.
+  final int id;
+
+  /// Quién lo hizo (no se le resalta).
+  final String porUid;
+
+  /// Integrantes que se sumaron a la fecha.
+  final List<String> sumados;
+  const CambioFecha(
+      {required this.id, required this.porUid, this.sumados = const []});
+
+  static CambioFecha? deMapa(Object? o) {
+    final m = _mapaDe(o);
+    final id = m['id'];
+    if (id is! num) return null;
+    return CambioFecha(
+        id: id.toInt(),
+        porUid: m['por'] as String? ?? '',
+        sumados: [
+          for (final s in (m['sumados'] as List? ?? const [])) s.toString()
+        ]);
+  }
+
+  Map<String, dynamic> aMapa() => {'id': id, 'por': porUid, 'sumados': sumados};
+}
+
 class ReunionCronograma {
   final String id;
 
@@ -222,6 +251,9 @@ class ReunionCronograma {
   /// fecha de ese mes: los demás ven el mes pero no lo pueden abrir. Se guarda
   /// en todas las fechas del mes.
   final bool soloDelMes;
+
+  /// Si hubo un cambio que se avisó.
+  final CambioFecha? cambio;
   const ReunionCronograma({
     required this.id,
     required this.fecha,
@@ -230,6 +262,7 @@ class ReunionCronograma {
     this.filas = const [],
     this.soloParticipantes = false,
     this.soloDelMes = false,
+    this.cambio,
   });
 
   factory ReunionCronograma.deDatos(String id, Map<String, dynamic> d) =>
@@ -244,6 +277,7 @@ class ReunionCronograma {
         ],
         soloParticipantes: d['soloParticipantes'] == true,
         soloDelMes: d['soloDelMes'] == true,
+        cambio: CambioFecha.deMapa(d['cambio']),
       );
 }
 

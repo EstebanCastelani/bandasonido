@@ -1252,5 +1252,18 @@
   "proActivada": "C’est fait ! Votre compte est Pro.",
   "proPendiente": "Le paiement est en attente. Pro s’active dès sa confirmation.",
   "proError": "Impossible de terminer. Si vous avez été débité, touchez « Restaurer l’achat ».",
-  "proRenovacion": "L’abonnement se renouvelle automatiquement. Résiliez-le quand vous voulez dans Google Play."
+  "proRenovacion": "L’abonnement se renouvelle automatiquement. Résiliez-le quand vous voulez dans Google Play.",
+  "cronoAvisarListo": "Prévenir que c’est prêt",
+  "cronoAvisarListoConfirmar": "Les personnes présentes en {mes} seront prévenues.",
+  "cronoAvisarCambioTitulo": "Prévenir du changement ?",
+  "cronoAvisarCambioTexto": "Seules les personnes de cette date le reçoivent.",
+  "cronoAvisar": "Prévenir",
+  "cronoNoAvisar": "Ne pas prévenir",
+  "cronoAvisoEnviado": "{n, plural, =0{Il n’y avait personne à prévenir.} =1{Notification envoyée à 1 téléphone.} other{Notification envoyée à {n} téléphones.}}",
+  "cronoAvisoSinApp": "Non reçu par : {nombres}.",
+  "cronoAvisoReciente": "Vous venez de prévenir. Réessayez dans une minute.",
+  "cronoAvisoError": "Impossible d’envoyer la notification.",
+  "cronoCambio": "Modifié : {fecha}",
+  "cronoSeSumo": "ajouté",
+  "cronoVer": "Voir"
 }

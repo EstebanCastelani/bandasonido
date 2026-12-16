@@ -3508,4 +3508,59 @@ class AppLocalizationsIt extends AppLocalizations {
   @override
   String get proRenovacion =>
       'L’abbonamento si rinnova da solo. Puoi annullarlo quando vuoi in Google Play.';
+
+  @override
+  String get cronoAvisarListo => 'Avvisa che è pronto';
+
+  @override
+  String cronoAvisarListoConfirmar(String mes) {
+    return 'Sarà avvisato chi è presente in $mes.';
+  }
+
+  @override
+  String get cronoAvisarCambioTitulo => 'Avvisare della modifica?';
+
+  @override
+  String get cronoAvisarCambioTexto => 'Arriva solo a chi è in quella data.';
+
+  @override
+  String get cronoAvisar => 'Avvisa';
+
+  @override
+  String get cronoNoAvisar => 'Non avvisare';
+
+  @override
+  String cronoAvisoEnviado(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: 'Avviso inviato a $n telefoni.',
+      one: 'Avviso inviato a 1 telefono.',
+      zero: 'Non c’era nessuno da avvisare.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String cronoAvisoSinApp(String nombres) {
+    return 'Non è arrivato a: $nombres.';
+  }
+
+  @override
+  String get cronoAvisoReciente =>
+      'Hai appena avvisato. Riprova tra un minuto.';
+
+  @override
+  String get cronoAvisoError => 'Impossibile inviare l’avviso.';
+
+  @override
+  String cronoCambio(String fecha) {
+    return 'Modificata: $fecha';
+  }
+
+  @override
+  String get cronoSeSumo => 'si è aggiunto';
+
+  @override
+  String get cronoVer => 'Apri';
 }

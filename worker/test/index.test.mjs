@@ -639,3 +639,16 @@ test('sin el correo verificado no se sube ni se enlaza; borrar lo propio sí', a
   assert.equal((await pedir('POST', '/vincular/iniciar', '{}')).status, 403);
   assert.equal((await pedir('DELETE', '/o/usuarios/u1/canciones/a.pdf')).status, 204);
 });
+
+describe('rutas de avisos', () => {
+  test('piden cuenta y correo verificado', async () => {
+    const cuerpo = JSON.stringify({ token: 'x'.repeat(30), idioma: 'es' });
+    assert.equal((await pedir('POST', '/avisos/dispositivo', { cuerpo })).status, 401);
+    const sinVerificar = await firmar(datosToken('u1', { email: 'u1@x.com', email_verified: false }));
+    assert.equal((await pedir('POST', '/avisos/dispositivo', { cuerpo, token: sinVerificar })).status, 403);
+    const bien = await firmar(datosToken('u1', { email: 'u1@x.com', email_verified: true }));
+    assert.equal((await pedir('POST', '/avisos/dispositivo', { cuerpo, token: bien })).status, 200);
+    assert.equal((await pedir('POST', '/avisos/olvidar', { cuerpo: '{}', token: bien })).status, 200);
+    assert.equal((await pedir('GET', '/avisos/olvidar')).status, 404);
+  });
+});

@@ -8,7 +8,8 @@ import 'dart:math';
 
 import 'dart:ui' show PlatformDispatcher;
 
-import 'package:audioplayers/audioplayers.dart';
+// `Source` es el de Firestore (de dónde leer).
+import 'package:audioplayers/audioplayers.dart' hide Source;
 
 import 'package:just_audio/just_audio.dart' as ja;
 
@@ -23,6 +24,8 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_core/firebase_core.dart';
 
 import 'package:firebase_crashlytics/firebase_crashlytics.dart';
+
+import 'package:firebase_messaging/firebase_messaging.dart';
 
 import 'package:flutter/foundation.dart'
     show kDebugMode, kIsWeb, listEquals, defaultTargetPlatform, TargetPlatform;
@@ -98,6 +101,7 @@ part 'partes/cronograma_pantallas.dart';
 part 'partes/cronograma_invitaciones.dart';
 part 'partes/cronograma_edicion.dart';
 part 'partes/cobro.dart';
+part 'partes/avisos.dart';
 
 // --- CONFIGURACIÓN DE FIREBASE ---
 

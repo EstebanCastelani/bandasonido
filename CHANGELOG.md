@@ -2,6 +2,10 @@
 
 Formato: [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). La versión se escribe en `frontend/pubspec.yaml` (`version: X.Y.Z+N`) y en `kVersionApp` de `frontend/lib/main.dart` (una prueba verifica que coincidan); cada versión publicada lleva un tag `vX.Y.Z` en Git. Para volver a una versión anterior ver `OPERACION.md`.
 
+## [Sin versión] — avisos del Cronograma, para la 1.5.0 (16-dic-2026)
+
+- Notificaciones en Android: "Avisar que está listo" (a quienes figuran en el mes) y "¿Avisar el cambio?" al editar una fecha (solo a quienes están en ella). El cambio aparece resaltado la primera vez que cada uno de ellos entra. Guía en `docs/avisos.md`. En *Mis salas*, las fechas del Cronograma cargan más rápido (consultas en paralelo y primero lo guardado en el equipo). Worker publicado el 16-dic (`ca44dc09`, incluye el cobro apagado); app y web sin publicar. Probado en un teléfono real el 16-dic; tocar el aviso de un cambio muestra esa fecha resaltada (Worker `065c8a44`, publicado el 16-dic).
+
 ## [Sin versión] — preparación ante ataques (10-dic-2026; Worker publicado el 13-dic)
 
 - Worker: `SUBIDAS_PAUSADAS` (corta subidas y enlaces, rige desde el panel de Cloudflare) y `TOPE_TOTAL_MB` (no guarda copias nuevas pasado el espacio total). Pruebas nuevas; **Worker publicado el 13-dic** (versión `1b61a20f-99e4-49ff-86f0-929b994f08ae`; vuelta atrás: `npx wrangler rollback fbc34999-08f1-4090-85dd-5be5af4cdfc3` en `worker/`). La pausa no se probó en vivo con una cuenta real.

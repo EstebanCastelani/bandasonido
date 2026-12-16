@@ -18,6 +18,13 @@
 // de banda en R2 y, como el nombre es la huella, se puede cachear para siempre.
 
 import { ALCANCES_COBRO, ErrorDeCompra, revisarCompras, verificarCompra } from './compras.js';
+import {
+  ALCANCES_AVISOS,
+  ErrorDeAviso,
+  avisarCronograma,
+  olvidarDispositivo,
+  registrarDispositivo,
+} from './avisos.js';
 import { tokenDeServicio } from './limpieza.js';
 import { correrTarea } from './tareas.js';
 
@@ -63,6 +70,11 @@ const VIDA_DESAFIO_MS = 2 * 60 * 1000;
 
 const tokenDeCobro = (env, buscar = fetch) =>
   tokenDeServicio(JSON.parse(env.GOOGLE_SERVICE_ACCOUNT), { buscar, alcances: ALCANCES_COBRO });
+
+const tokenDeAvisos = (env, buscar = fetch) => {
+  if (!env.GOOGLE_SERVICE_ACCOUNT) throw new Error('falta GOOGLE_SERVICE_ACCOUNT');
+  return tokenDeServicio(JSON.parse(env.GOOGLE_SERVICE_ACCOUNT), { buscar, alcances: ALCANCES_AVISOS });
+};
 
 const JWKS_URL =
   'https://www.googleapis.com/service_accounts/v1/jwk/securetoken@system.gserviceaccount.com';
@@ -262,6 +274,7 @@ export function crearManejador({
   buscarJwks = () => fetch(JWKS_URL).then((r) => r.json()),
   buscar = (...a) => fetch(...a),
   pedirTokenDeCobro = (env) => tokenDeCobro(env),
+  pedirTokenDeAvisos = (env) => tokenDeAvisos(env),
 }) {
   return async function manejar(request, env) {
     const origen = request.headers.get('Origin');
@@ -295,7 +308,8 @@ export function crearManejador({
       });
     }
     const esCompra = url.pathname === '/compras/verificar';
-    if (!ruta && !huellaUrl && !esVincular && !esCompra) {
+    const esAviso = ['/avisos/dispositivo', '/avisos/olvidar', '/avisos/cronograma'].includes(url.pathname);
+    if (!ruta && !huellaUrl && !esVincular && !esCompra && !esAviso) {
       return respuestaJson(404, { error: 'ruta' }, {}, corsLectura);
     }
 
@@ -336,7 +350,7 @@ export function crearManejador({
     }
 
     // --- Escritura: hace falta una cuenta registrada ---
-    const metodoOk = esVincular || esCompra
+    const metodoOk = esVincular || esCompra || esAviso
       ? request.method === 'POST'
       : request.method === 'PUT' || request.method === 'DELETE';
     if (!metodoOk || huellaUrl) {
@@ -373,6 +387,34 @@ export function crearManejador({
         if (e instanceof ErrorDeCompra) return respuestaJson(e.estado, { error: e.message }, {}, corsEscritura);
         console.error(`compra: ${e.message}`);
         return respuestaJson(502, { error: 'no se pudo verificar; probá de nuevo' }, {}, corsEscritura);
+      }
+    }
+
+    // --- Avisos del Cronograma ---
+    if (esAviso) {
+      let cuerpo;
+      try {
+        cuerpo = await request.json();
+      } catch {
+        return respuestaJson(400, { error: 'cuerpo no válido' }, {}, corsEscritura);
+      }
+      try {
+        if (url.pathname === '/avisos/olvidar') {
+          return respuestaJson(200, await olvidarDispositivo(env, { sesion, token: cuerpo?.token }), {}, corsEscritura);
+        }
+        // Los avisos van por correo: tiene que ser uno verificado.
+        if (!sesion.emailVerificado) {
+          return respuestaJson(403, { error: 'hace falta verificar el correo' }, {}, corsEscritura);
+        }
+        const r =
+          url.pathname === '/avisos/dispositivo'
+            ? await registrarDispositivo(env, { sesion, token: cuerpo?.token, idioma: cuerpo?.idioma, ahora })
+            : await avisarCronograma(env, { sesion, cuerpo, tokenGoogle: () => pedirTokenDeAvisos(env), buscar, ahora });
+        return respuestaJson(200, r, {}, corsEscritura);
+      } catch (e) {
+        if (e instanceof ErrorDeAviso) return respuestaJson(e.estado, { error: e.message }, {}, corsEscritura);
+        console.error(`aviso: ${e.message}`);
+        return respuestaJson(502, { error: 'no se pudo avisar; probá de nuevo' }, {}, corsEscritura);
       }
     }
 

@@ -6055,6 +6055,84 @@ abstract class AppLocalizations {
   /// In es, this message translates to:
   /// **'La suscripción se renueva sola. Podés cancelarla cuando quieras en Google Play.'**
   String get proRenovacion;
+
+  /// No description provided for @cronoAvisarListo.
+  ///
+  /// In es, this message translates to:
+  /// **'Avisar que está listo'**
+  String get cronoAvisarListo;
+
+  /// No description provided for @cronoAvisarListoConfirmar.
+  ///
+  /// In es, this message translates to:
+  /// **'Se avisa a quienes figuran en {mes}.'**
+  String cronoAvisarListoConfirmar(String mes);
+
+  /// No description provided for @cronoAvisarCambioTitulo.
+  ///
+  /// In es, this message translates to:
+  /// **'¿Avisar el cambio?'**
+  String get cronoAvisarCambioTitulo;
+
+  /// No description provided for @cronoAvisarCambioTexto.
+  ///
+  /// In es, this message translates to:
+  /// **'Les llega solo a quienes están en esa fecha.'**
+  String get cronoAvisarCambioTexto;
+
+  /// No description provided for @cronoAvisar.
+  ///
+  /// In es, this message translates to:
+  /// **'Avisar'**
+  String get cronoAvisar;
+
+  /// No description provided for @cronoNoAvisar.
+  ///
+  /// In es, this message translates to:
+  /// **'No avisar'**
+  String get cronoNoAvisar;
+
+  /// No description provided for @cronoAvisoEnviado.
+  ///
+  /// In es, this message translates to:
+  /// **'{n, plural, =0{No había a quién avisar.} =1{Aviso enviado a 1 teléfono.} other{Aviso enviado a {n} teléfonos.}}'**
+  String cronoAvisoEnviado(int n);
+
+  /// No description provided for @cronoAvisoSinApp.
+  ///
+  /// In es, this message translates to:
+  /// **'No les llegó a: {nombres}.'**
+  String cronoAvisoSinApp(String nombres);
+
+  /// No description provided for @cronoAvisoReciente.
+  ///
+  /// In es, this message translates to:
+  /// **'Ya avisaste recién. Probá en un minuto.'**
+  String get cronoAvisoReciente;
+
+  /// No description provided for @cronoAvisoError.
+  ///
+  /// In es, this message translates to:
+  /// **'No se pudo enviar el aviso.'**
+  String get cronoAvisoError;
+
+  /// No description provided for @cronoCambio.
+  ///
+  /// In es, this message translates to:
+  /// **'Cambió: {fecha}'**
+  String cronoCambio(String fecha);
+
+  /// No description provided for @cronoSeSumo.
+  ///
+  /// In es, this message translates to:
+  /// **'se sumó'**
+  String get cronoSeSumo;
+
+  /// No description provided for @cronoVer.
+  ///
+  /// In es, this message translates to:
+  /// **'Ver'**
+  String get cronoVer;
 }
 
 class _AppLocalizationsDelegate

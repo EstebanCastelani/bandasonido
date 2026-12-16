@@ -919,6 +919,7 @@ class _ConProximasFechas extends StatefulWidget {
 
 class _ConProximasFechasState extends State<_ConProximasFechas> {
   List<ProximaFecha> _fechas = const [];
+  bool _cargando = true;
 
   @override
   void initState() {
@@ -927,18 +928,38 @@ class _ConProximasFechasState extends State<_ConProximasFechas> {
   }
 
   Future<void> _cargar() async {
+    // Primero lo guardado en el equipo (casi instantáneo), después el servidor.
+    try {
+      final guardadas = await GruposService.cargarProximasFechas(DateTime.now(),
+          delTelefono: true);
+      if (mounted && guardadas.isNotEmpty) {
+        setState(() => _fechas = guardadas);
+      }
+    } catch (e) {
+      debugPrint('Sin próximas fechas guardadas: $e');
+    }
     try {
       final f = await GruposService.cargarProximasFechas(DateTime.now());
       if (mounted) setState(() => _fechas = f);
     } catch (e) {
       debugPrint('No se pudieron leer las próximas fechas: $e');
     }
+    if (mounted) setState(() => _cargando = false);
   }
 
   @override
-  Widget build(BuildContext context) => widget.constructor(_fechas.isEmpty
-      ? null
-      : ProximasFechas(fechas: _fechas, hoy: DateTime.now()));
+  Widget build(BuildContext context) => Column(
+        children: [
+          // Mientras todavía no hay nada que mostrar de las fechas.
+          if (_cargando && _fechas.isEmpty)
+            const LinearProgressIndicator(minHeight: 2),
+          Expanded(
+            child: widget.constructor(_fechas.isEmpty
+                ? null
+                : ProximasFechas(fechas: _fechas, hoy: DateTime.now())),
+          ),
+        ],
+      );
 }
 
 /// "Mis próximas fechas": una tarjeta por fecha, con su botón para entrar.

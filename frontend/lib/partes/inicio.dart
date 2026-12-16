@@ -1170,6 +1170,7 @@ class _EscuchaCompartidosState extends State<EscuchaCompartidos> {
       Future.delayed(const Duration(milliseconds: 1500), () async {
         await _atenderEnlace();
         await _atender();
+        await AvisosService.iniciar();
       });
     });
   }

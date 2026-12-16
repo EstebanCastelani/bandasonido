@@ -705,7 +705,81 @@ class _ReunionEditorScreenState extends State<ReunionEditorScreen> {
     });
   }
 
+  /// Si lo que ven los integrantes quedó distinto.
+  bool _huboCambios(ReunionCronograma antes) {
+    final visibles = {
+      for (final c in widget.grupo.columnas)
+        if (c.visible) c.id
+    };
+    String firma(List<FilaCronograma> filas) => jsonEncode([
+          for (final f in filas)
+            {
+              for (final k
+                  in (f.valores.keys.where(visibles.contains).toList()..sort()))
+                if (f.valores[k] != null &&
+                    f.valores[k] != '' &&
+                    f.valores[k] != false)
+                  k: f.valores[k]
+            }
+        ]);
+    return antes.fecha != fechaIso(_fecha) ||
+        antes.tipoId != _tipoId ||
+        antes.nota != _nota.text.trim() ||
+        firma(antes.filas) != firma(_filas);
+  }
+
+  /// Quiénes figuran, según la columna de personas.
+  List<String> _personasDe(List<FilaCronograma> filas) {
+    final col = columnaDePersona(widget.grupo.columnas);
+    if (col == null) return const [];
+    return [
+      for (final f in filas)
+        if (f.valores[col] is String && (f.valores[col] as String).isNotEmpty)
+          f.valores[col] as String
+    ];
+  }
+
   Future<void> _guardar() async {
+    final l = context.l10n;
+    final mensajero = ScaffoldMessenger.of(context);
+    final antes = widget.reunion;
+    var cambio = antes?.cambio;
+    var avisar = false;
+    // Al cambiar una fecha que todavía no pasó se ofrece avisar a quienes
+    // figuran en ella.
+    if (antes != null &&
+        fechaIso(_fecha).compareTo(fechaIso(DateTime.now())) >= 0 &&
+        _huboCambios(antes) &&
+        _personasDe(_filas).isNotEmpty) {
+      final elegido = await showDialog<bool>(
+        context: context,
+        builder: (c) => AlertDialog(
+          title: Text(l.cronoAvisarCambioTitulo),
+          content: Text(l.cronoAvisarCambioTexto),
+          actions: [
+            TextButton(
+                onPressed: () => Navigator.pop(c, false),
+                child: Text(l.cronoNoAvisar)),
+            FilledButton(
+                onPressed: () => Navigator.pop(c, true),
+                child: Text(l.cronoAvisar)),
+          ],
+        ),
+      );
+      // Cerrar el cuadro sin elegir deja todo sin guardar.
+      if (elegido == null || !mounted) return;
+      avisar = elegido;
+      if (avisar) {
+        final previas = _personasDe(antes.filas).toSet();
+        cambio = CambioFecha(
+            id: DateTime.now().millisecondsSinceEpoch,
+            porUid: AuthService.currentUser?.uid ?? '',
+            sumados: [
+              for (final p in _personasDe(_filas).toSet())
+                if (!previas.contains(p)) p
+            ]);
+      }
+    }
     setState(() => _guardando = true);
     try {
       final fechas = widget.reunion == null && _repetir
@@ -722,7 +796,18 @@ class _ReunionEditorScreenState extends State<ReunionEditorScreen> {
           columnas: widget.grupo.columnas,
           soloParticipantes: _soloParticipantes,
           soloDelMes: _soloDelMes,
+          cambio: i == 0 ? cambio : null,
         );
+      }
+      if (avisar) {
+        // Sin esperar: la pantalla se cierra y el resultado aparece abajo.
+        avisarDesdeLaApp(
+                l: l,
+                grupoId: widget.grupo.id,
+                tipo: 'cambio',
+                reunionId: antes!.id,
+                integrantes: widget.integrantes)
+            .then((t) => mensajero.showSnackBar(SnackBar(content: Text(t))));
       }
       if (mounted) Navigator.pop(context, true);
     } catch (e) {

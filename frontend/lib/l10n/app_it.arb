@@ -1252,5 +1252,18 @@
   "proActivada": "Fatto! Il tuo account ora è Pro.",
   "proPendiente": "Il pagamento è in attesa. Pro si attiva alla conferma.",
   "proError": "Non è stato possibile completare. Se è stato addebitato, tocca «Ripristina acquisto».",
-  "proRenovacion": "L’abbonamento si rinnova da solo. Puoi annullarlo quando vuoi in Google Play."
+  "proRenovacion": "L’abbonamento si rinnova da solo. Puoi annullarlo quando vuoi in Google Play.",
+  "cronoAvisarListo": "Avvisa che è pronto",
+  "cronoAvisarListoConfirmar": "Sarà avvisato chi è presente in {mes}.",
+  "cronoAvisarCambioTitulo": "Avvisare della modifica?",
+  "cronoAvisarCambioTexto": "Arriva solo a chi è in quella data.",
+  "cronoAvisar": "Avvisa",
+  "cronoNoAvisar": "Non avvisare",
+  "cronoAvisoEnviado": "{n, plural, =0{Non c’era nessuno da avvisare.} =1{Avviso inviato a 1 telefono.} other{Avviso inviato a {n} telefoni.}}",
+  "cronoAvisoSinApp": "Non è arrivato a: {nombres}.",
+  "cronoAvisoReciente": "Hai appena avvisato. Riprova tra un minuto.",
+  "cronoAvisoError": "Impossibile inviare l’avviso.",
+  "cronoCambio": "Modificata: {fecha}",
+  "cronoSeSumo": "si è aggiunto",
+  "cronoVer": "Apri"
 }

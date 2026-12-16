@@ -25,56 +25,67 @@ class GruposService {
           .collection('grupos')
           .doc(grupoId);
 
-  /// Los grupos donde la persona es dueña, editora o miembro.
-  static Future<List<GrupoCronograma>> cargarMisGrupos() async {
+  /// Los grupos donde la persona es dueña, editora o miembro. Las consultas se
+  /// piden a la vez. Con [origen] `Source.cache` responde solo con lo guardado
+  /// en el equipo.
+  static Future<List<GrupoCronograma>> cargarMisGrupos(
+      {Source origen = Source.serverAndCache}) async {
     final u = _usuario;
     if (u == null || u.isAnonymous) return [];
     // Si ya verificó el correo (por ejemplo desde el mail que le llegó) pero
     // esta sesión todavía no lo sabe, se actualiza antes de buscar sus grupos.
-    if (AuthService.correoSinVerificar) {
+    if (origen != Source.cache && AuthService.correoSinVerificar) {
       await AuthService.refrescarVerificacion();
     }
-    final porId = <String, GrupoCronograma>{};
-    final propios = await _grupos.where('duenoUid', isEqualTo: u.uid).get();
-    for (final d in propios.docs) {
-      porId[d.id] = GrupoCronograma.deDatos(d.id, d.data());
-    }
+    final opciones = GetOptions(source: origen);
     final correo = correoActual;
     // Si falla la lectura de editor/miembro y no hay nada que mostrar, se avisa
     // con error y "Reintentar" en vez de dejar una lista vacía engañosa.
     var fallos = 0;
-    if (correo != null) {
+    Future<T?> intentar<T>(Future<T> pedido, String que) async {
       try {
-        final comoEditor =
-            await _grupos.where('editores', arrayContains: correo).get();
-        for (final d in comoEditor.docs) {
-          porId[d.id] = GrupoCronograma.deDatos(d.id, d.data());
-        }
+        return await pedido;
       } catch (e) {
         fallos++;
-        debugPrint('No se pudieron leer los grupos como editor: $e');
+        debugPrint('No se pudo leer $que: $e');
+        return null;
       }
-      try {
-        final accesos = await _fs
-            .collection('acceso_grupos')
-            .doc(correo)
-            .collection('grupos')
-            .get();
-        for (final a in accesos.docs) {
-          if (porId.containsKey(a.id)) continue;
-          try {
-            final g = await _grupos.doc(a.id).get();
-            if (g.exists) {
-              porId[a.id] = GrupoCronograma.deDatos(g.id, g.data()!);
-            }
-          } catch (e) {
-            fallos++;
-            debugPrint('No se pudo leer el grupo ${a.id}: $e');
-          }
-        }
-      } catch (e) {
-        fallos++;
-        debugPrint('No se pudo leer el acceso a grupos: $e');
+    }
+
+    final pedidoPropios =
+        _grupos.where('duenoUid', isEqualTo: u.uid).get(opciones);
+    final pedidoEditor = correo == null
+        ? null
+        : intentar(
+            _grupos.where('editores', arrayContains: correo).get(opciones),
+            'los grupos como editor');
+    final pedidoAccesos = correo == null
+        ? null
+        : intentar(
+            _fs
+                .collection('acceso_grupos')
+                .doc(correo)
+                .collection('grupos')
+                .get(opciones),
+            'el acceso a grupos');
+
+    final porId = <String, GrupoCronograma>{};
+    for (final d in (await pedidoPropios).docs) {
+      porId[d.id] = GrupoCronograma.deDatos(d.id, d.data());
+    }
+    for (final d in (await pedidoEditor)?.docs ?? const []) {
+      porId[d.id] = GrupoCronograma.deDatos(d.id, d.data());
+    }
+    final comoMiembro = [
+      for (final a in (await pedidoAccesos)?.docs ?? const [])
+        if (!porId.containsKey(a.id)) a.id
+    ];
+    for (final g in await Future.wait([
+      for (final id in comoMiembro)
+        intentar(_grupos.doc(id).get(opciones), 'el grupo $id')
+    ])) {
+      if (g != null && g.exists) {
+        porId[g.id] = GrupoCronograma.deDatos(g.id, g.data()!);
       }
     }
     if (fallos > 0 && porId.isEmpty) {
@@ -94,11 +105,12 @@ class GruposService {
 
   /// El id con el que figura la persona en la lista de integrantes (si su
   /// correo está), para "solo lo mío".
-  static Future<String?> miIntegrante(String grupoId) async {
+  static Future<String?> miIntegrante(String grupoId,
+      {Source origen = Source.serverAndCache}) async {
     final correo = correoActual;
     if (correo == null) return null;
     try {
-      final d = await _acceso(correo, grupoId).get();
+      final d = await _acceso(correo, grupoId).get(GetOptions(source: origen));
       return d.data()?['integranteId'] as String?;
     } catch (_) {
       return null;
@@ -128,9 +140,10 @@ class GruposService {
   // Integrantes
 
   static Future<List<IntegranteGrupo>> cargarIntegrantes(String grupoId,
-      {required bool conCorreos}) async {
+      {required bool conCorreos, Source origen = Source.serverAndCache}) async {
     final base = _grupos.doc(grupoId);
-    final snap = await base.collection('integrantes').get();
+    final snap =
+        await base.collection('integrantes').get(GetOptions(source: origen));
     final correos = <String, String>{};
     if (conCorreos) {
       final c = await base.collection('correos').get();
@@ -222,40 +235,51 @@ class GruposService {
 
   /// Las próximas fechas (desde hoy) en las que figura la persona, en los
   /// cronogramas que tienen las salas activadas. Un grupo que no se puede leer
-  /// se saltea.
-  static Future<List<ProximaFecha>> cargarProximasFechas(DateTime hoy) async {
-    final salida = <ProximaFecha>[];
-    for (final g in await cargarMisGrupos()) {
-      if (!g.salasAutomaticas) continue;
+  /// se saltea. Con [delTelefono] usa solo lo guardado en el equipo, para
+  /// mostrar algo enseguida.
+  static Future<List<ProximaFecha>> cargarProximasFechas(DateTime hoy,
+      {bool delTelefono = false}) async {
+    final origen = delTelefono ? Source.cache : Source.serverAndCache;
+
+    Future<List<ProximaFecha>> delGrupo(GrupoCronograma g) async {
       try {
-        final yo = await miIntegrante(g.id);
-        if (yo == null) continue;
+        final yo = await miIntegrante(g.id, origen: origen);
+        if (yo == null) return const [];
+        final pedidoNombres =
+            cargarIntegrantes(g.id, conCorreos: false, origen: origen);
+        // Si las fechas fallan, este pedido no tiene que quedar sin atender.
+        pedidoNombres.ignore();
         final s = await _grupos
             .doc(g.id)
             .collection('reuniones')
             .where('fecha', isGreaterThanOrEqualTo: fechaIso(hoy))
             .orderBy('fecha')
             .limit(40)
-            .get();
+            .get(GetOptions(source: origen));
         final mias = soloLasDe([
           for (final d in s.docs) ReunionCronograma.deDatos(d.id, d.data())
         ], g.columnas, yo)
             .take(kMaximoProximasFechas)
             .toList();
-        if (mias.isEmpty) continue;
-        final nombres = {
-          for (final i in await cargarIntegrantes(g.id, conCorreos: false))
-            i.id: i.nombre
-        };
-        for (final r in mias) {
-          salida.add(ProximaFecha(
-              grupo: g, reunion: r, miIntegrante: yo, nombres: nombres));
-        }
+        if (mias.isEmpty) return const [];
+        final nombres = {for (final i in await pedidoNombres) i.id: i.nombre};
+        return [
+          for (final r in mias)
+            ProximaFecha(
+                grupo: g, reunion: r, miIntegrante: yo, nombres: nombres)
+        ];
       } catch (e) {
         debugPrint('No se pudieron leer las fechas de ${g.id}: $e');
+        return const [];
       }
     }
-    salida.sort((a, b) => a.reunion.fecha.compareTo(b.reunion.fecha));
+
+    final porGrupo = await Future.wait([
+      for (final g in await cargarMisGrupos(origen: origen))
+        if (g.salasAutomaticas) delGrupo(g)
+    ]);
+    final salida = [for (final fechas in porGrupo) ...fechas]
+      ..sort((a, b) => a.reunion.fecha.compareTo(b.reunion.fecha));
     return salida.take(kMaximoProximasFechas).toList();
   }
 
@@ -323,6 +347,7 @@ class GruposService {
     required List<ColumnaCronograma> columnas,
     bool soloParticipantes = false,
     bool soloDelMes = false,
+    CambioFecha? cambio,
   }) async {
     final base = _grupos.doc(grupoId).collection('reuniones');
     final rid = id ?? base.doc().id;
@@ -359,6 +384,7 @@ class GruposService {
       'filas': publicas,
       'soloParticipantes': soloParticipantes,
       'soloDelMes': soloDelMes,
+      if (cambio != null) 'cambio': cambio.aMapa(),
       if (expira != null) 'expira': expira,
     });
     final ref = base.doc(rid).collection('privado').doc('datos');

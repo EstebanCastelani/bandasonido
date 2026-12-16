@@ -179,6 +179,7 @@ class AuthService {
   }
 
   static Future<void> signOut() async {
+    await AvisosService.olvidar();
     await AccesosPersonales.limpiarLocal();
     await _auth.signOut();
     if (!kIsWeb) {
@@ -754,6 +755,7 @@ class CuentaService {
       }
     }
     await perfil.delete();
+    await AvisosService.olvidar(todos: true);
     await user.delete();
     await AuthService.signOut();
   }
