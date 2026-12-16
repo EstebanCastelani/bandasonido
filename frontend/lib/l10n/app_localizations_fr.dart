@@ -1921,7 +1921,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get acercaNovedadesTexto =>
-      '• Planning : invitez des membres avec un lien ou un QR et approuvez-les, sans saisir d’e-mails.\n• Salles automatiques pour chaque date : à activer dans les réglages du planning.\n• « Mes prochaines dates » dans Mes salles.\n• Améliorations de sécurité.';
+      '• Planning : notifications quand il est prêt ou qu’une date change.\n• Le changement est mis en évidence pour les personnes de cette date.\n• « Mes salles » se charge plus vite.';
 
   @override
   String get ejemploTitulo => 'Salle d’exemple';

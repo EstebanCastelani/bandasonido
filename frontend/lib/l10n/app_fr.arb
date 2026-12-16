@@ -712,7 +712,7 @@
   "acercaReporteAsunto": "Problème dans Sound Check Pro",
   "acercaReporteIntro": "Dites-nous ce qui s’est passé :",
   "acercaReporteTecnico": "Détails techniques (ne pas supprimer) :",
-  "acercaNovedadesTexto": "• Planning : invitez des membres avec un lien ou un QR et approuvez-les, sans saisir d’e-mails.\n• Salles automatiques pour chaque date : à activer dans les réglages du planning.\n• « Mes prochaines dates » dans Mes salles.\n• Améliorations de sécurité.",
+  "acercaNovedadesTexto": "• Planning : notifications quand il est prêt ou qu’une date change.\n• Le changement est mis en évidence pour les personnes de cette date.\n• « Mes salles » se charge plus vite.",
   "ejemploTitulo": "Salle d’exemple",
   "ejemploTarjetaSub": "Entraînez-vous sans salle : rien n’est envoyé",
   "ejemploAviso": "C’est un entraînement : rien n’est envoyé à personne. Touchez les boutons comme le ferait un musicien.",

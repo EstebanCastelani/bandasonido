@@ -3311,7 +3311,7 @@ abstract class AppLocalizations {
   /// No description provided for @acercaNovedadesTexto.
   ///
   /// In es, this message translates to:
-  /// **'• Cronograma: invitá integrantes con un enlace o un QR y aprobalos, sin escribir correos.\n• Salas automáticas para cada fecha: activalas en los ajustes del cronograma.\n• «Mis próximas fechas» en Mis salas.\n• Mejoras de seguridad.'**
+  /// **'• Cronograma: avisos en el celular cuando está listo o cambia una fecha.\n• El cambio se resalta para quienes están en esa fecha.\n• «Mis salas» carga más rápido.'**
   String get acercaNovedadesTexto;
 
   /// No description provided for @ejemploTitulo.

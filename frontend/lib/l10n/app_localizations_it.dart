@@ -1912,7 +1912,7 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get acercaNovedadesTexto =>
-      '• Calendario: invita i membri con un link o un QR e approvali, senza scrivere email.\n• Stanze automatiche per ogni data: attivale nelle impostazioni del calendario.\n• «Le mie prossime date» in Le mie stanze.\n• Miglioramenti di sicurezza.';
+      '• Calendario: notifiche sul telefono quando è pronto o cambia una data.\n• La modifica è evidenziata per chi è in quella data.\n• «Le mie stanze» si carica più in fretta.';
 
   @override
   String get ejemploTitulo => 'Sala di esempio';

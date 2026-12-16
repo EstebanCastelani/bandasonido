@@ -1,6 +1,6 @@
 # Avisos del Cronograma (notificaciones)
 
-Programado el 16-dic-2026 para la versión 1.5.0. **Worker publicado el 16-dic** (versión `ca44dc09-d400-452c-983c-61a405ed09a8`; vuelta atrás: `npx wrangler rollback 8fb5d9ce-43b4-4c0c-bf80-2ee5fd4668cb` en `worker/`). La app y la web todavía no.
+Programado el 16-dic-2026 para la versión 1.4.1. **Worker publicado el 16-dic** (versión `ca44dc09-d400-452c-983c-61a405ed09a8`; vuelta atrás: `npx wrangler rollback 8fb5d9ce-43b4-4c0c-bf80-2ee5fd4668cb` en `worker/`). La app y la web todavía no.
 
 **Probado el 16-dic en un Xiaomi (Android 15)**: llegan "está listo" y "hubo un cambio", también con la app sacada de recientes, y al tocarlos se abre el cronograma. Se usó una versión temporal del Worker (sin excluir a quien avisa), ya revertida a `ca44dc09`.
 
@@ -32,6 +32,6 @@ Ese mismo día se publicó el Worker con `reunionId` en el aviso de cambio (vers
 3. Si el envío falla con 403: en Google Cloud (proyecto `appbandasonido`), darle a la cuenta de servicio de `GOOGLE_SERVICE_ACCOUNT` el rol *Firebase Cloud Messaging API Admin* y tener habilitada la API *Firebase Cloud Messaging*.
 4. Web: publicar (incluye la política de privacidad actualizada).
 5. Play: en *Seguridad de los datos*, declarar *ID de dispositivo u otros ID* (recopilado, opcional, para funciones de la app).
-6. Subir la versión a 1.5.0 y armar el AAB.
+6. Subir la versión a 1.4.1 y armar el AAB.
 
 No hace falta publicar reglas de Firestore.

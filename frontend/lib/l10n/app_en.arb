@@ -712,7 +712,7 @@
   "acercaReporteAsunto": "Problem in Sound Check Pro",
   "acercaReporteIntro": "Tell us what happened:",
   "acercaReporteTecnico": "Technical details (don’t delete):",
-  "acercaNovedadesTexto": "• Schedule: invite members with a link or QR code and approve them, no typing of emails.\n• Automatic rooms for each date: turn them on in the schedule settings.\n• “My upcoming dates” in My rooms.\n• Security improvements.",
+  "acercaNovedadesTexto": "• Schedule: phone notifications when it is ready or a date changes.\n• The change is highlighted for the people on that date.\n• “My rooms” loads faster.",
   "ejemploTitulo": "Example room",
   "ejemploTarjetaSub": "Practice without a room: nothing is sent",
   "ejemploAviso": "This is practice: nothing is sent to anyone. Tap the buttons like a musician would.",

@@ -1911,7 +1911,7 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get acercaNovedadesTexto =>
-      '• Cronograma: convide integrantes com um link ou QR e aprove, sem digitar e-mails.\n• Salas automáticas para cada data: ative nos ajustes do cronograma.\n• “Minhas próximas datas” em Minhas salas.\n• Melhorias de segurança.';
+      '• Cronograma: avisos no celular quando está pronto ou uma data muda.\n• A mudança aparece destacada para quem está nessa data.\n• “Minhas salas” carrega mais rápido.';
 
   @override
   String get ejemploTitulo => 'Sala de exemplo';

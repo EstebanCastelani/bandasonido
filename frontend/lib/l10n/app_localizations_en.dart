@@ -1904,7 +1904,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get acercaNovedadesTexto =>
-      '• Schedule: invite members with a link or QR code and approve them, no typing of emails.\n• Automatic rooms for each date: turn them on in the schedule settings.\n• “My upcoming dates” in My rooms.\n• Security improvements.';
+      '• Schedule: phone notifications when it is ready or a date changes.\n• The change is highlighted for the people on that date.\n• “My rooms” loads faster.';
 
   @override
   String get ejemploTitulo => 'Example room';
